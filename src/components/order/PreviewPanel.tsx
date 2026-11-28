@@ -361,7 +361,9 @@ export default function PreviewPanel({
   const [currentPage, setCurrentPage] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const prevPageCount = useRef(0);
-  const containerRef = useRef<HTMLDivElement>(null);
+  // Callback ref: the measured box mounts only after pages exist, so a
+  // mount-time effect would miss it and leave the default size stuck.
+  const [containerEl, containerRef] = useState<HTMLDivElement | null>(null);
   const [containerSize, setContainerSize] = useState({ width: 500, height: 400 });
 
   const isBound = BOUND_TYPES.has(productType);
@@ -371,7 +373,7 @@ export default function PreviewPanel({
 
   // Measure container
   useEffect(() => {
-    const el = containerRef.current;
+    const el = containerEl;
     if (!el) return;
     const obs = new ResizeObserver(([entry]) => {
       setContainerSize({
@@ -381,7 +383,7 @@ export default function PreviewPanel({
     });
     obs.observe(el);
     return () => obs.disconnect();
-  }, []);
+  }, [containerEl]);
 
   // For fold types, build outside/inside from assigned sections
   // Supports single-page, 2-page, and multi-panel (4/6-page) layouts
