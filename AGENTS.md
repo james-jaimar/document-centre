@@ -30,3 +30,4 @@
 
 - Render folded leaflets in WebGL (FoldedLeaflet3D) from the physical hinge plan in src/lib/brochure/fold3d.ts with no classic CSS fallback (owner rejected it); true hinges avoid CSS depth hacks.
 - Save guided perfect-bound bookshelf fronts once as `snapshot.cover_thumbnail_path` (browser-rendered JPEG, set via owner-checked `set_bookshelf_cover_thumbnail` RPC) and show it instead of rasterising the cover PDF; revisions rebuild the snapshot so the image regenerates. Display only.
+- Never fetch() a `data:` URL to build an upload Blob — production CSP `connect-src` treats it as a network request and refuses it; decode base64 in memory (src/lib/dataUrlToBlob.ts) so uploads to S3 stay CSP-clean.

@@ -14,6 +14,7 @@ import { uploadToS3 } from "@/lib/s3Storage";
 import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { coverHasRealBleed, frontPanelDrawRect, type CoverPlacement, type PdfBoxes } from "@/lib/perfectBinding/workflow";
+import { dataUrlToBlob } from "@/lib/dataUrlToBlob";
 
 const COVER_BOX: Record<BookshelfShape, string> = {
   portrait: "h-56 w-40",
@@ -71,7 +72,7 @@ export function BookshelfCover({ item }: { item: Pick<BookshelfItem, "name" | "s
     if (!placedFront || !id || !tenantId || savedThumb || savingThumbs.has(id)) return;
     savingThumbs.add(id);
     (async () => {
-      const blob = await (await fetch(placedFront)).blob();
+      const blob = dataUrlToBlob(placedFront);
       const path = `tenants/${tenantId}/bookshelf/${id}/cover-thumb-${crypto.randomUUID()}.jpg`;
       await uploadToS3(path, blob);
       const { error } = await supabase.rpc("set_bookshelf_cover_thumbnail", { _item_id: id, _path: path });
