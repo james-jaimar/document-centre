@@ -27,6 +27,13 @@ export default function PreviewLightbox({
   ...extraProps
 }: PreviewLightboxProps) {
   const [page, setPage] = useState(initialPage);
+  // Track the window so fullscreen follows browser resizes and zoom.
+  const [viewport, setViewport] = useState({ w: window.innerWidth, h: window.innerHeight });
+  useEffect(() => {
+    const onResize = () => setViewport({ w: window.innerWidth, h: window.innerHeight });
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
   const isRingBinder = productType === "ring_binder";
   const pdfSources = (extraProps as any).pdfSources as unknown[] | undefined;
   const pdfPageCount = pdfSources?.length ?? 0;
@@ -120,8 +127,8 @@ export default function PreviewLightbox({
         <DocumentPreview
           thumbnailPaths={safeThumbnailPaths}
           productType={productType}
-          width={window.innerWidth * (isFold ? 0.9 : 0.95)}
-          height={window.innerHeight * (isFold ? 0.88 : 0.92)}
+          width={viewport.w * (isFold ? 0.9 : 0.95)}
+          height={viewport.h * (isFold ? 0.88 : 0.92)}
           currentPage={page}
           onPageChange={setPage}
           {...extraProps}
