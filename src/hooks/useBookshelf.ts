@@ -8,6 +8,7 @@ import type { PerfectBoundCover } from "@/lib/perfectBinding/workflow";
 
 export interface BookshelfItem {
   id: string;
+  tenant_id?: string;
   name: string;
   sku: string | null;
   branch_id: string | null;
@@ -15,6 +16,8 @@ export interface BookshelfItem {
   updated_at: string;
   snapshot: {
     product_name: string;
+    /** Saved front-cover image (display only) so the shelf never re-renders the cover PDF. */
+    cover_thumbnail_path?: string | null;
     /** Customer-chosen shelf; presentation only, never affects pricing. */
     shelf_category?: string | null;
     /** Customer-chosen position within the shelf; presentation only. */
@@ -51,7 +54,7 @@ export function useBookshelf() {
     queryFn: async () => {
       if (!tenantId || !user) return [];
       const { data, error } = await supabase.from("bookshelf_items")
-        .select("id,name,sku,branch_id,revision,updated_at,snapshot")
+        .select("id,tenant_id,name,sku,branch_id,revision,updated_at,snapshot")
         .eq("tenant_id", tenantId).eq("profile_id", user.id).is("archived_at", null)
         .order("updated_at", { ascending: false });
       if (error) throw error;

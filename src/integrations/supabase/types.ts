@@ -8836,6 +8836,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      set_bookshelf_cover_thumbnail: {
+        Args: { _item_id: string; _path: string }
+        Returns: undefined
+      }
       set_branch_onboarding_step: {
         Args: { _branch_id: string; _done: boolean; _step: string }
         Returns: undefined

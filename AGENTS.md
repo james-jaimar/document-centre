@@ -29,3 +29,4 @@
 - Treat perfect-bound cover PDFs as placed artwork: checkout must not size-normalise them, and production, bookshelf and order previews read the cover asset's original upload, so print and previews match what Cover Studio placed.
 
 - Render folded leaflets in WebGL (FoldedLeaflet3D) from the physical hinge plan in src/lib/brochure/fold3d.ts with no classic CSS fallback (owner rejected it); true hinges avoid CSS depth hacks.
+- Save guided perfect-bound bookshelf fronts once as `snapshot.cover_thumbnail_path` (browser-rendered JPEG, set via owner-checked `set_bookshelf_cover_thumbnail` RPC) and show it instead of rasterising the cover PDF; revisions rebuild the snapshot so the image regenerates. Display only.
