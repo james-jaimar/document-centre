@@ -1051,14 +1051,14 @@ export default function PreviewPanel({
   }
 
   return (
-    <div className="flex flex-col items-center gap-4 h-full">
+    <div className="flex flex-col items-center gap-4 h-full min-h-0">
       {perfectBound && (
         <div className="flex gap-1 rounded-md border border-border p-1">
           <Button size="sm" variant="ghost" onClick={() => setBookView("book")}>3D cover</Button>
           <Button size="sm" variant="secondary">Inside pages</Button>
         </div>
       )}
-      <div ref={containerRef} className="relative flex-1 flex items-center justify-center w-full overflow-hidden">
+      <div ref={containerRef} className="relative flex-1 min-h-0 flex items-center justify-center w-full overflow-hidden">
         <button
           onClick={() => setLightboxOpen(true)}
           className="absolute top-2 right-2 z-10 h-8 w-8 flex items-center justify-center rounded-md bg-background/80 hover:bg-background text-foreground shadow-sm border border-border transition-colors"

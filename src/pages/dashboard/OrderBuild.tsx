@@ -1909,7 +1909,7 @@ export default function OrderBuild() {
         </div>
 
         {/* Right: Preview */}
-        <div className="border border-border rounded-lg bg-card p-2 overflow-auto flex flex-col gap-2">
+        <div className="border border-border rounded-lg bg-card p-2 overflow-hidden flex flex-col gap-2">
           {coverStageActive && orderItemId ? <div className="flex-1 min-h-0 flex"><PerfectBoundCoverStudio orderItemId={orderItemId} documents={documents} sections={sections} value={spec.perfect_bound_cover} trim={perfectTrim} spine={perfectBoundSpine} onChange={(cover) => setSpec((prev) => ({ ...prev, perfect_bound_cover: cover }))} part="preview" /></div> : <PreviewPanel
             key={`inside-${perfectStage}`}
             documents={productType === "perfect_bound" ? [...sizingDocuments, ...documents.filter((d) => !sizingDocuments.includes(d))] : documents}

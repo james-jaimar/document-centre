@@ -85,11 +85,11 @@ export default function FoldedLeaflet3D({ spec, foldType, width, height }: Props
     const shadowMat = new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false }); disposables.push(shadowMat);
     const shadow = new THREE.Mesh(shadowGeo, shadowMat); shadow.rotation.x = -Math.PI / 2; shadow.position.y = -H / 2 - 0.25; scene.add(shadow);
 
-    const fitDistance = (w: number) => { const aspect = camera.aspect || 1; const vFov = (camera.fov * Math.PI) / 180; return Math.max(H / 0.9, w / aspect / 0.94) / (2 * Math.tan(vFov / 2)); };
-    camera.position.set(0.6, 0.35, fitDistance(sheetW));
+    const fitDistance = (w: number) => { const aspect = camera.aspect || 1; const vFov = (camera.fov * Math.PI) / 180; return Math.max(H / 0.82, w / aspect / 0.82) / (2 * Math.tan(vFov / 2)); };
+    camera.position.set(0.6, 0.18, fitDistance(sheetW));
     viewRef.current = (side) => {
       const d = camera.position.length();
-      camera.position.set(side === "front" ? 0.4 : -0.4, 0.3, side === "front" ? d : -d);
+      camera.position.set(side === "front" ? 0.4 : -0.4, 0.15, side === "front" ? d : -d);
       controls.update();
     };
 
