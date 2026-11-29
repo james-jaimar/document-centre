@@ -18,6 +18,11 @@ import {
   type ResolvedWeight,
   type WeightSection,
 } from "./resolveItemWeight";
+import {
+  bindingGramsFromOptions,
+  coverGramsFromOptions,
+  paperGsmFromOptions,
+} from "./optionWeights";
 
 export interface ItemWeightRequest {
   orderItemId?: string | null;
@@ -45,52 +50,63 @@ function paperCode(spec: any): string | null {
     | null;
 }
 
-/** Sections straight from the document builder; falls back to the flat spec. */
+/**
+ * Printed body sections. The spec's page count is authoritative (it already
+ * includes recto padding and inserts); sections only supply duplex/lamination.
+ * Section ranges are often null, so fall back to each document's page count.
+ */
 async function loadSections(req: ItemWeightRequest): Promise<WeightSection[]> {
   const { w, h } = readSizeMm(req.spec);
+  const optionGsm = paperGsmFromOptions(req.spec?.selected_options);
+  const flatGsm =
+    Number(req.spec?.paper_gsm ?? req.spec?.gsm) ||
+    optionGsm ||
+    (paperCode(req.spec) ? gsmFromSlug(String(paperCode(req.spec))) : 80);
+  const specPages = Number(req.spec?.page_count ?? req.spec?.total_pages ?? 0);
 
+  let rows: any[] = [];
   if (req.orderItemId) {
     const { data } = await supabase
       .from("document_sections")
-      .select("page_range_start, page_range_end, paper_weight_gsm, paper_stock, is_duplex, lamination")
+      .select("document_id, section_type, page_range_start, page_range_end, paper_weight_gsm, paper_stock, is_duplex, lamination")
       .eq("order_item_id", req.orderItemId);
-
-    const rows = data ?? [];
-    if (rows.length > 0) {
-      return rows.map((r: any) => {
-        const start = Number(r.page_range_start ?? 1);
-        const end = Number(r.page_range_end ?? start);
-        const pageCount = Math.max(0, end - start + 1);
-        const gsm =
-          Number(r.paper_weight_gsm) ||
-          (r.paper_stock ? gsmFromSlug(String(r.paper_stock)) : 80);
-        return {
-          pageCount,
-          isDuplex: !!r.is_duplex,
-          gsm,
-          widthMm: w,
-          heightMm: h,
-          // Laminate film adds roughly 12gsm per laminated side.
-          laminationGsm: r.lamination && r.lamination !== "none" ? 24 : 0,
-        } satisfies WeightSection;
-      });
-    }
+    rows = (data ?? []).filter(
+      (r: any) => r.section_type !== "front_cover" && r.section_type !== "back_cover",
+    );
   }
 
-  const pageCount = Number(req.spec?.page_count ?? req.spec?.total_pages ?? 0);
-  if (pageCount > 0) {
-    const gsm =
-      Number(req.spec?.paper_gsm ?? req.spec?.gsm) ||
-      (paperCode(req.spec) ? gsmFromSlug(String(paperCode(req.spec))) : 80);
-    return [
-      {
+  if (specPages > 0) {
+    const duplexRows = rows.filter((r) => r.is_duplex).length;
+    const isDuplex = rows.length
+      ? duplexRows * 2 >= rows.length
+      : !!(req.spec?.is_duplex ?? req.spec?.duplex ?? true);
+    return [{ pageCount: specPages, isDuplex, gsm: flatGsm, widthMm: w, heightMm: h }];
+  }
+
+  if (rows.length > 0) {
+    const docIds = [...new Set(rows.map((r) => r.document_id).filter(Boolean))];
+    const docPages = new Map<string, number>();
+    if (docIds.length) {
+      const { data: docs } = await supabase.from("documents").select("id, page_count").in("id", docIds);
+      for (const d of docs ?? []) docPages.set((d as any).id, Number((d as any).page_count) || 0);
+    }
+    return rows.map((r: any) => {
+      const hasRange = r.page_range_start != null && r.page_range_end != null;
+      const pageCount = hasRange
+        ? Math.max(0, Number(r.page_range_end) - Number(r.page_range_start) + 1)
+        : docPages.get(r.document_id) ?? 0;
+      const gsm =
+        Number(r.paper_weight_gsm) || (r.paper_stock ? gsmFromSlug(String(r.paper_stock)) : flatGsm);
+      return {
         pageCount,
-        isDuplex: !!(req.spec?.is_duplex ?? req.spec?.duplex),
+        isDuplex: !!r.is_duplex,
         gsm,
         widthMm: w,
         heightMm: h,
-      },
-    ];
+        // Laminate film adds roughly 12gsm per laminated side.
+        laminationGsm: r.lamination && r.lamination !== "none" ? 24 : 0,
+      } satisfies WeightSection;
+    });
   }
   return [];
 }
@@ -165,6 +181,8 @@ export async function resolveOrderItemWeight(req: ItemWeightRequest): Promise<Re
       packRowGrams,
       sections,
       finishingGrams,
+      bindingGrams: bindingGramsFromOptions(req.spec?.selected_options, w, h),
+      coverGrams: coverGramsFromOptions(req.spec?.selected_options, w, h),
       settings,
     });
   } catch {
