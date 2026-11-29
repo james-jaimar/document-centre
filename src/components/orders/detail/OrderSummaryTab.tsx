@@ -3,6 +3,7 @@ import { StatusBadge } from "@/components/orders/StatusBadge";
 import { ADMIN_STATUS_CONFIG, PAYMENT_STATUS_CONFIG } from "@/lib/orders/status-maps";
 import { format } from "date-fns";
 import { OrderWorkflowPanel } from "./OrderWorkflowPanel";
+import { DispatchConsignmentsPanel } from "./DispatchConsignmentsPanel";
 import { resolveDisplayPaymentStatus } from "@/lib/orders/status-maps";
 
 interface Props {
@@ -86,6 +87,7 @@ export function OrderSummaryTab({ order, jobs, selectedJobId, onSelectJob }: Pro
       </div>
 
       <OrderWorkflowPanel order={order} />
+      <DispatchConsignmentsPanel order={order} />
 
       {/* Job List */}
       <div>

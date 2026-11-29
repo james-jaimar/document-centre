@@ -445,6 +445,20 @@ export function usePlaceOrder() {
       deliveryBillableKg?: number;
       /** Fixed-price sample pack: the server prices it, delivery included. */
       samplePack?: boolean;
+      /**
+       * Split delivery: one entry per destination. line_no is the 1-based
+       * cart-line position (= job sequence). The server checks every copy is
+       * allocated exactly once and the fees add up to deliveryAmount.
+       */
+      consignments?: {
+        addressId?: string;
+        address: Record<string, string>;
+        allocations: { line_no: number; quantity: number; product_name?: string }[];
+        fee: number;
+        methodLabel?: string | null;
+        zoneCode?: string | null;
+        billableKg?: number | null;
+      }[];
       deliveryAddress?: {
         contact_name?: string;
         company_name?: string;
@@ -867,6 +881,17 @@ export function usePlaceOrder() {
             amount_due: totalAmount,
           },
           delivery_address: input.deliveryMethod === "delivery" ? input.deliveryAddress : undefined,
+          consignments: input.deliveryMethod === "delivery" && input.consignments?.length
+            ? input.consignments.map((c) => ({
+                source_address_id: c.addressId ?? null,
+                address: c.address,
+                allocations: c.allocations.map((a) => ({ line_no: a.line_no, quantity: a.quantity, product_name: a.product_name ?? null })),
+                delivery_amount: c.fee,
+                method_label: c.methodLabel ?? null,
+                zone_code: c.zoneCode ?? null,
+                billable_kg: c.billableKg ?? null,
+              }))
+            : undefined,
           billing_address: input.billingAddress,
           fulfillment_type: input.deliveryMethod,
           jobs,

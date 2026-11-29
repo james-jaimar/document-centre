@@ -23,6 +23,7 @@ import { updateOrderStatus } from "@/lib/orders/mutations";
 import { toast } from "@/hooks/use-toast";
 import { ChevronDown, Loader2, Truck, PackageCheck, ArrowLeftRight } from "lucide-react";
 import { ChangeFulfillmentDialog } from "@/components/orders/admin/ChangeFulfillmentDialog";
+import { useOrderConsignments } from "@/hooks/useOrderConsignments";
 
 type AdminStatus = keyof typeof ADMIN_STATUS_CONFIG;
 
@@ -83,7 +84,7 @@ export function OrderWorkflowPanel({ order }: Props) {
   const [trackingNo, setTrackingNo] = useState(order.tracking_number ?? "");
   const [fulfillmentDialogOpen, setFulfillmentDialogOpen] = useState(false);
 
-  const fulfillmentChangeable = !["ready_for_dispatch", "dispatched", "completed", "cancelled"].includes(order.admin_status);
+  const fulfillmentChangeableBase = !["ready_for_dispatch", "dispatched", "completed", "cancelled"].includes(order.admin_status);
   const currentDeliveryAddress = (order.addresses || []).find((a: any) => a.address_type === "delivery") ?? null;
 
 
@@ -113,10 +114,15 @@ export function OrderWorkflowPanel({ order }: Props) {
     }
   }
 
+  // Split-delivery orders are dispatched per consignment in their own panel.
+  const { data: consignments = [] } = useOrderConsignments(order.id);
+  const isSplit = consignments.length > 0;
+  const fulfillmentChangeable = fulfillmentChangeableBase && !isSplit;
+
   const primary = PRIMARY_NEXT[order.admin_status] ?? [];
   // When ready for dispatch on a delivery order, swap "Mark Completed" for the dispatch flow
   const showDispatchAction =
-    order.admin_status === "ready_for_dispatch" && isDelivery;
+    order.admin_status === "ready_for_dispatch" && isDelivery && !isSplit;
 
   return (
     <div className="rounded-lg border bg-card p-3 space-y-2">

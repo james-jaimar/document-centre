@@ -40,6 +40,8 @@ import PhotoPrintsAdminGallery from "@/components/orders/detail/PhotoPrintsAdmin
 import ArtworkAdminProof from "@/components/orders/detail/ArtworkAdminProof";
 import PlacedPerfectBoundPreview from "@/components/orders/detail/PlacedPerfectBoundPreview";
 import BookshelfSaveButton from "@/components/customer/BookshelfSaveButton";
+import { ConsignmentTracking } from "@/components/customer/ConsignmentTracking";
+import { useOrderConsignments } from "@/hooks/useOrderConsignments";
 
 import { useMarkOrderReadCustomer } from "@/hooks/useUnreadMessages";
 import { useBranch } from "@/contexts/BranchContext";
@@ -118,6 +120,8 @@ const formatBytes = (bytes?: number | null) => {
 
 const CustomerOrderDetail = () => {
   const { id } = useParams<{ id: string }>();
+  const { data: consignments = [] } = useOrderConsignments(id);
+  const isSplitDelivery = consignments.length > 0;
   const { slug, tenantPath } = useTenantSlug();
   const navigate = useNavigate();
   const { tenantId } = useTenantContext();
@@ -582,7 +586,9 @@ const CustomerOrderDetail = () => {
                 )}
               </div>
 
-              {delivery && (
+              {isSplitDelivery && <ConsignmentTracking orderId={order.id} />}
+
+              {delivery && !isSplitDelivery && (
                 <div className="rounded-md border bg-muted/20 p-3">
                   <p className="text-xs font-semibold text-foreground mb-1.5">Ship to</p>
                   <div className="text-xs space-y-0.5">
@@ -634,7 +640,7 @@ const CustomerOrderDetail = () => {
                 </div>
               )}
 
-              {(order as any).tracking_number ? (
+              {isSplitDelivery ? null : (order as any).tracking_number ? (
                 <div className="rounded-md border border-sky-200 bg-sky-50 p-3 text-xs">
                   <p className="font-semibold text-sky-900 mb-1">Tracking</p>
                   <p className="text-sky-900">

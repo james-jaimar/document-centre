@@ -32,6 +32,8 @@ import CartProductCover from "@/components/customer/CartProductCover";
 import CheckoutAuth from "@/components/checkout/CheckoutAuth";
 import { quoteShipping, listShippingQuotes, type ShippingQuoteResult, type ShippingMethodOption } from "@/lib/delivery/quoteShipping";
 import AddressPicker from "@/components/customer/AddressPicker";
+import SplitDeliveryMatrix, { useDeliveryAddressOptions, type SplitDeliveryState } from "@/components/checkout/SplitDeliveryMatrix";
+import { Switch } from "@/components/ui/switch";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useCustomerAddresses } from "@/hooks/useCustomerAddresses";
 import { useRequireBillingAddress } from "@/hooks/useRequireBillingAddress";
@@ -264,6 +266,12 @@ export default function Checkout() {
     ? samplePackConfig.price
     : items.reduce((sum, item) => sum + Number(item.unit_price) * item.quantity, 0);
 
+  // Split delivery: one print run, copies shared across several saved addresses.
+  const splitAddressOptions = useDeliveryAddressOptions();
+  const [splitDeliveryOn, setSplitDelivery] = useState(false);
+  const [splitState, setSplitState] = useState<SplitDeliveryState | null>(null);
+  const splitDelivery = splitDeliveryOn && deliveryMethod === "delivery" && !samplePackCart;
+
   // Shipping quote (only relevant when delivery is selected)
   const [shippingQuote, setShippingQuote] = useState<ShippingQuoteResult | null>(null);
   const [quotingShipping, setQuotingShipping] = useState(false);
@@ -361,6 +369,8 @@ export default function Checkout() {
   // Sample packs are sold delivered, so there is never a separate charge.
   const deliveryFee = samplePackCart
     ? 0
+    : splitDelivery
+    ? (splitState?.totalFee ?? 0)
     : deliveryMethod === "delivery"
     ? (shippingQuote?.price ?? 0)
     : 0;
@@ -467,19 +477,26 @@ export default function Checkout() {
       toast.error("No collection branch selected");
       return;
     }
-    if (deliveryMethod === "delivery" && Object.keys(addressErrors).length > 0) {
+    if (splitDelivery && !splitState?.complete) {
+      toast.error(splitState?.quoting
+        ? "Still calculating delivery — one moment."
+        : "Please allocate every copy to an address, with a delivery price for each, before continuing.");
+      return;
+    }
+    if (!splitDelivery && deliveryMethod === "delivery" && Object.keys(addressErrors).length > 0) {
       setShowAllErrors(true);
       const f = firstInvalidField(addressErrors);
       if (f) focusField("delivery", f as string);
       toast.error("Please complete the delivery address before continuing.");
       return;
     }
-    if (deliveryMethod === "delivery" && quotingShipping) {
+    if (!splitDelivery && deliveryMethod === "delivery" && quotingShipping) {
       toast.error("Still calculating delivery — one moment.");
       return;
     }
     if (
       !samplePackCart &&
+      !splitDelivery &&
       deliveryMethod === "delivery" &&
       (!shippingQuote || shippingQuote.price == null)
     ) {
@@ -528,13 +545,18 @@ export default function Checkout() {
         paymentMethod,
         deliveryMethod,
         notes: notes.trim() || undefined,
-        deliveryAddress: deliveryMethod === "delivery" ? cleanAddress : undefined,
+        deliveryAddress: deliveryMethod === "delivery"
+          ? (splitDelivery && splitState?.consignments[0] ? splitState.consignments[0].address : cleanAddress)
+          : undefined,
+        consignments: splitDelivery ? splitState?.consignments : undefined,
         billingAddress: billingRequired ? cleanBilling : undefined,
         branchId: deliveryMethod === "collection" ? collectionBranch?.id : undefined,
         deliveryAmount: deliveryFee,
-        deliveryMethodCode: shippingQuote?.methodLabel ?? undefined,
-        deliveryZoneCode: shippingQuote?.zoneCode ?? undefined,
-        deliveryBillableKg: shippingQuote?.billableKg ?? undefined,
+        deliveryMethodCode: splitDelivery ? "Split delivery" : shippingQuote?.methodLabel ?? undefined,
+        deliveryZoneCode: splitDelivery ? undefined : shippingQuote?.zoneCode ?? undefined,
+        deliveryBillableKg: splitDelivery
+          ? splitState?.consignments.reduce((s, c) => s + (c.billableKg ?? 0), 0)
+          : shippingQuote?.billableKg ?? undefined,
         samplePack: samplePackCart,
       });
 
@@ -619,7 +641,7 @@ export default function Checkout() {
       }
 
       // Save delivery address to the customer's address book if requested.
-      if (saveAddress && deliveryMethod === "delivery" && user && cleanAddress.line1.trim()) {
+      if (saveAddress && !splitDelivery && deliveryMethod === "delivery" && user && cleanAddress.line1.trim()) {
         try {
           await createSavedAddress.mutateAsync({
             address_type: "delivery",
@@ -831,6 +853,27 @@ export default function Checkout() {
           {deliveryMethod === "delivery" && (
             <div className="border border-border rounded-lg p-4 space-y-3">
               <h3 className="font-semibold text-foreground">Delivery Address</h3>
+              {user && splitAddressOptions.length >= 2 && !samplePackCart && (
+                <label className="flex items-center justify-between gap-3 rounded-md border border-border p-3 cursor-pointer">
+                  <span>
+                    <span className="block text-sm font-medium text-foreground">Send to several addresses</span>
+                    <span className="block text-xs text-muted-foreground">Split copies between your saved branches or offices.</span>
+                  </span>
+                  <Switch checked={splitDelivery} onCheckedChange={setSplitDelivery} aria-label="Send to several addresses" />
+                </label>
+              )}
+              {splitDelivery ? (
+                <SplitDeliveryMatrix
+                  items={items}
+                  tenantId={tenantId ?? null}
+                  branchId={collectionBranch?.id ?? null}
+                  currency={currency}
+                  convertFromBase={convertFromBase}
+                  formatPrice={formatPrice}
+                  onChange={setSplitState}
+                />
+              ) : (
+              <>
               {user && (
                 <AddressPicker
                   selectedId={selectedAddressId}
@@ -987,6 +1030,8 @@ export default function Checkout() {
                   />
                   Save this address for next time
                 </label>
+              )}
+              </>
               )}
             </div>
           )}
@@ -1161,7 +1206,7 @@ export default function Checkout() {
           )}
 
           {/* Delivery Options */}
-          {deliveryMethod === "delivery" && shippingOptions.length > 0 && (
+          {deliveryMethod === "delivery" && !splitDelivery && shippingOptions.length > 0 && (
             <div className="border border-border rounded-lg p-4 space-y-3">
               <h3 className="font-semibold text-foreground">Delivery Option</h3>
               <RadioGroup
@@ -1323,11 +1368,15 @@ export default function Checkout() {
             <PriceTotals
               currency={currency}
               subtotalNet={subtotal}
-              deliveryNet={deliveryMethod === "delivery" && shippingQuote?.price != null ? deliveryFee : 0}
+              deliveryNet={deliveryMethod === "delivery" && (splitDelivery || shippingQuote?.price != null) ? deliveryFee : 0}
               discountNet={discountAmount}
               compact
               extras={
-                deliveryMethod === "delivery" && shippingQuote && (
+                deliveryMethod === "delivery" && splitDelivery ? (
+                  <div className="text-[11px] text-muted-foreground">
+                    Delivery to {splitState?.consignments.length ?? 0} addresses
+                  </div>
+                ) : deliveryMethod === "delivery" && shippingQuote && (
                   <div className="text-[11px] text-muted-foreground">
                     Billable weight: {shippingQuote.billableKg.toFixed(2)}kg
                     {shippingQuote.methodLabel && ` • ${shippingQuote.methodLabel}`}
@@ -1346,7 +1395,7 @@ export default function Checkout() {
                 )}
               </div>
             )}
-            {deliveryMethod === "delivery" && shippingQuote?.price == null && (
+            {deliveryMethod === "delivery" && !splitDelivery && shippingQuote?.price == null && (
               <div className="mt-1 text-xs text-muted-foreground">Enter address for delivery pricing.</div>
             )}
           </div>
@@ -1405,7 +1454,8 @@ export default function Checkout() {
             onClick={handlePlaceOrder}
             disabled={
               isSubmitting || !user || storefrontGate.checkoutBlocked || !legalAccept || providersLoading || invoiceOptionLoading ||
-              (deliveryMethod === "delivery" && (quotingShipping || !shippingQuote || shippingQuote.price == null))
+              (deliveryMethod === "delivery" && !splitDelivery && (quotingShipping || !shippingQuote || shippingQuote.price == null)) ||
+              (splitDelivery && !splitState?.complete)
             }
 
           >

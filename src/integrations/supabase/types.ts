@@ -1782,6 +1782,7 @@ export type Database = {
           address_type: string
           app_id: string
           city: string | null
+          company_id: string | null
           company_name: string | null
           contact_name: string | null
           country: string | null
@@ -1805,6 +1806,7 @@ export type Database = {
           address_type?: string
           app_id: string
           city?: string | null
+          company_id?: string | null
           company_name?: string | null
           contact_name?: string | null
           country?: string | null
@@ -1828,6 +1830,7 @@ export type Database = {
           address_type?: string
           app_id?: string
           city?: string | null
+          company_id?: string | null
           company_name?: string | null
           contact_name?: string | null
           country?: string | null
@@ -1853,6 +1856,13 @@ export type Database = {
             columns: ["app_id"]
             isOneToOne: false
             referencedRelation: "apps"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_addresses_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "customer_companies"
             referencedColumns: ["id"]
           },
           {
@@ -3884,6 +3894,110 @@ export type Database = {
           },
           {
             foreignKeyName: "order_adjustments_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      order_consignments: {
+        Row: {
+          allocations: Json
+          billable_kg: number | null
+          city: string | null
+          company_name: string | null
+          contact_name: string | null
+          country: string | null
+          created_at: string
+          delivery_amount: number
+          dispatched_at: string | null
+          dispatched_by: string | null
+          email: string | null
+          id: string
+          instructions: string | null
+          line1: string | null
+          line2: string | null
+          method_label: string | null
+          order_id: string
+          phone: string | null
+          postal_code: string | null
+          province: string | null
+          reference: string
+          sequence_no: number
+          source_address_id: string | null
+          suburb: string | null
+          tenant_id: string
+          tracking_carrier: string | null
+          tracking_number: string | null
+          updated_at: string
+          zone_code: string | null
+        }
+        Insert: {
+          allocations?: Json
+          billable_kg?: number | null
+          city?: string | null
+          company_name?: string | null
+          contact_name?: string | null
+          country?: string | null
+          created_at?: string
+          delivery_amount?: number
+          dispatched_at?: string | null
+          dispatched_by?: string | null
+          email?: string | null
+          id?: string
+          instructions?: string | null
+          line1?: string | null
+          line2?: string | null
+          method_label?: string | null
+          order_id: string
+          phone?: string | null
+          postal_code?: string | null
+          province?: string | null
+          reference: string
+          sequence_no: number
+          source_address_id?: string | null
+          suburb?: string | null
+          tenant_id: string
+          tracking_carrier?: string | null
+          tracking_number?: string | null
+          updated_at?: string
+          zone_code?: string | null
+        }
+        Update: {
+          allocations?: Json
+          billable_kg?: number | null
+          city?: string | null
+          company_name?: string | null
+          contact_name?: string | null
+          country?: string | null
+          created_at?: string
+          delivery_amount?: number
+          dispatched_at?: string | null
+          dispatched_by?: string | null
+          email?: string | null
+          id?: string
+          instructions?: string | null
+          line1?: string | null
+          line2?: string | null
+          method_label?: string | null
+          order_id?: string
+          phone?: string | null
+          postal_code?: string | null
+          province?: string | null
+          reference?: string
+          sequence_no?: number
+          source_address_id?: string | null
+          suburb?: string | null
+          tenant_id?: string
+          tracking_carrier?: string | null
+          tracking_number?: string | null
+          updated_at?: string
+          zone_code?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_consignments_order_id_fkey"
             columns: ["order_id"]
             isOneToOne: false
             referencedRelation: "orders"
@@ -8556,6 +8670,10 @@ export type Database = {
         Args: { p_secret_id: string }
         Returns: undefined
       }
+      dispatch_order_consignment: {
+        Args: { _carrier: string; _consignment_id: string; _tracking: string }
+        Returns: Json
+      }
       enable_family_for_tenant_branches: {
         Args: {
           p_only_untouched?: boolean
@@ -8631,6 +8749,8 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_company_admin: { Args: { _company_id: string }; Returns: boolean }
+      is_company_member: { Args: { _company_id: string }; Returns: boolean }
       is_demo_tenant: { Args: { p_tenant_id: string }; Returns: boolean }
       issue_invoice_number: {
         Args: { p_app_id: string; p_branch_id?: string; p_tenant_id: string }

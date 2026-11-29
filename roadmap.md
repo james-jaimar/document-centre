@@ -1,3 +1,11 @@
+## Multi-address delivery (2026-11-29)
+- [x] Company address manager: shared company addresses in My Account → Addresses (main contacts edit, all members use)
+- [x] Checkout split: allocate each line's copies across saved addresses, per-address delivery quote, blocked until every copy is placed
+- [x] Consignment records per destination, checked server-side (6 frontend + 5 server tests passed; order-engine deployed)
+- [x] Admin/supplier dispatch: delivery note DN-<order>-A/B per address, carrier + tracking, order auto-dispatched when all are sent
+- [x] Customer order page: per-address tracking cards
+- [ ] Signed-in end-to-end split order check; blocked by external unmanaged authentication
+
 ## Perfect-bound body press sheet (2026-11-26)
 - [x] Inside pages: one sheet size with kept bleed, white bleed for plain files, crop marks
 - [ ] Redeploy print server and re-assemble INV-01008 (needs GitHub/Cloud Run deploy)

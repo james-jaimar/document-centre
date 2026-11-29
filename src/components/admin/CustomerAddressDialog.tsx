@@ -14,6 +14,8 @@ interface Props {
   onOpenChange: (v: boolean) => void;
   customerProfileId: string;
   initial?: CustomerAddress | null;
+  /** Save into this company's shared address book instead of the personal one. */
+  companyId?: string | null;
 }
 
 const blank: CustomerAddressInput = {
@@ -34,14 +36,14 @@ const blank: CustomerAddressInput = {
   instructions: "",
 };
 
-export function CustomerAddressDialog({ open, onOpenChange, customerProfileId, initial }: Props) {
-  const { create, update } = useCustomerAddresses(customerProfileId);
+export function CustomerAddressDialog({ open, onOpenChange, customerProfileId, initial, companyId }: Props) {
+  const { create, update } = useCustomerAddresses(customerProfileId, { companyId });
   const [form, setForm] = useState<CustomerAddressInput>(blank);
 
   useEffect(() => {
     if (open) {
       if (initial) {
-        const { id, created_at, updated_at, tenant_id, app_id, customer_profile_id, ...rest } = initial as any;
+        const { id, created_at, updated_at, tenant_id, app_id, customer_profile_id, company_id, ...rest } = initial as any;
         setForm(rest);
       } else {
         setForm(blank);

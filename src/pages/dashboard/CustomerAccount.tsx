@@ -24,6 +24,7 @@ import { toast } from "sonner";
 import { Plus, Pencil, Trash2, Star, MapPin, Check, ChevronsUpDown } from "lucide-react";
 import { useCustomerAddresses, type CustomerAddress } from "@/hooks/useCustomerAddresses";
 import { CustomerAddressDialog } from "@/components/admin/CustomerAddressDialog";
+import { CompanyAddressBook } from "@/components/customer/CompanyAddressBook";
 import { useFavouriteBranch } from "@/hooks/useFavouriteBranch";
 import { useBranch } from "@/contexts/BranchContext";
 import { useCustomerPricingTier } from "@/hooks/useCustomerPricingTier";
@@ -305,6 +306,7 @@ export default function CustomerAccount() {
               />
             )}
           </Card>
+          <div className="mt-6"><CompanyAddressBook /></div>
         </TabsContent>
 
 

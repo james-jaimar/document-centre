@@ -8,6 +8,8 @@ export interface CustomerAddress {
   tenant_id: string;
   app_id: string;
   customer_profile_id: string;
+  /** Set when the address belongs to a company's shared address book. */
+  company_id?: string | null;
   label: string | null;
   address_type: string;
   is_default: boolean;
@@ -27,22 +29,34 @@ export interface CustomerAddress {
   updated_at: string;
 }
 
-export type CustomerAddressInput = Partial<Omit<CustomerAddress, "id" | "created_at" | "updated_at" | "tenant_id" | "app_id" | "customer_profile_id">>;
+export type CustomerAddressInput = Partial<Omit<CustomerAddress, "id" | "created_at" | "updated_at" | "tenant_id" | "app_id" | "customer_profile_id" | "company_id">>;
 
-export function useCustomerAddresses(customerProfileId: string | undefined) {
+/**
+ * Personal address book for a profile, or — when `opts.companyId` is given —
+ * the company's shared address book (readable by every company member,
+ * editable by its main contacts; enforced by RLS).
+ */
+export function useCustomerAddresses(
+  customerProfileId: string | undefined,
+  opts: { companyId?: string | null } = {},
+) {
+  const companyId = opts.companyId ?? null;
   const { tenantId, appId } = useTenantContext();
   const qc = useQueryClient();
 
   const query = useQuery({
-    queryKey: ["customer-addresses", tenantId, appId, customerProfileId],
+    queryKey: ["customer-addresses", tenantId, appId, customerProfileId, companyId],
     enabled: !!tenantId && !!appId && !!customerProfileId,
     queryFn: async (): Promise<CustomerAddress[]> => {
-      const { data, error } = await supabase
+      let q = (supabase as any)
         .from("customer_addresses")
         .select("*")
         .eq("tenant_id", tenantId!)
-        .eq("app_id", appId!)
-        .eq("customer_profile_id", customerProfileId!)
+        .eq("app_id", appId!);
+      q = companyId
+        ? q.eq("company_id", companyId)
+        : q.eq("customer_profile_id", customerProfileId!).is("company_id", null);
+      const { data, error } = await q
         .order("is_default", { ascending: false })
         .order("created_at", { ascending: true });
       if (error) throw error;
@@ -51,7 +65,7 @@ export function useCustomerAddresses(customerProfileId: string | undefined) {
   });
 
   const invalidate = () =>
-    qc.invalidateQueries({ queryKey: ["customer-addresses", tenantId, appId, customerProfileId] });
+    qc.invalidateQueries({ queryKey: ["customer-addresses", tenantId, appId, customerProfileId, companyId] });
 
   const create = useMutation({
     mutationFn: async (input: CustomerAddressInput) => {
@@ -60,6 +74,7 @@ export function useCustomerAddresses(customerProfileId: string | undefined) {
         tenant_id: tenantId,
         app_id: appId,
         customer_profile_id: customerProfileId,
+        ...(companyId ? { company_id: companyId } : {}),
         ...input,
       });
       if (error) throw error;

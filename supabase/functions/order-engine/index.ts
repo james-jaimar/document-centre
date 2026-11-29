@@ -1,3 +1,4 @@
+import { validateConsignments, consignmentRows, type ConsignmentInput } from "./consignments.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { processAutoRefund } from "../_shared/refunds.ts";
 import { activateHeldOrder as activateHeldOrderShared } from "../_shared/activate-held-order.ts";
@@ -505,6 +506,25 @@ async function createOrderWithJobs(
     if (addrMsg) return err(addrMsg);
   }
 
+  // Split delivery: every copy of every job must go to exactly one address,
+  // and the per-address fees must add up to the delivery charge.
+  const consignments = Array.isArray(payload.consignments) && payload.consignments.length
+    ? (payload.consignments as ConsignmentInput[]).map((c) => ({
+        ...c,
+        address: { ...(c?.address ?? {}), email: (c?.address as any)?.email || customer.email },
+      }))
+    : null;
+  if (consignments) {
+    if (resolvedFulfilment !== "delivery") return err("Split delivery needs the delivery option");
+    const splitMsg = validateConsignments(
+      consignments,
+      jobs.map((j: any) => Number(j.quantity) || 0),
+      Number(pricing?.delivery_amount ?? 0),
+      validateDeliveryAddress,
+    );
+    if (splitMsg) return err(splitMsg);
+  }
+
   // Prepaid (C.O.D.) customers may only place orders that are held for an
   // online payment — no account / EFT bypass from a tampered client.
   try {
@@ -822,6 +842,21 @@ async function createOrderWithJobs(
     return err(`membership_upsert failed: ${(membershipResult as any).error.message}`);
   }
   const newJobs = jobsResult.data;
+
+  if (consignments) {
+    const { error: consErr } = await admin.from("order_consignments").insert(
+      consignmentRows(consignments, {
+        orderId: newOrder.id,
+        tenantId: tenant_id,
+        orderNumber: newOrder.order_number ?? orderNum,
+        jobs: (newJobs ?? []) as any,
+      }),
+    );
+    if (consErr) {
+      console.error("[order-engine] consignments_insert failed", consErr);
+      return err(`consignments_insert failed: ${consErr.message}`);
+    }
+  }
 
   // Sample pack: the flat pack price lives as an adjustment line, because the
   // order total is recomputed from jobs + adjustments (and every pack job is 0).
