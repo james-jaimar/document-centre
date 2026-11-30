@@ -6,6 +6,7 @@ import FlipBook from "./FlipBook";
 import RingBinderPreview from "./RingBinderOpenSpread";
 import FoldPreview from "./FoldPreview";
 import LooseSheetsPreview from "./LooseSheetsPreview";
+import Sheet3DPreview from "./Sheet3DPreview";
 import { Loader2 } from "lucide-react";
 
 import type { PreviewEffects, TabPosition, PdfSource, CanvasSize, TrimCrop } from "./previewTypes";
@@ -46,6 +47,8 @@ export interface DocumentPreviewProps {
   /** Ring binders only: storage path of the cover thumbnail painted in the
    * binder's transparent pocket. Signed alongside thumbnailPaths. */
   pocketCoverPath?: string;
+  sheet3D?: "card" | "flyer";
+  paperGsm?: number | null;
 }
 
 const BOUND_TYPES = new Set([
@@ -80,6 +83,8 @@ export default function DocumentPreview({
   scaleMode,
   trimCrop,
   pocketCoverPath,
+  sheet3D,
+  paperGsm,
 }: DocumentPreviewProps) {
   const [internalPage, setInternalPage] = useState(0);
   const [urls, setUrls] = useState<string[]>([]);
@@ -257,6 +262,10 @@ export default function DocumentPreview({
 
   if (BOUND_TYPES.has(productType)) {
     return <FlipBook {...commonProps} bindingType={getBindingType(productType)} tabPositions={tabPositions} displayPageNumbers={displayPageNumbers} faceLabels={faceLabels} bindingEdge={bindingEdge} bindingArt={bindingArt} rawPaths={thumbnailPaths} />;
+  }
+
+  if (sheet3D) {
+    return <Sheet3DPreview {...commonProps} kind={sheet3D} paperGsm={paperGsm} pdfSources={resolvedPdfSources} canvasSizeMm={canvasSizeMm} pdfSizeMm={pdfSizeMm} scaleMode={scaleMode} trimCrop={trimCrop} />;
   }
 
   // Business cards use the same LooseSheetsPreview renderer

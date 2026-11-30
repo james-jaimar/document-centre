@@ -21,6 +21,9 @@
 
     --muted: 210 18% 94%;
     --studio-backdrop: 214 14% 86%;
+    --print-paper: 0 0% 100%;
+    --print-paper-core: 40 9% 88%;
+    --print-light: 0 0% 100%;
     --muted-foreground: 215 16% 45%;
 
     --accent: 160 45% 66%;

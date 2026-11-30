@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useRef } from "react";
-import { Canvas, useFrame } from "@react-three/fiber";
-import { ContactShadows } from "@react-three/drei";
+import { Canvas, useThree } from "@react-three/fiber";
+import { ContactShadows, OrbitControls } from "@react-three/drei";
+type OrbitControlsImpl = React.ComponentRef<typeof OrbitControls>;
+import { RotateCcw } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import * as THREE from "three";
 import type { CanvasTransformState } from "@/lib/canvasPrints/types";
 import { renderFaceBitmaps } from "@/lib/canvasPrints/renderWrap";
@@ -15,22 +18,25 @@ interface Props {
 
 /**
  * Real 3D preview of a stretched canvas print — six textured faces of a box,
- * lit and shadowed, at a fixed 3/4 hero angle (per product decision).
+ * lit and shadowed, with full orbit rotation and bounded zoom.
  */
 export default function Canvas3DPreview({ image, state }: Props) {
+  const host = useRef<HTMLDivElement>(null);
+  const controls = useRef<OrbitControlsImpl>(null);
   if (!image) {
     return (
-      <div className="w-full h-full rounded-lg bg-gradient-to-br from-neutral-100 to-neutral-200 flex items-center justify-center border">
+      <div className="w-full h-full rounded-lg bg-muted flex items-center justify-center border">
         <p className="text-sm text-muted-foreground">Upload an image to see the finished canvas.</p>
       </div>
     );
   }
 
   return (
-    <div className="w-full h-full rounded-lg bg-gradient-to-br from-neutral-50 to-neutral-200 border overflow-hidden">
+    <div ref={host} className="relative w-full h-full rounded-lg bg-muted border overflow-hidden touch-none cursor-grab active:cursor-grabbing" role="img" aria-label="Rotatable 3D canvas print preview">
 
       <Canvas
         shadows
+        frameloop="demand"
         dpr={[1, 2]}
         camera={{ position: [1.2, 0.9, 1.8], fov: 32 }}
         gl={{ antialias: true, preserveDrawingBuffer: false }}
@@ -46,7 +52,8 @@ export default function Canvas3DPreview({ image, state }: Props) {
         />
         <directionalLight position={[-2, 2, -1]} intensity={0.35} />
 
-        <CanvasBox image={image} state={state} />
+        <CanvasBox image={image} state={state} onReady={() => { if (host.current) host.current.dataset.sceneReady = "true"; }} />
+        <CanvasControls controls={controls} state={state} />
         <ContactShadows
           position={[0, -0.55, 0]}
           opacity={0.42}
@@ -55,13 +62,28 @@ export default function Canvas3DPreview({ image, state }: Props) {
           far={2}
         />
       </Canvas>
+      <Button size="icon" variant="outline" className="absolute bottom-3 right-3 h-8 w-8" aria-label="Reset canvas view" title="Reset canvas view" onClick={() => controls.current?.reset()}><RotateCcw className="h-4 w-4" /></Button>
     </div>
   );
 }
 
+function CanvasControls({ controls, state }: { controls: React.RefObject<OrbitControlsImpl>; state: CanvasTransformState }) {
+  const { camera, size, invalidate } = useThree();
+  const longest = Math.max(state.frontWidthMm, state.frontHeightMm);
+  const w = state.frontWidthMm / longest, h = state.frontHeightMm / longest;
+  // Fit the whole bounding sphere so free rotation doesn't clip the corners.
+  const radius = Math.hypot(w, h, state.wrapMm / longest) / 2;
+  const halfFov = Math.atan(Math.tan(32 * Math.PI / 360) * Math.min(1, size.width / Math.max(1, size.height)));
+  const distance = radius / (Math.sin(halfFov) * 0.9);
+  useEffect(() => {
+    camera.position.set(distance * 0.38, distance * 0.2, distance);
+    controls.current?.target.set(0, 0, 0); controls.current?.update(); controls.current?.saveState(); invalidate();
+  }, [camera, controls, distance, invalidate]);
+  return <OrbitControls ref={controls} makeDefault enablePan={false} enableDamping minDistance={distance * 0.6} maxDistance={distance * 2.5} />;
+}
+
 /** The physical canvas box — six materials backed by CanvasTexture. */
-function CanvasBox({ image, state }: { image: HTMLImageElement | HTMLCanvasElement; state: CanvasTransformState }) {
-  const meshRef = useRef<THREE.Mesh>(null!);
+function CanvasBox({ image, state, onReady }: { image: HTMLImageElement | HTMLCanvasElement; state: CanvasTransformState; onReady: () => void }) {
 
   // Compute physical dimensions in world units. Longest edge normalised to 1.
   const dims = useMemo(() => {
@@ -122,13 +144,6 @@ function CanvasBox({ image, state }: { image: HTMLImageElement | HTMLCanvasEleme
     };
   }, [textures]);
 
-  // Fixed 3/4 hero angle — gentle constant rotation off.
-  useFrame(() => {
-    if (!meshRef.current) return;
-    meshRef.current.rotation.x = -0.14;
-    meshRef.current.rotation.y = -0.42;
-  });
-
   // BoxGeometry face material order: +x (right), -x (left), +y (top), -y (bottom), +z (front), -z (back).
   const materials = useMemo(() => {
     const side = (map: THREE.Texture) =>
@@ -151,7 +166,7 @@ function CanvasBox({ image, state }: { image: HTMLImageElement | HTMLCanvasEleme
   }, [materials]);
 
   return (
-    <mesh ref={meshRef} castShadow receiveShadow material={materials}>
+    <mesh castShadow receiveShadow material={materials} onAfterRender={onReady}>
       <boxGeometry args={[dims.w, dims.h, dims.d]} />
     </mesh>
   );

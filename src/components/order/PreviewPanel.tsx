@@ -12,6 +12,7 @@ import {
   ChevronsRight,
   FileText,
   Maximize2,
+  Box,
 } from "lucide-react";
 import PreviewLightbox from "@/components/order/PreviewLightbox";
 import DocumentPreview from "@/components/preview/DocumentPreview";
@@ -595,6 +596,9 @@ export default function PreviewPanel({
   // so LooseSheetsPreview can render pages at full resolution instead of using
   // low-res rasterised thumbnails.
   const isBusinessCard = productFamilySlug === "business_cards" || productFamilySlug === "business-cards";
+  const sheetKind = isBusinessCard || productType === "business_cards" ? "card" : ["flyers", "flyer"].includes(productFamilySlug ?? "") ? "flyer" : undefined;
+  const [sheetView, setSheetView] = useState<"flat" | "3d">("flat");
+  const activeSheet3D = sheetView === "3d" ? sheetKind : undefined;
   const isStaticType = !isBound && !isFold && !isRingBinder;
   const [signedPdfUrls, setSignedPdfUrls] = useState<Record<string, string>>({});
 
@@ -1054,6 +1058,10 @@ export default function PreviewPanel({
 
   return (
     <div className="flex flex-col items-center gap-4 h-full min-h-0">
+      {sheetKind && <div className="flex shrink-0 gap-1 rounded-md border border-border p-1">
+        <Button size="sm" variant={sheetView === "flat" ? "secondary" : "ghost"} aria-pressed={sheetView === "flat"} onClick={() => setSheetView("flat")}><FileText className="mr-1 h-4 w-4" />Flat</Button>
+        <Button size="sm" variant={sheetView === "3d" ? "secondary" : "ghost"} aria-pressed={sheetView === "3d"} onClick={() => setSheetView("3d")}><Box className="mr-1 h-4 w-4" />{sheetKind === "card" ? "3D Card" : "3D Flyer"}</Button>
+      </div>}
       {perfectBound && (
         <div className="flex gap-1 rounded-md border border-border p-1">
           <Button size="sm" variant="ghost" onClick={() => setBookView("book")}>3D cover</Button>
@@ -1061,13 +1069,14 @@ export default function PreviewPanel({
         </div>
       )}
       <div ref={containerRef} className="relative flex-1 min-h-0 flex items-center justify-center w-full overflow-hidden">
-        <button
+        <Button variant="outline" size="icon"
           onClick={() => setLightboxOpen(true)}
           className="absolute top-2 right-2 z-10 h-8 w-8 flex items-center justify-center rounded-md bg-background/80 hover:bg-background text-foreground shadow-sm border border-border transition-colors"
           title="Fullscreen preview"
+          aria-label="Fullscreen preview"
         >
           <Maximize2 className="h-4 w-4" />
-        </button>
+        </Button>
         <DocumentPreview
           thumbnailPaths={thumbnailPaths}
           productType={productType}
@@ -1095,6 +1104,8 @@ export default function PreviewPanel({
           scaleMode={scaleMode}
           trimCrop={trimCrop}
           pocketCoverPath={pocketCoverPath}
+          sheet3D={activeSheet3D}
+          paperGsm={paperGsm}
         />
       </div>
 
@@ -1122,10 +1133,13 @@ export default function PreviewPanel({
           pdfSizeMm={pdfSizeMm}
           trimCrop={trimCrop}
           pocketCoverPath={pocketCoverPath}
+          sheet3D={activeSheet3D}
+          paperGsm={paperGsm}
+          scaleMode={scaleMode}
         />
       )}
 
-      {!isFold && (
+      {!isFold && !activeSheet3D && (
         <>
           <div className="text-center">
             <p className="text-sm font-medium text-foreground">{pageInfoText}</p>

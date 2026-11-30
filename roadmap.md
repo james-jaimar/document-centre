@@ -1,10 +1,16 @@
+## Rotatable print previews (2026-11-30)
+- [x] Unlock canvas rotation and zoom with a reset control and all-angle framing
+- [x] Add shared business-card/flyer front-and-back 3D view alongside the flat preview, including fullscreen
+- [x] Check sample PDF artwork/trim, rotation, front/back, reset, fullscreen and flat switching at 974×674 and 390×844; ten preview regression tests passed
+- [ ] Verify customer signed-in builder and real-device smoothness; blocked by user-managed authentication and sandbox software rendering
+
 ## Multi-address delivery (2026-11-29)
 - [x] Company address manager: shared company addresses in My Account → Addresses (main contacts edit, all members use)
 - [x] Checkout split: allocate each line's copies across saved addresses, per-address delivery quote, blocked until every copy is placed
 - [x] Consignment records per destination, checked server-side (6 frontend + 5 server tests passed; order-engine deployed)
 - [x] Admin/supplier dispatch: delivery note DN-<order>-A/B per address, carrier + tracking, order auto-dispatched when all are sent
 - [x] Customer order page: per-address tracking cards
-- [ ] Signed-in end-to-end split order check; blocked by external unmanaged authentication
+- [x] Customer confirmed a split order placed successfully (order 1010), with 10/15 copies at the two destinations
 
 ## Perfect-bound body press sheet (2026-11-26)
 - [x] Inside pages: one sheet size with kept bleed, white bleed for plain files, crop marks

@@ -1,5 +1,7 @@
 # Architecture rules
 
+- Share business-card/flyer 3D face selection and artwork fitting through sheet3d helpers; render cached PDFs with the existing trim/fit selections and keep this preview display-only, so rotation cannot change print specifications.
+
 - Rebuild every perfect-bound body page onto one press sheet after merge (exact trim, customer bleed capped at 3 mm or white, waste margin, crop marks); per-page boxes keep mixed bleed/no-bleed uploads in one consistent file.
 
 - Add press margins and crop marks after perfect-bound wrap composition, with nested Media/Crop, Bleed and Trim boxes; this preserves Cover Studio placement and designer input dimensions while keeping marks outside artwork.

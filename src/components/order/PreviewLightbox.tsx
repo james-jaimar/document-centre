@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { X, ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 import DocumentPreview from "@/components/preview/DocumentPreview";
 import type { DocumentPreviewProps } from "@/components/preview/DocumentPreview";
 import type { ProductPreviewType } from "@/components/preview/previewTypes";
@@ -68,7 +69,8 @@ export default function PreviewLightbox({
   const step = BOUND_TYPES.has(productType) ? 2 : 1;
   // Folded leaflets are one interactive 3D sheet: no page arrows or counter.
   const isFold = ["bi_fold", "tri_fold", "z_fold", "gate_fold"].includes(productType);
-  const showPager = total > 1 && !isFold;
+  const is3DSheet = !!extraProps.sheet3D;
+  const showPager = total > 1 && !isFold && !is3DSheet;
 
   const goNext = useCallback(() => {
     if (isRingBinder) {
@@ -89,26 +91,27 @@ export default function PreviewLightbox({
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose(page);
-      if (e.key === "ArrowRight") goNext();
-      if (e.key === "ArrowLeft") goPrev();
+      if (!is3DSheet && e.key === "ArrowRight") goNext();
+      if (!is3DSheet && e.key === "ArrowLeft") goPrev();
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, [onClose, goNext, goPrev, page]);
+  }, [onClose, goNext, goPrev, page, is3DSheet]);
 
   if (total === 0 && !isFold) return null;
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/70 backdrop-blur-sm"
       onClick={() => onClose(page)}
     >
-      <button
+      <Button variant="outline" size="icon"
         onClick={() => onClose(page)}
-        className="absolute top-4 right-4 h-10 w-10 flex items-center justify-center rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors"
+        className="absolute top-4 right-4 z-10 h-10 w-10"
+        aria-label="Close fullscreen preview"
       >
         <X className="h-5 w-5" />
-      </button>
+      </Button>
 
       {showPager && (
         <button
@@ -123,7 +126,7 @@ export default function PreviewLightbox({
         </button>
       )}
 
-      <div onClick={(e) => e.stopPropagation()} className={cn("flex items-center justify-center", isFold && "rounded-xl bg-background p-4 shadow-2xl")}>
+      <div onClick={(e) => e.stopPropagation()} className={cn("flex items-center justify-center", (isFold || is3DSheet) && "bg-background")}>
         <DocumentPreview
           thumbnailPaths={safeThumbnailPaths}
           productType={productType}
