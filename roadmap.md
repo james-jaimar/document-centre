@@ -1,3 +1,8 @@
+## Staged website preview (2026-12-03)
+- [x] Allow the same-origin admin iframe and make its document independent of hosting rewrites
+- [x] Add a platform-admin direct-link fallback; browser-check static pages, embedded navigation and deep-link routing
+- [ ] Confirm the signed-in admin preview and live Amplify headers after deployment; blocked by user-managed authentication and external deployment
+
 ## Rotatable print previews (2026-11-30)
 - [x] Unlock canvas rotation and zoom with a reset control and all-angle framing
 - [x] Add shared business-card/flyer front-and-back 3D view alongside the flat preview, including fullscreen

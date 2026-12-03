@@ -154,7 +154,7 @@ import PlatformDocumentCentreAudit from "@/pages/platform/PlatformDocumentCentre
 import PlatformSentMail from "@/pages/platform/PlatformSentMail";
 import PlatformCommunications from "@/pages/platform/PlatformCommunications";
 import PlatformEnquiries from "@/pages/platform/PlatformEnquiries";
-import PlatformSitePreview from "@/pages/platform/PlatformSitePreview";
+import PlatformSitePreview, { PlatformSitePreviewStandalone } from "@/pages/platform/PlatformSitePreview";
 import PlatformStorefronts from "@/pages/platform/PlatformStorefronts";
 import PlatformProductCategories from "@/pages/platform/PlatformProductCategories";
 import PlatformStorefrontDetail from "@/pages/platform/PlatformStorefrontDetail";
@@ -324,6 +324,13 @@ function AppRoutes() {
       </Route>
       <Route path="/admin/branch/products" element={<Navigate to="/branch/products" replace />} />
       <Route path="/admin/branch/settings" element={<Navigate to="/branch/settings" replace />} />
+
+      {/* Staged website deep links — full-window, platform-admin only */}
+      <Route path="/site-preview/*" element={
+        <ProtectedRoute allowedRoles={["platform_admin"]}>
+          <PlatformSitePreviewStandalone />
+        </ProtectedRoute>
+      } />
 
       {/* Admin & Platform — shared AppLayout */}
       <Route element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>

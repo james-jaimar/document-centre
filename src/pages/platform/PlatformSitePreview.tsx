@@ -1,9 +1,11 @@
 import { useState } from "react";
+import { useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
+import { SitePreviewFrame } from "@/components/platform/SitePreviewFrame";
 import { Globe, ExternalLink, Monitor, Smartphone, RotateCcw } from "lucide-react";
 
 /** Staged preview of the new Document Centre print-service website (built from /marketing-site). */
-const SITE_URL = "/site-preview/index.html";
+const SITE_URL = "/site-preview/";
 
 export default function PlatformSitePreview() {
   const [mobile, setMobile] = useState(false);
@@ -37,14 +39,28 @@ export default function PlatformSitePreview() {
         </div>
       </div>
       <div className="flex justify-center rounded-lg border bg-muted/40 p-2">
-        <iframe
+        <SitePreviewFrame
           key={reloadKey}
-          src={SITE_URL}
           title="New Document Centre website"
           className="bg-background rounded-md border h-[calc(100vh-11rem)] transition-all"
           style={{ width: mobile ? 390 : "100%" }}
         />
       </div>
     </div>
+  );
+}
+
+/** Full-window fallback when hosting sends a staged-site deep link to the main app. */
+export function PlatformSitePreviewStandalone() {
+  const { pathname } = useLocation();
+
+  return (
+    <main className="h-dvh w-full bg-background">
+      <SitePreviewFrame
+        path={pathname}
+        title="Document Centre website preview"
+        className="h-full w-full border-0"
+      />
+    </main>
   );
 }
