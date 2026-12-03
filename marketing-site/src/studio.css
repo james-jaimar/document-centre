@@ -1,0 +1,19 @@
+/* The paper is a miniature document, independent of marketing-page typography. */
+.studio-scene .paper-document{padding:16px 14px 12px 22px;gap:0}
+.studio-scene .paper-document .paper-running{font-size:5px;line-height:1.4;padding-bottom:7px;flex-shrink:0}
+.studio-scene .paper-document .paper-chapter{font-size:5px;line-height:1.4;margin-top:10px;flex-shrink:0}
+.studio-scene .paper-document>h3{font-size:21px;line-height:1.06;letter-spacing:-.04em;margin:7px 0 7px;max-width:145px;flex-shrink:0}
+.studio-scene .paper-document>.paper-rule{height:3px;margin-bottom:7px;flex-shrink:0}
+.studio-scene .paper-document>p{font-size:6px;line-height:1.6;letter-spacing:0;margin:0 0 9px;max-width:145px;flex-shrink:0;color:#69786c}
+.studio-scene .paper-document>.paper-chart{height:35px;min-height:25px;padding:6px 8px;margin-bottom:9px;flex-shrink:1}
+.studio-scene .paper-document>.paper-lines{gap:3px;flex-shrink:0}
+.studio-scene .paper-document>.paper-footer{font-size:4px;line-height:1.4;padding-top:7px;margin-top:auto;flex-shrink:0}
+.studio-scene .studio-card{transform:none;box-shadow:0 18px 40px -22px #163c4f3a}
+.studio-scene .studio-orbit{display:none}
+.studio-scene .studio-preview{padding-bottom:49px}
+.studio-scene .preview-caption{bottom:16px;font-size:9px;line-height:1.5}
+.studio-scene .studio-disclaimer{position:static;display:block;font-size:11px;line-height:1.6;margin-top:12px;text-align:right;color:#6a7e82}
+.studio-scene{display:flex;flex-direction:column;align-items:stretch;justify-content:center;padding:20px 0;min-height:440px}
+.studio-large.studio-scene .preview-caption{font-size:11px}
+.studio-large.studio-scene .studio-disclaimer{font-size:12px}
+@media(max-width:650px){.studio-scene{padding:18px 0;min-height:430px}.studio-scene .studio-disclaimer{font-size:10px;text-align:left}.studio-scene .studio-bar>strong{font-size:11px}.studio-scene .studio-status{font-size:9px}.studio-scene .studio-preview{padding-bottom:45px}.studio-scene .preview-caption{font-size:9px}.studio-large.studio-scene .paper-document>p{font-size:6px}}

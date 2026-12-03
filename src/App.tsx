@@ -154,6 +154,7 @@ import PlatformDocumentCentreAudit from "@/pages/platform/PlatformDocumentCentre
 import PlatformSentMail from "@/pages/platform/PlatformSentMail";
 import PlatformCommunications from "@/pages/platform/PlatformCommunications";
 import PlatformEnquiries from "@/pages/platform/PlatformEnquiries";
+import PlatformSitePreview from "@/pages/platform/PlatformSitePreview";
 import PlatformStorefronts from "@/pages/platform/PlatformStorefronts";
 import PlatformProductCategories from "@/pages/platform/PlatformProductCategories";
 import PlatformStorefrontDetail from "@/pages/platform/PlatformStorefrontDetail";
@@ -495,6 +496,11 @@ function AppRoutes() {
         <Route path="/platform/communications" element={
           <ProtectedRoute allowedRoles={["platform_admin"]}>
             <PlatformCommunications />
+          </ProtectedRoute>
+        } />
+        <Route path="/platform/site-preview" element={
+          <ProtectedRoute allowedRoles={["platform_admin"]}>
+            <PlatformSitePreview />
           </ProtectedRoute>
         } />
         <Route path="/platform/enquiries" element={

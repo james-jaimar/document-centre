@@ -15,5 +15,6 @@ Allow: /
 Disallow: /admin
 Disallow: /platform
 Disallow: /branch
+Disallow: /site-preview
 
 Sitemap: https://document-centre.com/sitemap.xml
