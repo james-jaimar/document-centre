@@ -37,7 +37,10 @@
 @media(min-width:1001px) and (min-height:600px){
   html.home-snap{scroll-snap-type:y mandatory}
   html.home-snap .announcement,html.home-snap .home-visual-hero{scroll-snap-align:start}
-  .home-page>section:not(.home-visual-hero){min-height:100svh;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;scroll-snap-align:start}
+  .home-page>section:not(.home-visual-hero):not(.home-training-note){min-height:100svh;box-sizing:border-box;scroll-snap-align:start}
+  .home-page>section.home-business,.home-page>section.home-formats,.home-page>section.home-services,.home-page>section.home-builder,.home-page>section.faq-section,.home-page>section.cta{display:flex;flex-direction:column;justify-content:center}
+  .home-page>section.home-distribution{display:grid;align-content:center}
+  html.home-snap .home-training-note{scroll-snap-align:none}
   html.home-snap footer{scroll-snap-align:end}
 }
 @media(prefers-reduced-motion:reduce){.home-visual-scroll svg{animation:none}.home-product-choice,.home-product-choice-image img{transition:none}}

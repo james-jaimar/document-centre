@@ -10,6 +10,7 @@ import './style.css';
 import './refinement.css';
 import './home.css';
 import './home-visual-hero.css';
+import './brand.css';
 import {ProductProof} from './ProductProof';
 import {DocumentCatalogue} from './DocumentCatalogue';
 import {HomeVisualHero} from './HomeVisualHero';
