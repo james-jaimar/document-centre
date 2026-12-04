@@ -33,13 +33,13 @@ main:has(>.home-page):before{display:none}
 .home-page .home-training-note h2{font-size:30px}
 .home-page .home-training-note p{margin-bottom:0}
 @media(min-width:1001px) and (min-height:600px){
-  html.home-snap{scroll-snap-type:y mandatory;scroll-padding-top:0}
-  html.home-snap .announcement{scroll-snap-align:start;scroll-snap-stop:always}
+  html.home-snap{scroll-snap-type:y proximity;scroll-padding-top:0;scroll-behavior:smooth}
+  html.home-snap .announcement{scroll-snap-align:start}
   html.home-snap .home-visual-hero{scroll-snap-align:none}
-  .home-page>section:not(.home-visual-hero):not(.home-training-note):not(.closing-band){min-height:100svh;box-sizing:border-box;scroll-snap-align:start;scroll-snap-stop:always}
+  .home-page>section:not(.home-visual-hero):not(.home-training-note):not(.closing-band){min-height:100svh;box-sizing:border-box;scroll-snap-align:start}
   .home-page>section.home-business,.home-page>section.home-formats,.home-page>section.home-services,.home-page>section.home-builder,.home-page>section.faq-section{display:flex;flex-direction:column;justify-content:center}
   .home-page>section.home-distribution{display:grid;align-content:center}
-  .home-page>.home-training-note,.home-page>.closing-band{min-height:0;scroll-snap-align:start;scroll-snap-stop:always}
+  .home-page>.home-training-note,.home-page>.closing-band{min-height:0;scroll-snap-align:start}
   html.home-snap footer{scroll-snap-align:none}
 }
 @media(max-width:1000px),(max-height:599px){.home-visual-hero-inner{height:auto;min-height:0}.home-product-picker-grid{grid-template-rows:none;grid-auto-rows:150px}}
@@ -52,3 +52,27 @@ main:has(>.home-page):before{display:none}
 }
 @media(max-width:480px){.home-product-picker-grid{grid-auto-rows:140px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+.home-dots{position:fixed;right:22px;top:50%;transform:translateY(-50%);z-index:40;display:none;flex-direction:column;align-items:center;gap:10px;padding:10px 7px;border-radius:999px;background:rgba(255,255,255,.82);box-shadow:0 6px 24px rgba(15,47,74,.14);backdrop-filter:blur(8px)}
+@media(min-width:1001px) and (min-height:600px){.home-dots{display:flex}}
+.home-dots button{width:10px;height:10px;padding:0;border:0;border-radius:50%;background:#c6d3df;cursor:pointer;transition:transform .2s,background .2s}
+.home-dots button:hover{transform:scale(1.35);background:var(--dc-sky,#34bcee)}
+.home-dots button[aria-current="true"]{background:var(--dc-orange,#e8501f);transform:scale(1.35)}
+@media(prefers-reduced-motion:reduce){html.home-snap{scroll-behavior:auto}}
+.more-print-banner{margin:24px auto 40px;display:grid;grid-template-columns:1.1fr 1fr;gap:32px;align-items:center;padding:36px 40px;border-radius:24px;background:linear-gradient(120deg,#0f2f4a,#0c4d9d);color:#fff;position:relative;overflow:hidden}
+.more-print-banner:before{content:"";position:absolute;inset:0 0 auto;height:5px;background:linear-gradient(90deg,#e8501f,#fcc032,#bed131,#0c933f,#34bcee,#0c4d9d)}
+.more-print-banner h2{color:#fff;font-size:32px;margin:6px 0 10px}.more-print-banner p{color:#d7e4f0;margin:0 0 20px}
+.more-print-banner .eyebrow{color:#fcc032}
+.more-print-strip{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.more-print-strip figure{margin:0;background:#fff;border-radius:14px;padding:8px;text-align:center}
+.more-print-strip img{width:100%;aspect-ratio:1;object-fit:contain}
+.more-print-strip figcaption{font-size:12px;font-weight:600;color:#0f2f4a}
+@media(max-width:900px){.more-print-banner{grid-template-columns:1fr;padding:28px 22px}.more-print-strip{grid-template-columns:repeat(3,1fr)}}
+.contact-form{display:grid;grid-template-columns:1fr 1fr;gap:16px;background:#fff;border-radius:20px;padding:32px;box-shadow:0 10px 36px rgba(15,47,74,.1);border-top:5px solid #e8501f}
+.contact-form label{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:14px;color:#0f2f4a}
+.contact-form .full{grid-column:1/-1}
+.contact-form input,.contact-form textarea,.contact-form select{font:inherit;font-weight:400;padding:12px 14px;border:1px solid #cfdbe6;border-radius:10px;background:#f8fbfd}
+.contact-form input:focus,.contact-form textarea:focus,.contact-form select:focus{outline:2px solid #34bcee;border-color:transparent}
+.contact-form .hp{position:absolute;left:-9999px}
+.contact-form .form-error{color:#c0261b;margin:0}
+.contact-done{background:#fff;border-radius:20px;padding:40px;border-top:5px solid #0c933f;box-shadow:0 10px 36px rgba(15,47,74,.1)}
+@media(max-width:700px){.contact-form{grid-template-columns:1fr;padding:22px}}

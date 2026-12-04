@@ -39,3 +39,4 @@
 - Snap the marketing homepage one viewport per section only on screens ≥1001px wide and ≥600px tall (html.home-snap toggled by Home); phones keep natural scrolling so long sections never trap users.
 
 - Put staged marketing intro/closing backgrounds on full-width page-band/closing-band sections, retaining grid/copy classes on inner wraps; shared foundations.css prevents constrained backgrounds and preserves page-specific layouts.
+- Send staged marketing enquiries straight to the shared submit-contact edge function via fetch with the publishable key (marketing-site/src/config.ts); one stored, spam-filtered pipeline serves both sites.

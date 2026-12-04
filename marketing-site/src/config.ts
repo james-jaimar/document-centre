@@ -8,3 +8,5 @@ export const engine = {
   terms: 'https://www.document-centre.com/t/demo/demo/terms',
   privacy: 'https://www.document-centre.com/t/demo/demo/privacy',
 };
+export const SB_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxjdmRodGFxb3VteW9ranFhcWZ3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzM0ODE5NzgsImV4cCI6MjA4OTA1Nzk3OH0.RUTPHUm_hHpeB59pZXnEcaCFtr7PkfCAw0-lvXuG9WA"
+export const SB_URL="https://lcvdhtaqoumyokjqaqfw.supabase.co"
