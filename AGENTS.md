@@ -37,3 +37,5 @@
 - Company address books are `customer_addresses` rows with `company_id`; RLS lets company members read and main contacts (`is_primary_contact`) manage them, while personal rows require `company_id IS NULL`.
 - Stage the new Document Centre print-service website as a separate React 19 app in `marketing-site/`, built (`vite build --config vite.config.mjs && node scripts/prerender.mjs`) into `public/site-preview/` and shown via the platform-only `/platform/site-preview` iframe; a separate build keeps its global CSS and router out of the SaaS app until the domain switch.
 - Snap the marketing homepage one viewport per section only on screens ≥1001px wide and ≥600px tall (html.home-snap toggled by Home); phones keep natural scrolling so long sections never trap users.
+
+- Put staged marketing intro/closing backgrounds on full-width page-band/closing-band sections, retaining grid/copy classes on inner wraps; shared foundations.css prevents constrained backgrounds and preserves page-specific layouts.

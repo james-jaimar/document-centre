@@ -28,7 +28,7 @@ export function HomeVisualHero(){return <section className="home-visual-hero" ar
         <span><Check size={14}/>R200 free print credit</span>
         <span><Check size={14}/>Nationwide delivery</span>
       </div>
-      <a className="home-visual-scroll" href="#print-solutions">See how it works<ArrowDown size={15}/></a>
+      <a className="home-visual-scroll" href="#document-builder" onClick={event=>{event.preventDefault();document.getElementById('document-builder')?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'})}}>See how it works<ArrowDown size={15}/></a>
     </div>
   </div>
 </section>}

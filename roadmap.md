@@ -1,3 +1,8 @@
+## Website rework — ordered chunks (2026-12-04)
+- [x] Chunk 1: full-width bands, snap/anchor fixes, reachable training note, compact closing and guide spacing; checked at 1107×755, 1440×900 and 390×844, no broken images or horizontal overflow
+- Chunk 2 (scheduled after chunk 1 review): redesign every existing page's offer, imagery, hierarchy and layout
+- Chunk 3 (scheduled after chunk 2): build “What else do we print?” with supporting products and unlisted-product enquiry
+
 ## Staged website preview (2026-12-03)
 - [x] Allow the same-origin admin iframe and make its document independent of hosting rewrites
 - [x] Add a platform-admin direct-link fallback; browser-check static pages, embedded navigation and deep-link routing
