@@ -3,7 +3,7 @@ import {Link} from 'react-router-dom';
 import {BookOpen,FileText,Users,ShieldCheck,Search,Layers} from 'lucide-react';
 import {engine} from './config';
 
-const catalogue = [
+export const catalogue = [
  {image:'training-manual',name:'Training manuals',group:'Learning & training',summary:'Course content, practical examples and reference sections in one organised manual.',format:'Wire binding · section tabs · mixed colour',route:'training-manual-printing',terms:'course manual training material'},
  {image:'learner-guide',name:'Learner guides',group:'Learning & training',summary:'A structured guide learners can follow during a course and return to afterwards.',format:'Bound documents · colour or black & white',route:'workbook-printing',terms:'learning guides study guide student'},
  {image:'workbook',name:'Workbooks & activity books',group:'Learning & training',summary:'Exercises, written tasks and activities with space for people to put ideas into practice.',format:'Writable interiors · practical binding',route:'workbook-printing',terms:'learner workbook exercise activity book'},

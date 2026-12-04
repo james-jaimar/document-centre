@@ -3,14 +3,16 @@ import {knowledgePages} from './knowledgeContent';
 import React, {useEffect,useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {BrowserRouter,MemoryRouter,Routes,Route,Link,useLocation} from 'react-router-dom';
-import {BookOpen,Upload,Eye,Package,Library,Store,Check,Menu,X,FileText,Users,Printer,ShieldCheck,Plus,Minus,Play,Layers,CheckCircle2,ArrowUpRight,ArrowDown} from 'lucide-react';
+import {BookOpen,Upload,Eye,Package,Library,Store,Check,Menu,X,FileText,Users,Printer,ShieldCheck,Plus,Minus,Layers,CheckCircle2,ArrowUpRight} from 'lucide-react';
 import {engine} from './config';
 import {products,commonFaq} from './content';
 import './style.css';
 import './refinement.css';
 import './home.css';
+import './home-visual-hero.css';
 import {ProductProof} from './ProductProof';
 import {DocumentCatalogue} from './DocumentCatalogue';
+import {HomeVisualHero} from './HomeVisualHero';
 
 const A=import.meta.env.BASE_URL+'assets/';
 function Button({children,to,secondary=false}:{children:React.ReactNode;to:string;secondary?:boolean}){return to.startsWith('http')?<a className={`button ${secondary?'secondary':''}`} href={to} target="_blank" rel="noreferrer">{children}</a>:<Link className={`button ${secondary?'secondary':''}`} to={to}>{children}</Link>}
@@ -24,22 +26,7 @@ const demoDocs=[{title:'First aid essentials',sub:'Learner manual · Wire bound'
 function LibraryDemo({compact=false,initialMode='team'}:{compact?:boolean;initialMode?:'team'|'store'}){const[mode,setMode]=useState(initialMode);const[active,setActive]=useState(0);const[qty,setQty]=useState(3);const[saved,setSaved]=useState(false);return <div className={`library-demo ${compact?'compact':''}`}><div className="demo-toolbar"><div className="demo-brand"><Library size={19}/> Acme Training <span>Illustrative demo</span></div><div className="demo-tabs"><button className={mode==='team'?'selected':''} onClick={()=>setMode('team')}>Team library</button><button className={mode==='store'?'selected':''} onClick={()=>setMode('store')}>Bookshop</button></div></div><div className="demo-body"><div className="demo-heading"><div><h3>{mode==='team'?'Your next course, ready to order.':'Learn something. Make it practical.'}</h3><p>{mode==='team'?'Approved materials for your team.':'Printed course material from Acme Training.'}</p></div><span className="chip">{mode==='team'?'Private library':'Branded bookshop'}</span></div><div className="demo-books">{demoDocs.map((d,i)=><button aria-pressed={i===active} key={d.title} onClick={()=>{setActive(i);setSaved(false)}} className={i===active?'active':''}><div className={'mini-cover tint-'+d.tone}><Book title={d.title} tone={d.tone} small/></div><strong>{d.title}</strong><span>{d.sub}</span></button>)}</div><div className="demo-order"><div><strong>{demoDocs[active].title}</strong><span>{mode==='team'?'Same document. No fresh upload.':'Your content. Ordered by your customers.'}</span></div><div className="stepper"><button aria-label="Reduce illustrative quantity" disabled={qty===1} onClick={()=>{setQty(Math.max(1,qty-1));setSaved(false)}}><Minus size={14}/></button><output aria-label="Illustrative quantity">{qty}</output><button aria-label="Increase illustrative quantity" onClick={()=>{setQty(qty+1);setSaved(false)}}><Plus size={14}/></button></div><button className="button" onClick={()=>setSaved(true)}>{saved?'Added to demo list':mode==='team'?'Order again':'Choose copies'}</button></div><p className="demo-note" aria-live="polite">{saved?`${qty} copies selected. Illustration only; no order has been placed.`:'Interactive illustration. No real customer documents, pricing or orders.'}</p></div></div>}
 function Steps(){return <div className="steps">{[[Upload,'Bring your files','Word, PowerPoint, PDF and images.'],[Layers,'Build your document','Combine files, mix colour sections and add tabs.'],[Eye,'See it before you order','Review your document in the live preview.'],[Package,'We take it from here','Production and delivery follow your confirmed order.']].map(([Icon,title,text])=>{const I=Icon as typeof Upload;return <div key={String(title)}><I/><h3>{String(title)}</h3><p>{String(text)}</p></div>})}</div>}
 function Home(){return <div className="home-page">
-<section className="print-hero">
-  <div className="wrap print-hero-inner">
-    <div className="print-hero-copy"><span className="eyebrow">ONLINE DOCUMENT PRINTING · SOUTH AFRICA</span>
-      <h1>Streamline your print<br/>with <em>Document Centre.</em></h1>
-      <p className="hero-lead">Create, print and distribute your documents across South Africa.</p>
-      <p className="hero-detail">Build and preview online. We print, bind and deliver to your team, your customers or your next training venue.</p>
-      <div className="button-row"><Button to={engine.documents}>Start a print order <ArrowUpRight size={17}/></Button><a className="hero-watch" href="#document-builder"><span><Play size={13} fill="currentColor"/></span>See how it works</a></div>
-      <div className="print-hero-proof"><span><Check size={15}/>See your price before ordering</span><span><Check size={15}/>Save it. Order again.</span></div>
-    </div>
-    <figure className="print-hero-composition product-still-life">
-      <img className="hero-print-products" src={A+'print-collection-no-tabs.png'} alt="Illustrative wire-bound training manual, open perfect-bound book and saddle-stitched learner workbook" fetchPriority="high" width="1536" height="1024"/>
-      <figcaption><span>MANUALS · WORKBOOKS · BOOKLETS</span><small>Illustrative print products</small></figcaption>
-    </figure>
-  </div>
-</section>
-<div className="home-chapters" role="navigation" aria-label="Explore Document Centre"><div className="wrap"><a href="#print-solutions"><span>01</span>Make printing simpler<ArrowDown size={15}/></a><a href="#distribution"><span>02</span>Print &amp; distribute<ArrowDown size={15}/></a><Link to="/document-library"><span>03</span>Order again<ArrowUpRight size={15}/></Link><Link to="/document-stores"><span>04</span>Sell your content<ArrowUpRight size={15}/></Link></div></div>
+<HomeVisualHero/>
 <section className="home-business wrap" id="print-solutions">
   <div className="home-business-heading"><span className="eyebrow">DOCUMENT CENTRE FOR BUSINESS</span><h2>Take control.<br/>Simplify your printing.</h2><p>From the first file to the finished delivery, keep your document printing in one place.</p></div>
   <div className="home-business-body"><figure className="business-portrait"><img className="portrait-photo" src={A+'seminar-notes-pavel.jpg'} alt="Printed notes being used at a business training seminar" loading="lazy"/><img className="portrait-document" src={A+'catalogue/workbook.png'} alt="Illustrative printed workbook" loading="lazy"/><figcaption>Made for the way people learn and work.</figcaption></figure>
