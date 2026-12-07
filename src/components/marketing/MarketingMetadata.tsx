@@ -1,6 +1,5 @@
 import { useEffect } from "react";
 import { getMarketingBrand } from "@/lib/marketingBrand";
-import printShopIcon from "@/assets/print-shop-software-icon.png.asset.json";
 
 /** Scoped to public pages; tenant layouts retain their own document branding. */
 export default function MarketingMetadata({ page = "Web-to-Print Software" }: { page?: string }) {
@@ -35,7 +34,7 @@ export default function MarketingMetadata({ page = "Web-to-Print Software" }: { 
     if (favicon) {
       const original = favicon.href;
       const originalType = favicon.getAttribute('type');
-      favicon.href = printShopIcon.url;
+      favicon.href = "/favicon-printshop.png";
       favicon.type = 'image/png';
       restorers.push(() => {
         favicon.href = original;

@@ -1,6 +1,7 @@
 ## PrintShop Software branding (2026-12-07)
 - [x] Upload supplied logo and matching tab icon; apply host-specific public-page name, logo and metadata without changing Document Centre, tenant identities, contact addresses or legal entity details
 - [x] Seven host-selection/tenant-isolation tests passed; click-through homepage → pricing → contact → terms verified for both domains at 1056×755 and 390×844, with loaded logos, no page errors and no horizontal overflow
+- [x] Serve the logo and tab icon as bundled project files after the CDN preview-proxy path 404ed on Amplify; six branding tests passed and both files verified over the dev server
 
 ## Website rework — ordered chunks (2026-12-04)
 - [x] Chunk 1: full-width bands, snap/anchor fixes, reachable training note, compact closing and guide spacing; checked at 1107×755, 1440×900 and 390×844, no broken images or horizontal overflow
