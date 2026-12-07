@@ -1,7 +1,8 @@
+import MarketingMetadata from "@/components/marketing/MarketingMetadata";
 import { Link, NavLink } from "react-router-dom";
 import { ReactNode } from "react";
 import { Linkedin, Youtube, Mail } from "lucide-react";
-import docCentreLogo from "@/assets/doc-centre-logo.svg";
+import Logo from "@/components/marketing/MarketingLogo";
 import { LEGAL_DOCS_LIST } from "@/lib/legal/versions";
 import { LEGAL_ENTITY as E } from "@/lib/legal/entity";
 
@@ -12,18 +13,15 @@ interface LegalLayoutProps {
   children: ReactNode;
 }
 
-const Logo = ({ height = 56 }: { height?: number }) => (
-  <img src={docCentreLogo} alt="Document Centre" style={{ height }} className="w-auto" />
-);
-
 export default function LegalLayout({ title, updated, version, children }: LegalLayoutProps) {
   return (
     <div className="dc-marketing min-h-screen bg-white text-[hsl(var(--dc-navy))]">
+      <MarketingMetadata page={title} />
       {/* Header */}
       <header className="border-b border-[hsl(var(--dc-border))] bg-white">
         <div className="max-w-[1240px] mx-auto px-6 h-20 flex items-center justify-between">
           <Link to="/" className="flex items-center">
-            <Logo />
+            <Logo height={56} />
           </Link>
           <nav className="hidden md:flex gap-7 text-sm font-medium">
             <Link to="/#features" className="hover:text-[hsl(var(--dc-blue))]">Features</Link>

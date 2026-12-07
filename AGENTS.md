@@ -41,3 +41,4 @@
 - Put staged marketing intro/closing backgrounds on full-width page-band/closing-band sections, retaining grid/copy classes on inner wraps; shared foundations.css prevents constrained backgrounds and preserves page-specific layouts.
 - Send staged marketing enquiries straight to the shared submit-contact edge function via fetch with the publishable key (marketing-site/src/config.ts); one stored, spam-filtered pipeline serves both sites.
 - Treat printshopsoftware.net as a platform host (tenantUrl.isPlatformHost, useTenantFromHost bail-out) so it serves the platform landing at `/`; it must never be looked up as a tenant custom domain.
+- Select public marketing name and logo through the shared presentation-only marketingBrand/MarketingLogo helpers by hostname; reuse existing pages so branding cannot change tenant routing, legal entity details or print-service staging.

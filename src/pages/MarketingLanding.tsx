@@ -1,22 +1,14 @@
+import MarketingMetadata from "@/components/marketing/MarketingMetadata";
 import { Link } from "react-router-dom";
 import { ArrowRight, Check, Linkedin, Youtube, Mail, Star, Play } from "lucide-react";
 import heroImageWide from "@/assets/hero-image-wide.png";
 import heroImageCompact from "@/assets/hero-image-compact.png";
 import sarahPhoto from "@/assets/testimonial-sarah.jpg";
 import printSamples from "@/assets/print-samples.png";
-import docCentreLogo from "@/assets/doc-centre-logo.svg";
+import Logo from "@/components/marketing/MarketingLogo";
+import { getMarketingBrand } from "@/lib/marketingBrand";
 import webToPrintHeadline from "@/assets/web-to-print-made-easy.svg";
 import ChatWidget from "@/components/ChatWidget";
-
-/* ───────────────────────── Logo ───────────────────────── */
-const Logo = ({ className = "", height = 88 }: { className?: string; height?: number }) => (
-  <img
-    src={docCentreLogo}
-    alt="Document Centre"
-    style={{ height }}
-    className={`w-auto ${className}`}
-  />
-);
 
 /* ───────────────────────── Diagonal Ribbon Layer ─────────────────────────
    Big angled colored bands that sweep across the hero (and CTA) — exactly
@@ -156,6 +148,7 @@ const CtaRibbons = () => (
    cards with thumbnails and "Order Now" buttons).
 */
 const LaptopMock = () => {
+  const brand = getMarketingBrand();
   const cat = [
     { name: "Business Cards", btn: "Order Now", c: "hsl(var(--dc-blue))" },
     { name: "Flyers & Leaflets", btn: "Order Now", c: "hsl(var(--dc-green))" },
@@ -175,7 +168,7 @@ const LaptopMock = () => {
           <div className="flex items-center justify-between px-3 py-2 bg-white border-b border-[#eef2f7]">
             <div className="flex items-center gap-1.5">
               <span className="font-bold text-[10px]" style={{ color: "hsl(var(--dc-navy))" }}>
-                ▮ Document Centre
+                ▮ {brand.name}
               </span>
             </div>
             <div className="flex items-center gap-1.5">
@@ -243,11 +236,13 @@ const LaptopMock = () => {
 };
 
 /* phone overlay — small order-summary list */
-const PhoneMock = () => (
+const PhoneMock = () => {
+  const brand = getMarketingBrand();
+  return (
   <div className="rounded-[26px] bg-[#1c2332] p-[5px] shadow-2xl" style={{ width: 142 }}>
     <div className="rounded-[22px] bg-white overflow-hidden">
       <div className="bg-[#0f2348] text-white px-3 py-2 flex items-center justify-between">
-        <span className="text-[8px] font-bold">▮ Document Centre</span>
+        <span className="text-[8px] font-bold">▮ {brand.name}</span>
         <span className="h-1 w-1 rounded-full bg-white/60" />
       </div>
       <div className="px-2.5 py-2 space-y-1.5">
@@ -275,7 +270,8 @@ const PhoneMock = () => (
       </div>
     </div>
   </div>
-);
+  );
+};
 
 /* ───────────────────────── Feature outline icons ─────────────────────────
    Multi-stroke colorful line icons matching the reference's style (cloud arrow,
@@ -382,8 +378,10 @@ const TrustIcon = ({ kind }: { kind: "trial" | "feature" | "fees" | "cancel" }) 
 
 /* ───────────────────────── Main ───────────────────────── */
 export default function MarketingLanding() {
+  const brand = getMarketingBrand();
   return (
     <div className="dc-marketing">
+      <MarketingMetadata />
       <ChatWidget />
       {/* ───────── Header ───────── */}
       <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-sm border-b border-[hsl(var(--dc-border))]">
@@ -545,7 +543,7 @@ export default function MarketingLanding() {
           {/* timeline */}
           <div className="relative">
             <h2 className="font-extrabold tracking-tight mb-10" style={{ fontSize: "clamp(1.7rem, 2.6vw, 2.2rem)", color: "hsl(var(--dc-navy))" }}>
-              Why printers choose Document Centre
+              Why printers choose {brand.name}
             </h2>
             {/* vertical dotted connector */}
             <div
@@ -582,7 +580,7 @@ export default function MarketingLanding() {
             <div className="rounded-t-[14px] bg-gradient-to-b from-[#2b3445] to-[#1c2332] p-[10px] shadow-2xl">
               <div className="rounded-[6px] overflow-hidden bg-white">
                 <div className="flex items-center justify-between px-3 py-2 bg-white border-b border-[#eef2f7]">
-                  <span className="font-bold text-[10px]" style={{ color: "hsl(var(--dc-navy))" }}>▮ Document Centre</span>
+                  <span className="font-bold text-[10px]" style={{ color: "hsl(var(--dc-navy))" }}>▮ {brand.name}</span>
                   <div className="flex items-center gap-2 text-[8px] dc-muted">
                     <span>Filter</span><span>Export</span><span>Search</span>
                     <span className="px-2 py-0.5 rounded text-white font-semibold" style={{ background: "hsl(var(--dc-blue))" }}>+ New Job</span>
@@ -647,7 +645,7 @@ export default function MarketingLanding() {
             <div className="flex-1">
               <div className="text-4xl leading-none mb-1 font-serif" style={{ color: "hsl(var(--dc-blue))" }}>“</div>
               <p className="text-[15px] leading-relaxed font-medium" style={{ color: "hsl(var(--dc-navy))" }}>
-                Document Centre has transformed how we take orders. Our customers love the simple interface, and our
+                {brand.name} has transformed how we take orders. Our customers love the simple interface, and our
                 workflow is so much smoother.
               </p>
               <div className="mt-3 flex items-center gap-2">
@@ -727,7 +725,7 @@ export default function MarketingLanding() {
           <div className="flex gap-2.5">
             <a
               href="mailto:hello@document-centre.com"
-              aria-label="Email Document Centre"
+              aria-label={`Email ${brand.name}`}
               className="h-9 w-9 rounded-full flex items-center justify-center border border-[hsl(var(--dc-border))] hover:border-[hsl(var(--dc-blue))]"
               style={{ color: "hsl(var(--dc-blue))" }}
             >
@@ -747,7 +745,7 @@ export default function MarketingLanding() {
           </div>
         </div>
         <div className="max-w-[1240px] mx-auto px-6 mt-8 pt-5 border-t border-[hsl(var(--dc-border))] flex flex-wrap gap-3 justify-between text-xs dc-muted">
-          <span>© {new Date().getFullYear()} Document Centre. All rights reserved.</span>
+          <span>© {new Date().getFullYear()} {brand.name}. All rights reserved.</span>
           <span>Web-to-Print software for copy shops &amp; small printers · <Link to="/privacy" className="hover:text-[hsl(var(--dc-blue))]">Privacy</Link> · <Link to="/terms" className="hover:text-[hsl(var(--dc-blue))]">Terms</Link></span>
         </div>
       </footer>

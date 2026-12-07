@@ -1,13 +1,11 @@
+import MarketingMetadata from "@/components/marketing/MarketingMetadata";
 import { Link } from "react-router-dom";
 import { Check, ArrowRight, Linkedin, Youtube, Mail } from "lucide-react";
-import docCentreLogo from "@/assets/doc-centre-logo.svg";
+import Logo from "@/components/marketing/MarketingLogo";
+import { getMarketingBrand } from "@/lib/marketingBrand";
 import { useRegionalPricing } from "@/hooks/useRegionalPricing";
 import { Skeleton } from "@/components/ui/skeleton";
 import ChatWidget from "@/components/ChatWidget";
-
-const Logo = ({ height = 88 }: { height?: number }) => (
-  <img src={docCentreLogo} alt="Document Centre" style={{ height }} className="w-auto" />
-);
 
 const FLAG_MAP: Record<string, string> = {
   US: "🇺🇸", UK: "🇬🇧", EU: "🇪🇺", AU: "🇦🇺", ZA: "🇿🇦",
@@ -118,6 +116,7 @@ function formatPrice(price: number, symbol: string): string {
 
 /* ───────── Page ───────── */
 export default function Pricing() {
+  const brand = getMarketingBrand();
   const { region, regions, plans, loading, detected, setRegion } = useRegionalPricing();
 
   const symbol = region?.currency_symbol || "£";
@@ -132,6 +131,7 @@ export default function Pricing() {
 
   return (
     <div className="dc-marketing">
+      <MarketingMetadata page="Pricing" />
       <ChatWidget />
       {/* ───────── Header ───────── */}
       <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-sm border-b border-[hsl(var(--dc-border))]">
@@ -300,7 +300,7 @@ export default function Pricing() {
         <div className="max-w-[1240px] mx-auto px-6">
           <div className="grid lg:grid-cols-2 gap-12 items-start">
             <div>
-              <span className="dc-eyebrow">Why shops choose Document Centre</span>
+              <span className="dc-eyebrow">Why shops choose {brand.name}</span>
               <h2
                 className="mt-4 font-extrabold tracking-tight leading-[1.15]"
                 style={{ fontSize: "clamp(1.6rem, 3vw, 2.4rem)", color: "hsl(var(--dc-navy))" }}
@@ -450,7 +450,7 @@ export default function Pricing() {
           </div>
         </div>
         <div className="max-w-[1240px] mx-auto px-6 mt-8 pt-5 border-t border-[hsl(var(--dc-border))] flex flex-wrap gap-3 justify-between text-xs dc-muted">
-          <span>© {new Date().getFullYear()} Document Centre. All rights reserved.</span>
+          <span>© {new Date().getFullYear()} {brand.name}. All rights reserved.</span>
           <span>Web-to-Print software for copy shops &amp; small printers · <a href="#" className="hover:text-[hsl(var(--dc-blue))]">Privacy</a> · <a href="#" className="hover:text-[hsl(var(--dc-blue))]">Terms</a></span>
         </div>
       </footer>

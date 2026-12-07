@@ -1,18 +1,17 @@
+import MarketingMetadata from "@/components/marketing/MarketingMetadata";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { Mail, Phone, MapPin, ArrowRight, Linkedin, Youtube, MessageSquare, Sparkles } from "lucide-react";
-import docCentreLogo from "@/assets/doc-centre-logo.svg";
+import Logo from "@/components/marketing/MarketingLogo";
+import { getMarketingBrand } from "@/lib/marketingBrand";
 import ChatWidget from "@/components/ChatWidget";
 import TurnstileWidget from "@/components/marketing/TurnstileWidget";
 import { TURNSTILE_ENABLED } from "@/lib/turnstile";
 
-const Logo = ({ height = 56 }: { height?: number }) => (
-  <img src={docCentreLogo} alt="Document Centre" style={{ height }} className="w-auto" />
-);
-
 export default function Contact() {
+  const brand = getMarketingBrand();
   const { toast } = useToast();
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -99,12 +98,13 @@ export default function Contact() {
 
   return (
     <div className="dc-marketing min-h-screen bg-white" style={{ fontFamily: "Inter, system-ui, sans-serif" }}>
+      <MarketingMetadata page="Contact" />
       <ChatWidget />
       {/* Header */}
       <header className="border-b border-[hsl(var(--dc-border))] bg-white/80 backdrop-blur sticky top-0 z-30">
         <div className="max-w-[1240px] mx-auto px-6 py-4 flex items-center justify-between">
-          <Link to="/" aria-label="Document Centre home">
-            <Logo />
+          <Link to="/" aria-label={`${brand.name} home`}>
+            <Logo height={56} />
           </Link>
           <nav className="hidden md:flex gap-7 text-sm font-medium" style={{ color: "hsl(var(--dc-navy))" }}>
             <Link to="/#features" className="hover:text-[hsl(var(--dc-blue))]">Features</Link>
@@ -298,7 +298,7 @@ export default function Contact() {
             />
             <div className="dc-card p-6" style={{ borderRadius: 16, background: "linear-gradient(135deg, hsl(var(--dc-blue) / 0.06), hsl(var(--dc-sky) / 0.08))" }}>
               <div className="text-[13px] font-bold mb-1" style={{ color: "hsl(var(--dc-navy))" }}>Prefer to just try it?</div>
-              <p className="text-[13px] dc-muted mb-3">Take Document Centre for a no-signup spin in under 30 seconds.</p>
+              <p className="text-[13px] dc-muted mb-3">Take {brand.name} for a no-signup spin in under 30 seconds.</p>
               <Link to="/try" className="dc-btn dc-btn-green text-[13px]" style={{ padding: "0.55rem 1rem" }}>
                 Try it now <ArrowRight className="h-3.5 w-3.5" />
               </Link>
@@ -331,7 +331,7 @@ export default function Contact() {
           </div>
         </div>
         <div className="max-w-[1240px] mx-auto px-6 mt-6 text-xs dc-muted">
-          © {new Date().getFullYear()} Document Centre. All rights reserved.
+          © {new Date().getFullYear()} {brand.name}. All rights reserved.
         </div>
       </footer>
     </div>
