@@ -47,7 +47,8 @@ export function useTenantFromHost() {
       hostname.endsWith(".lovable.app") ||
       hostname.endsWith(".lovable.dev") ||
       hostname.endsWith(".jaimar.dev") ||
-      hostname === PLATFORM_DOMAIN
+      hostname === PLATFORM_DOMAIN ||
+      hostname === "printshopsoftware.net"
     ) {
       setLoading(false);
       return;

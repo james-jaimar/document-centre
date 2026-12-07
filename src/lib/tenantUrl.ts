@@ -76,6 +76,8 @@ export function buildTenantPath(
 export function isPlatformHost(hostname: string): boolean {
   const h = hostname.replace(/^www\./, "");
   if (h === "document-centre.com") return true;
+  // PrintShop Software domain serves the same platform landing until the brand split.
+  if (h === "printshopsoftware.net") return true;
   if (h === "localhost" || h === "127.0.0.1") return true;
   if (h.endsWith(".lovable.app")) return true;
   if (h.endsWith(".lovable.dev")) return true;

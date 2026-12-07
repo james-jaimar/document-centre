@@ -134,6 +134,7 @@ export default function CustomerFooter() {
             const host = typeof window !== "undefined" ? window.location.hostname : "";
             const isPlatformHost =
               host === "document-centre.com" ||
+              host === "printshopsoftware.net" ||
               host.endsWith(".document-centre.com") ||
               host.endsWith(".lovable.app") ||
               host.endsWith(".lovable.dev") ||
