@@ -1,6 +1,6 @@
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { withAuthRedirect } from "@/lib/auth/authReturnPath";
-import { ShoppingCart, User, LogOut, Settings as SettingsIcon, ClipboardList, LogIn, MapPin, ChevronDown, BookOpen } from "lucide-react";
+import { ShoppingCart, User, LogOut, Settings as SettingsIcon, ClipboardList, LogIn, MapPin, ChevronDown, BookOpen, Menu } from "lucide-react";
 import { useBookshelfEnabled } from "@/hooks/useBookshelf";
 import { useAuth } from "@/hooks/useAuth";
 import { useTenantFromSlug } from "@/hooks/useTenantFromSlug";
@@ -184,15 +184,15 @@ export default function CustomerHeader() {
     <img
       src={logoUrl}
       alt={portalName}
-      className="h-16 w-auto max-w-[260px] object-contain"
+      className="h-12 w-auto max-w-[160px] object-contain sm:h-16 sm:max-w-[220px] xl:max-w-[260px]"
     />
   ) : (
     <span className="text-lg font-semibold text-foreground truncate">{portalName}</span>
   );
 
   return (
-    <header className="print-topbar">
-      <Link to={homePath} className="flex items-center shrink-0">
+    <header className="print-topbar !h-auto min-h-[88px] flex-wrap !gap-x-3 gap-y-2 !px-4 py-3 sm:!px-6 lg:!px-10">
+      <Link to={homePath} className="flex min-w-0 max-w-[50%] items-center shrink-0">
         {logoContent}
       </Link>
 
@@ -236,7 +236,7 @@ export default function CustomerHeader() {
 
 
 
-      <nav className="hidden xl:flex items-center gap-4 mx-auto whitespace-nowrap">
+      <nav aria-label="Main navigation" className="hidden xl:flex items-center gap-4 mx-auto whitespace-nowrap">
         {navItems.map((item) => (
           <NavLink
             key={item.to}
@@ -249,7 +249,21 @@ export default function CustomerHeader() {
         ))}
       </nav>
 
-      <div className="ml-auto xl:ml-0 flex items-center gap-2">
+      <div className="ml-auto xl:ml-0 flex shrink-0 items-center gap-1 sm:gap-2">
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon" className="xl:hidden" aria-label="Navigation menu">
+              <Menu className="h-5 w-5" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-48 xl:hidden">
+            {navItems.map((item) => (
+              <DropdownMenuItem key={item.to} asChild>
+                <Link to={item.to}>{item.label}</Link>
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
         {renderRightControls()}
       </div>
     </header>

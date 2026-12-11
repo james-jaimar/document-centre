@@ -1,3 +1,8 @@
+## Demo storefront layout (2026-12-11)
+- [x] Align the opening image/text with the catalogue’s bounded width and keep gutters consistent on wide screens
+- [x] Keep laptop/tablet navigation reachable and protect phone header spacing
+- [x] Verified the real demo storefront at 12 widths from 320–2880px: matching opening/catalogue edges, no sideways overflow or broken visible images; menu → Shop succeeded, no page errors, and four storefront regression tests passed
+
 ## PrintShop Software branding (2026-12-07)
 - [x] Upload supplied logo and matching tab icon; apply host-specific public-page name, logo and metadata without changing Document Centre, tenant identities, contact addresses or legal entity details
 - [x] Seven host-selection/tenant-isolation tests passed; click-through homepage → pricing → contact → terms verified for both domains at 1056×755 and 390×844, with loaded logos, no page errors and no horizontal overflow

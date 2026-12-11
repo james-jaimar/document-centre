@@ -422,6 +422,8 @@
    Ecommerce storefront pages (scoped — never leaks into admin UI)
    --------------------------------------------------------------- */
 .dc-storefront {
+  --sf-content-width: 1680px;
+  --sf-gutter: clamp(18px, 4.5vw, 76px);
   --sf-navy: 218 92% 14%;
   --sf-blue: 213 100% 39%;
   --sf-accent: 134 57% 34%;
@@ -436,8 +438,8 @@
 
 .dc-storefront .sf-container {
   margin-inline: auto;
-  max-width: 1680px;
-  padding-inline: 4.5%;
+  max-width: var(--sf-content-width);
+  padding-inline: var(--sf-gutter);
   width: 100%;
 }
 
@@ -470,13 +472,13 @@
 }
 .dc-storefront .sf-hero-title {
   font-family: "Sora", "Segoe UI", sans-serif;
-  font-size: clamp(2rem, 3.2vw, 3rem);
+  font-size: 2rem;
   line-height: 1.08;
   letter-spacing: 0;
   font-weight: 800;
 }
 .dc-storefront .sf-section-title {
-  font-size: clamp(1.25rem, 1.4vw, 1.5rem);
+  font-size: 1.5rem;
   line-height: 1.2;
   font-weight: 700;
 }
@@ -498,14 +500,17 @@
   letter-spacing: 0.01em;
 }
 .dc-storefront[data-heading="serif"] .sf-hero-title {
-  font-size: clamp(2.25rem, 4vw, 3.75rem);
+  font-size: 2.25rem;
   line-height: 1.04;
   text-transform: uppercase;
 }
 
 
-@media (max-width: 767px) {
-  .dc-storefront .sf-container {
-    padding-inline: 18px;
+@media (min-width: 1280px) {
+  .dc-storefront .sf-hero-title {
+    font-size: 3rem;
+  }
+  .dc-storefront[data-heading="serif"] .sf-hero-title {
+    font-size: 3.75rem;
   }
 }

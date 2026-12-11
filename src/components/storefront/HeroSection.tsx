@@ -11,9 +11,9 @@ interface Props {
 }
 
 const HEIGHTS: Record<string, string> = {
-  standard: "lg:min-h-[420px]",
-  tall: "lg:min-h-[560px]",
-  screen: "lg:min-h-[calc(100vh-160px)]",
+  standard: "md:min-h-[420px]",
+  tall: "md:min-h-[560px]",
+  screen: "md:min-h-[calc(100vh-160px)]",
 };
 
 export default function HeroSection({ config, heroImageUrl, onPrimary, onSecondary }: Props) {
@@ -46,14 +46,14 @@ export default function HeroSection({ config, heroImageUrl, onPrimary, onSeconda
 
         {config.hero_cta_secondary &&
           (config.hero_secondary_style === "link" ? (
-            <button
-              type="button"
+            <Button
+              variant="link"
               onClick={onSecondary}
-              className="group flex items-center justify-center gap-2 py-1 text-[12px] font-semibold uppercase tracking-[0.12em] text-foreground sm:justify-start"
+              className="group h-auto whitespace-normal px-0 py-1 text-[12px] font-semibold uppercase tracking-[0.12em] text-foreground sm:justify-start"
             >
               {config.hero_cta_secondary}
               <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-            </button>
+            </Button>
           ) : (
             <Button
               size="lg"
@@ -89,7 +89,7 @@ export default function HeroSection({ config, heroImageUrl, onPrimary, onSeconda
 
   /** Phones: picture on top, words underneath — never text over image. */
   const stacked = (
-    <section className="border-b bg-background lg:hidden">
+    <section className="border-b bg-background md:hidden">
       <div className="relative aspect-[4/3] w-full bg-muted sm:aspect-[16/9]">
         <img
           src={image}
@@ -112,7 +112,7 @@ export default function HeroSection({ config, heroImageUrl, onPrimary, onSeconda
     return (
       <>
         {stacked}
-        <section className={`relative hidden overflow-hidden border-b lg:block ${height}`}>
+        <section className={`relative hidden overflow-hidden border-b md:block ${height}`}>
           <img
             src={image}
             alt={config.hero_heading}
@@ -132,10 +132,11 @@ export default function HeroSection({ config, heroImageUrl, onPrimary, onSeconda
   return (
     <>
       {stacked}
-      <section className="hidden border-b bg-background lg:block">
-        <div className="grid items-stretch lg:grid-cols-[48%_52%]">
-          <div className="flex items-center">
-            <div className="ml-auto w-full max-w-[680px] px-[6vw] py-10 lg:pl-[9vw] lg:pr-10">
+      <section className="hidden border-b bg-background md:block">
+        <div className="sf-container">
+        <div className="grid grid-cols-[minmax(0,48fr)_minmax(0,52fr)] items-stretch">
+          <div className="flex min-w-0 items-center">
+            <div className={`w-full py-10 pr-6 lg:pr-10 ${align === "center" ? "text-center" : align === "right" ? "text-right" : ""}`}>
               {copy}
             </div>
           </div>
@@ -148,6 +149,7 @@ export default function HeroSection({ config, heroImageUrl, onPrimary, onSeconda
               loading="eager"
             />
           </div>
+        </div>
         </div>
       </section>
     </>
