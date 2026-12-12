@@ -78,7 +78,7 @@ Deno.serve(async (req) => {
             plan_slug: (plan as any).plan_slug,
             region_code: region?.region_code ?? "",
           },
-        });
+        }, { idempotencyKey: `tenant-plan-product-${(plan as any).id}` });
         productId = product.id;
       }
 
@@ -93,7 +93,7 @@ Deno.serve(async (req) => {
           plan_slug: (plan as any).plan_slug,
           region_code: region?.region_code ?? "",
         },
-      });
+      }, { idempotencyKey: `tenant-plan-price-${(plan as any).id}-${currency}-${monthlyMinorUnits(amount)}-${currentPriceId ?? "new"}` });
 
       const { error: updateError } = await admin
         .from("platform_pricing_plans")

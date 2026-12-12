@@ -12,6 +12,8 @@ Deno.test("converts the agreed major-unit prices to Stripe minor units", () => {
   assertEquals(monthlyMinorUnits(3995), 399500);
   assertEquals(monthlyMinorUnits(179), 17900);
   assertEquals(monthlyMinorUnits(349), 34900);
+  assertEquals(monthlyMinorUnits(319), 31900);
+  assertEquals(monthlyMinorUnits(559), 55900);
 });
 
 Deno.test("accepts only the exact active monthly amount and currency", () => {

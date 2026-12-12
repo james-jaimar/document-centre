@@ -1,6 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import Stripe from "https://esm.sh/stripe@14.21.0?target=deno";
 import { activateTenantOnFirstLiveBranch } from "../_shared/activateTenant.ts";
+import { stripePriceMatchesPlan } from "../_shared/subscription-pricing.ts";
 
 const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY")!, { apiVersion: "2023-10-16" });
 
@@ -89,6 +90,29 @@ Deno.serve(async (req) => {
     });
   }
 
+  // Validate the catalogue price before creating a customer or starting a trial.
+  const { data: plan } = await supabaseAdmin
+    .from("platform_pricing_plans")
+    .select("plan_slug, scope, price, region:platform_pricing_regions(currency_code), trial_offer, stripe_coupon_id, stripe_coupon_id_with_trial, stripe_promotion_code_id")
+    .eq("stripe_price_id", body.price_id)
+    .maybeSingle();
+  if (!plan || (plan.scope === "tenant" && !["core", "multi_branch"].includes(plan.plan_slug))) {
+    return new Response(JSON.stringify({ error: "This subscription price is no longer available. Please refresh your plan." }), {
+      status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  }
+  // Custom branch plans retain their existing billing behaviour; standard
+  // tenant plans must match the newly published prices on both checkout paths.
+  if (plan.scope === "tenant") {
+    const region = Array.isArray(plan.region) ? plan.region[0] : plan.region;
+    const livePrice = await stripe.prices.retrieve(body.price_id);
+    if (!stripePriceMatchesPlan(livePrice, Number(plan.price), region?.currency_code || "")) {
+      return new Response(JSON.stringify({ error: "This subscription price needs to be synced with Stripe. Please contact the platform administrator." }), {
+        status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+  }
+
   const { data: existing } = await supabaseAdmin
     .from("branch_subscriptions" as any)
     .select("stripe_customer_id, discount_type, discount_value, trial_days, trial_started_via, stripe_subscription_id")
@@ -116,12 +140,6 @@ Deno.serve(async (req) => {
       stripe_customer_id: customerId,
     }, { onConflict: "branch_id" });
   }
-
-  const { data: plan } = await supabaseAdmin
-    .from("platform_pricing_plans")
-    .select("plan_slug, trial_offer, stripe_coupon_id, stripe_coupon_id_with_trial, stripe_promotion_code_id")
-    .eq("stripe_price_id", body.price_id)
-    .maybeSingle();
 
   const trialOffer = (plan as any)?.trial_offer ?? "both";
   const planCouponId = (plan as any)?.stripe_coupon_id ?? null;

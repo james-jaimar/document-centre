@@ -1,0 +1,1 @@
+ALTER TABLE public.tenant_subscriptions ALTER COLUMN plan_slug SET DEFAULT 'core';
