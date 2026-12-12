@@ -1,5 +1,7 @@
+import { useEffect } from "react";
 import MarketingMetadata from "@/components/marketing/MarketingMetadata";
-import { Link } from "react-router-dom";
+import MarketingSalesGuide from "@/components/marketing/MarketingSalesGuide";
+import { Link, useLocation } from "react-router-dom";
 import { ArrowRight, Check, Linkedin, Youtube, Mail, Star, Play } from "lucide-react";
 import heroImageWide from "@/assets/hero-image-wide.png";
 import heroImageCompact from "@/assets/hero-image-compact.png";
@@ -230,7 +232,7 @@ const LaptopMock = () => {
         </div>
       </div>
       {/* laptop base lip */}
-      <div className="mx-auto h-[10px] rounded-b-2xl bg-gradient-to-b from-[#1c2332] to-[#0f1623]" style={{ width: "108%", marginLeft: "-4%" }} />
+      <div className="mx-auto h-[10px] rounded-b-2xl bg-gradient-to-b from-[#1c2332] to-[#0f1623]" style={{ width: "100%" }} />
     </div>
   );
 };
@@ -379,19 +381,30 @@ const TrustIcon = ({ kind }: { kind: "trial" | "feature" | "fees" | "cancel" }) 
 /* ───────────────────────── Main ───────────────────────── */
 export default function MarketingLanding() {
   const brand = getMarketingBrand();
+  const { hash } = useLocation();
+
+  useEffect(() => {
+    if (!hash) return;
+    const frame = window.requestAnimationFrame(() => {
+      document.getElementById(hash.slice(1))?.scrollIntoView({ block: "start" });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [hash]);
+
   return (
     <div className="dc-marketing">
       <MarketingMetadata />
       <ChatWidget />
       {/* ───────── Header ───────── */}
       <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-sm border-b border-[hsl(var(--dc-border))]">
-        <div className="max-w-[1240px] mx-auto px-6 h-[112px] flex items-center justify-between">
+        <div className="max-w-[1240px] mx-auto px-4 sm:px-6 h-[112px] flex items-center justify-between">
           <Logo />
-          <nav className="hidden lg:flex items-center gap-9 text-[15px] font-medium" style={{ color: "hsl(var(--dc-navy))" }}>
+          <nav aria-label="Main navigation" className="hidden lg:flex items-center gap-6 xl:gap-8 text-[14px] font-medium" style={{ color: "hsl(var(--dc-navy))" }}>
             <a href="#features" className="hover:text-[hsl(var(--dc-blue))]">Features</a>
-            <a href="#how-it-works" className="hover:text-[hsl(var(--dc-blue))]">How It Works</a>
+            <a href="#how-it-works" className="hover:text-[hsl(var(--dc-blue))]">Onboarding</a>
+            <a href="#storefront" className="hover:text-[hsl(var(--dc-blue))]">Storefront</a>
             <Link to="/pricing" className="hover:text-[hsl(var(--dc-blue))]">Pricing</Link>
-            <a href="#resources" className="hover:text-[hsl(var(--dc-blue))]">Resources ▾</a>
+            <a href="#faqs" className="hover:text-[hsl(var(--dc-blue))]">FAQs</a>
           </nav>
           <div className="flex items-center gap-3">
             <Link
@@ -401,7 +414,7 @@ export default function MarketingLanding() {
             >
               Login
             </Link>
-            <Link to="/try" className="dc-btn dc-btn-primary" style={{ padding: "0.6rem 1.4rem" }}>
+            <Link to="/try" className="dc-btn dc-btn-primary !px-3 sm:!px-5">
               Try it now
             </Link>
           </div>
@@ -538,7 +551,7 @@ export default function MarketingLanding() {
       </section>
 
       {/* ───────── Why printers choose (timeline + screenshot + samples) ───────── */}
-      <section id="how-it-works" className="bg-white pb-28">
+      <section id="why-printers" className="bg-white pb-28">
         <div className="max-w-[1240px] mx-auto px-6 grid lg:grid-cols-[0.85fr_1.15fr] gap-14 items-center">
           {/* timeline */}
           <div className="relative">
@@ -622,7 +635,7 @@ export default function MarketingLanding() {
                 </div>
               </div>
             </div>
-            <div className="mx-auto h-[10px] rounded-b-2xl bg-gradient-to-b from-[#1c2332] to-[#0f1623]" style={{ width: "108%", marginLeft: "-4%" }} />
+            <div className="mx-auto h-[10px] rounded-b-2xl bg-gradient-to-b from-[#1c2332] to-[#0f1623]" style={{ width: "100%" }} />
             {/* scattered print samples */}
             <img
               src={printSamples}
@@ -634,6 +647,8 @@ export default function MarketingLanding() {
           </div>
         </div>
       </section>
+
+      <MarketingSalesGuide />
 
       {/* ───────── Testimonial ───────── */}
       <section className="bg-white pb-20">
@@ -680,17 +695,17 @@ export default function MarketingLanding() {
           {/* left: heading + CTAs */}
           <div>
             <h2 className="font-extrabold tracking-tight text-white" style={{ fontSize: "clamp(1.8rem, 3vw, 2.5rem)", lineHeight: 1.15, color: "#ffffff" }}>
-              Ready to modernise your print business?
+              See it in action. Then let’s make it yours.
             </h2>
             <p className="mt-3 text-white/80 text-[15px]">
-              Loved by copy shops, small printers, in-plants &amp; corporate print departments.
+              Explore the live demo, then talk through your storefront, products and pricing with a real person.
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
               <Link to="/try" className="dc-btn dc-btn-green" style={{ padding: "1rem 2rem", fontSize: "0.98rem" }}>
                 Try it now — no signup <ArrowRight className="h-4 w-4" />
               </Link>
-              <Link to="/auth?mode=register" className="dc-btn dc-btn-light-outline" style={{ padding: "1rem 2rem", fontSize: "0.98rem" }}>
-                Start Your Free Trial
+              <Link to="/contact" className="dc-btn dc-btn-light-outline" style={{ padding: "1rem 2rem", fontSize: "0.98rem" }}>
+                Talk through your setup
               </Link>
             </div>
           </div>
@@ -716,10 +731,12 @@ export default function MarketingLanding() {
       <footer className="bg-white border-t border-[hsl(var(--dc-border))] py-10">
         <div className="max-w-[1240px] mx-auto px-6 flex flex-wrap items-center justify-between gap-6">
           <Logo />
-          <nav className="flex flex-wrap gap-7 text-sm font-medium" style={{ color: "hsl(var(--dc-navy))" }}>
+          <nav aria-label="Footer navigation" className="flex flex-wrap gap-x-6 gap-y-3 text-sm font-medium" style={{ color: "hsl(var(--dc-navy))" }}>
             <Link to="/#features" className="hover:text-[hsl(var(--dc-blue))]">Features</Link>
-            <Link to="/#how-it-works" className="hover:text-[hsl(var(--dc-blue))]">How It Works</Link>
+            <Link to="/#how-it-works" className="hover:text-[hsl(var(--dc-blue))]">Onboarding</Link>
+            <Link to="/#storefront" className="hover:text-[hsl(var(--dc-blue))]">Storefront</Link>
             <Link to="/pricing" className="hover:text-[hsl(var(--dc-blue))]">Pricing</Link>
+            <Link to="/#faqs" className="hover:text-[hsl(var(--dc-blue))]">FAQs</Link>
             <Link to="/contact" className="hover:text-[hsl(var(--dc-blue))]">Contact</Link>
           </nav>
           <div className="flex gap-2.5">

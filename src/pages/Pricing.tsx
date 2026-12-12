@@ -137,11 +137,12 @@ export default function Pricing() {
       <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-sm border-b border-[hsl(var(--dc-border))]">
         <div className="max-w-[1240px] mx-auto px-6 h-[112px] flex items-center justify-between">
           <Link to="/"><Logo /></Link>
-          <nav className="hidden lg:flex items-center gap-9 text-[15px] font-medium" style={{ color: "hsl(var(--dc-navy))" }}>
+          <nav aria-label="Main navigation" className="hidden lg:flex items-center gap-6 xl:gap-8 text-[14px] font-medium" style={{ color: "hsl(var(--dc-navy))" }}>
             <Link to="/#features" className="hover:text-[hsl(var(--dc-blue))]">Features</Link>
-            <Link to="/#how-it-works" className="hover:text-[hsl(var(--dc-blue))]">How It Works</Link>
+            <Link to="/#how-it-works" className="hover:text-[hsl(var(--dc-blue))]">Onboarding</Link>
+            <Link to="/#storefront" className="hover:text-[hsl(var(--dc-blue))]">Storefront</Link>
             <Link to="/pricing" className="text-[hsl(var(--dc-blue))]">Pricing</Link>
-            <Link to="/#resources" className="hover:text-[hsl(var(--dc-blue))]">Resources</Link>
+            <Link to="/#faqs" className="hover:text-[hsl(var(--dc-blue))]">FAQs</Link>
           </nav>
           <div className="flex items-center gap-3">
             <Link

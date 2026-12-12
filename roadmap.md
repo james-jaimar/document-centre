@@ -1,3 +1,8 @@
+## Public SaaS buying guide (2026-12-12)
+- [x] Add a clear guided-onboarding journey, storefront choices and practical buyer FAQs to the existing landing page
+- [x] Connect navigation and calls to action to the new sections and the real demo/contact flows
+- [x] Verify mouse/keyboard FAQs, same-page and cross-page anchors, demo/contact journeys, six branding tests, and 320/390/768/1440/2880px layouts with no overflow, broken images or page errors
+
 ## Demo storefront layout (2026-12-11)
 - [x] Align the opening image/text with the catalogue’s bounded width and keep gutters consistent on wide screens
 - [x] Keep laptop/tablet navigation reachable and protect phone header spacing

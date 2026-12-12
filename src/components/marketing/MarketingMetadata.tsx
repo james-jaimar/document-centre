@@ -8,7 +8,7 @@ export default function MarketingMetadata({ page = "Web-to-Print Software" }: { 
     if (!brand.isPrintShopSoftware) return;
     const originalTitle = document.title;
     const title = `${brand.name} — ${page}`;
-    const description = "PrintShop Software gives print shops online ordering, artwork uploads, live previews, instant pricing and print-ready production workflows.";
+    const description = "PrintShop Software gives print shops a branded online storefront, artwork uploads, live previews, instant pricing and print-ready production workflows, with personal onboarding included.";
     document.title = title;
     const restorers: Array<() => void> = [];
     const values = [

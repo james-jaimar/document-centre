@@ -279,6 +279,9 @@
 .dc-marketing {
   /* Brand palette as HSL so Tailwind arbitrary values stay clean */
   --dc-navy: 220 80% 22%;        /* #0B2A66 */
+  --dc-navy-deep: 220 78% 15%;
+  --dc-surface: 0 0% 100%;
+  --dc-on-dark: 0 0% 100%;
   --dc-blue: 215 75% 47%;        /* #1565D8 */
   --dc-sky: 199 86% 58%;         /* #39B6F0 */
   --dc-green: 130 56% 43%;       /* #34B34A */
@@ -380,6 +383,10 @@
 }
 
 .dc-marketing .dc-muted { color: hsl(var(--dc-text-muted)); }
+
+.dc-marketing summary::-webkit-details-marker {
+  display: none;
+}
 
   .hide-scrollbar {
     -ms-overflow-style: none;
