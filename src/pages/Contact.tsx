@@ -282,8 +282,8 @@ export default function Contact() {
               icon={<Mail className="h-5 w-5" />}
               title="Email us"
               body={
-                <a href="mailto:hello@document-centre.com" className="text-[hsl(var(--dc-blue))] hover:underline font-medium">
-                  hello@document-centre.com
+                <a href={`mailto:${brand.contactEmail}`} className="text-[hsl(var(--dc-blue))] hover:underline font-medium">
+                  {brand.contactEmail}
                 </a>
               }
             />
@@ -321,7 +321,7 @@ export default function Contact() {
             <Link to="/terms" className="hover:text-[hsl(var(--dc-blue))]">Terms</Link>
           </nav>
           <div className="flex gap-2.5">
-            <a href="mailto:hello@document-centre.com" aria-label="Email" className="h-9 w-9 rounded-full flex items-center justify-center border border-[hsl(var(--dc-border))] hover:border-[hsl(var(--dc-blue))]" style={{ color: "hsl(var(--dc-blue))" }}>
+            <a href={`mailto:${brand.contactEmail}`} aria-label="Email" className="h-9 w-9 rounded-full flex items-center justify-center border border-[hsl(var(--dc-border))] hover:border-[hsl(var(--dc-blue))]" style={{ color: "hsl(var(--dc-blue))" }}>
               <Mail className="h-4 w-4" />
             </a>
             <a href="#" aria-label="LinkedIn" className="h-9 w-9 rounded-full flex items-center justify-center border border-[hsl(var(--dc-border))] hover:border-[hsl(var(--dc-blue))]" style={{ color: "hsl(var(--dc-blue))" }}>

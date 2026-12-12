@@ -12,6 +12,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { enqueueEmail } from "../_shared/email-queue.ts";
 import { kickEmailWorker } from "../_shared/email-kick.ts";
 import { DC_BRAND, escapeHtml, renderBrandedEmail, renderBrandedText } from "../_shared/branded-shell.ts";
+import { contactSiteForOrigin } from "./contact-site.ts";
 import { scoreSubmission, verifyTurnstile } from "../_shared/contact-spam.ts";
 
 const corsHeaders = {
@@ -71,6 +72,7 @@ Deno.serve(async (req) => {
 
   try {
     const body = (await req.json()) as ContactBody;
+    const site = contactSiteForOrigin(req.headers.get("origin"));
 
     const name = clean(body.name, 120);
     const email = clean(body.email, 200).toLowerCase();
@@ -183,7 +185,7 @@ Deno.serve(async (req) => {
       return json({ success: true, id: submissionId });
     }
 
-    // 1. Internal notification → hello@
+    // 1. Internal notification → fixed site-specific contact inbox
     const internalBodyHtml = `
       <p style="margin:0 0 14px;">A new enquiry just came in via the website.</p>
       <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;margin:6px 0 18px;">
@@ -198,11 +200,13 @@ Deno.serve(async (req) => {
       </div>
     `;
     const internalHtml = renderBrandedEmail({
+      siteLinkUrl: site.siteUrl,
+      siteLinkLabel: site.name,
       preheader: `New enquiry from ${name}`,
       heading: "📬 New website enquiry",
       bodyHtml: internalBodyHtml,
       ctaLabel: "Reply now",
-      ctaUrl: `mailto:${email}?subject=${encodeURIComponent("Re: " + (subject || "Your Document Centre enquiry"))}`,
+      ctaUrl: `mailto:${email}?subject=${encodeURIComponent("Re: " + (subject || `Your ${site.name} enquiry`))}`,
       footerNote: `Submission ID: ${submissionId}`,
     });
     const internalText = renderBrandedText({
@@ -212,8 +216,8 @@ Deno.serve(async (req) => {
     });
 
     await enqueueEmail(admin, {
-      to: DC_BRAND.fromEmail,
-      from_name: DC_BRAND.fromName,
+      to: site.contactEmail,
+      from_name: site.name,
       from_email: DC_BRAND.fromEmail,
       reply_to: email,
       subject: subject ? `Enquiry: ${subject}` : `New enquiry from ${name}`,
@@ -229,7 +233,7 @@ Deno.serve(async (req) => {
     const replyBodyHtml = `
       <p style="margin:0 0 14px;">Hi ${escapeHtml(name.split(" ")[0])},</p>
       <p style="margin:0 0 14px;">
-        Thanks for reaching out to <strong>${escapeHtml(DC_BRAND.name)}</strong> — we've received your enquiry and a real human will get back to you shortly (usually within one business day).
+        Thanks for reaching out to <strong>${escapeHtml(site.name)}</strong> — we've received your enquiry and a real human will get back to you shortly (usually within one business day).
       </p>
       <p style="margin:0 0 14px;">For your records, here's what you sent us:</p>
       <div style="background:#f9fafb;border-left:3px solid ${DC_BRAND.accent};padding:14px 16px;border-radius:6px;font-size:14px;line-height:1.6;color:#1f2937;margin:0 0 18px;">
@@ -240,26 +244,28 @@ Deno.serve(async (req) => {
       </p>
     `;
     const replyHtml = renderBrandedEmail({
+      siteLinkUrl: site.siteUrl,
+      siteLinkLabel: site.name,
       preheader: `Thanks ${name.split(" ")[0]} — we'll be in touch shortly.`,
       heading: "Thanks — we've got your message",
       bodyHtml: replyBodyHtml,
-      ctaLabel: "Try Document Centre",
-      ctaUrl: `${DC_BRAND.siteUrl}/try`,
+      ctaLabel: `Try ${site.name}`,
+      ctaUrl: `${site.siteUrl}/try`,
       footerNote: "If you didn't submit this enquiry, you can safely ignore this email.",
     });
     const replyText = renderBrandedText({
       heading: "Thanks — we've got your message",
-      bodyText: `Hi ${name.split(" ")[0]},\n\nThanks for reaching out to ${DC_BRAND.name}. We've received your enquiry and will get back to you shortly (usually within one business day).\n\nYour message:\n${message}`,
-      ctaLabel: "Try Document Centre",
-      ctaUrl: `${DC_BRAND.siteUrl}/try`,
+      bodyText: `Hi ${name.split(" ")[0]},\n\nThanks for reaching out to ${site.name}. We've received your enquiry and will get back to you shortly (usually within one business day).\n\nYour message:\n${message}`,
+      ctaLabel: `Try ${site.name}`,
+      ctaUrl: `${site.siteUrl}/try`,
     });
 
     await enqueueEmail(admin, {
       to: email,
-      from_name: DC_BRAND.fromName,
+      from_name: site.name,
       from_email: DC_BRAND.fromEmail,
-      reply_to: DC_BRAND.replyTo,
-      subject: `Thanks for contacting ${DC_BRAND.name}`,
+      reply_to: site.contactEmail,
+      subject: `Thanks for contacting ${site.name}`,
       html: replyHtml,
       text: replyText,
       category: "transactional",

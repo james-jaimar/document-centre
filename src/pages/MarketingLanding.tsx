@@ -745,7 +745,7 @@ export default function MarketingLanding() {
           </nav>
           <div className="flex gap-2.5">
             <a
-              href="mailto:hello@document-centre.com"
+              href={`mailto:${brand.contactEmail}`}
               aria-label={`Email ${brand.name}`}
               className="h-9 w-9 rounded-full flex items-center justify-center border border-[hsl(var(--dc-border))] hover:border-[hsl(var(--dc-blue))]"
               style={{ color: "hsl(var(--dc-blue))" }}

@@ -7,5 +7,6 @@ export function getMarketingBrand(hostname = typeof window === "undefined" ? "" 
   return {
     isPrintShopSoftware: isPrintShopSoftwareHost(hostname),
     name: isPrintShopSoftwareHost(hostname) ? "PrintShop Software" : "Document Centre",
+    contactEmail: isPrintShopSoftwareHost(hostname) ? "info@printshopsoftware.net" : "hello@document-centre.com",
   };
 }

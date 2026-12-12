@@ -1,3 +1,9 @@
+## PrintShop Software contact and bot protection (2026-12-12)
+- [x] Check updated Cloudflare token and add approved software apex/www to existing Turnstile widget, retaining all existing domains
+- [x] Update software contact links and fixed enquiry recipient; preserve Document Centre and existing authenticated sender
+- [x] Ten contact/host tests passed, browser contact links verified, deployed submit-contact and checked live Cloudflare widget shows normal human check instead of connection error
+- [ ] Confirm receipt of a human-verified test enquiry at info@printshopsoftware.net; waits on manual Cloudflare challenge and inbox confirmation. New public email links wait on Amplify deployment
+
 ## PrintShop Software search setup (2026-12-12)
 - [x] Connect the second Google account and confirm sc-domain:printshopsoftware.net is returned with siteOwner access
 - [x] Preserve the Document Centre sitemap and add a dedicated software-domain sitemap with all public guides

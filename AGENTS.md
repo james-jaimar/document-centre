@@ -51,3 +51,5 @@
 - Select the software GA4 destination in index.html only for the exact software apex/www hosts; use enhanced-measurement navigation there and preserve legacy tracking elsewhere, avoiding duplicate direct/GTM installs.
 
 - Keep the shared static head brand-neutral and free of homepage canonicals; marketingSeo normalises software page URLs to its HTTPS apex while preserving other origins. Maintain Document Centre’s XML sitemap and the software XML/text sitemaps together; advertise the software text sitemap in robots.txt because its live XML URL returns app HTML. Amplify serves one shared artifact, so client metadata is not server-rendered.
+
+- Select public contact links through marketingBrand and fixed enquiry recipients through submit-contact/contact-site using exact origin hosts; preserve the authenticated platform sender and never accept recipient addresses from form input.
