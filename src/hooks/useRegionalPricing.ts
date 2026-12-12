@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useTenantContext } from "@/hooks/useTenantContext";
 import { useActiveBranchLocale } from "@/hooks/useBranchLocale";
 import { PIVOT_CURRENCY } from "@/lib/pricing/convertCurrency";
+import { PUBLIC_TENANT_PLAN_SLUGS } from "@/lib/subscriptionPlans";
 
 
 const OVERRIDE_KEY = "dc_region_override";
@@ -276,6 +277,8 @@ export function useRegionalPricing(): RegionalPricingResult {
         .from("platform_pricing_plans")
         .select("*")
         .eq("region_id", region.id)
+        .eq("scope", "tenant")
+        .in("plan_slug", [...PUBLIC_TENANT_PLAN_SLUGS])
         .order("sort_order");
 
       if (!cancelled && data) {

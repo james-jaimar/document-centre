@@ -1,14 +1,18 @@
 import MarketingMetadata from "@/components/marketing/MarketingMetadata";
 import { Link } from "react-router-dom";
-import { Check, ArrowRight, Linkedin, Youtube, Mail } from "lucide-react";
+import { Check, ArrowRight, Linkedin, Youtube, Mail, Building2, Headphones } from "lucide-react";
 import Logo from "@/components/marketing/MarketingLogo";
 import { getMarketingBrand } from "@/lib/marketingBrand";
 import { useRegionalPricing } from "@/hooks/useRegionalPricing";
 import { Skeleton } from "@/components/ui/skeleton";
 import ChatWidget from "@/components/ChatWidget";
+import {
+  getPublicPlanFallbacks,
+  resolvePublicPricingRegionCode,
+} from "@/lib/subscriptionPlans";
 
 const FLAG_MAP: Record<string, string> = {
-  US: "🇺🇸", UK: "🇬🇧", EU: "🇪🇺", AU: "🇦🇺", ZA: "🇿🇦",
+  US: "🇺🇸", UK: "🇬🇧", EU: "🇪🇺", AU: "🇦🇺", ZA: "🇿🇦", CA: "🇨🇦",
 };
 
 /* ───────── Static plan metadata ───────── */
@@ -20,82 +24,65 @@ const planMeta: Record<string, {
   note: string;
   featured: boolean;
 }> = {
-  starter: {
-    desc: "For smaller copy shops and single-location teams getting started online.",
+  core: {
+    desc: "For established print shops that want a professional storefront, reliable artwork checks and a smoother production workflow.",
     features: [
       "1 store / location",
-      "Customer file upload",
-      "Automatic PDF conversion",
-      "Size and resolution checks",
-      "Bleed and crop checks",
-      "Colour / black & white detection",
-      "Online flipbook preview",
-      "Print-ready PDF output",
-      "Standard support",
-    ],
-    cta: "Start Free Trial",
-    ctaLink: "/try",
-    note: "Best for shops that want a simple online ordering flow without extra admin features.",
-    featured: false,
-  },
-  core: {
-    desc: "For busy print shops that want the best balance of simplicity, control, and automation.",
-    features: [
-      "Everything in Starter",
-      "Higher monthly job volume",
+      "Your logo, colours, fonts and imagery",
+      "Customer upload and automatic PDF checks",
+      "Size, resolution, bleed and colour detection",
+      "Online previews and print-ready PDF output",
       "Optional imposed output",
-      "More flexible product setup",
-      "Branded customer experience",
-      "Shop-friendly workflow controls",
-      "Faster processing priority",
-      "Priority support",
+      "Flexible products, pricing and delivery",
+      "Personal one-to-one onboarding",
     ],
-    cta: "Start Free Trial",
+    cta: "Explore the Demo",
     ctaLink: "/try",
-    note: "The easiest way to take print orders online without creating more work for your team.",
+    note: "The complete platform for one print business, with guided setup included.",
     featured: true,
   },
   multi_branch: {
-    desc: "For print businesses with multiple branches or central production.",
+    desc: "For print groups that need consistent control across branches, teams and central production.",
     features: [
       "Everything in Core",
       "Up to 3 branches included",
       "Central admin across locations",
-      "Branch-based routing",
-      "Shared product setup",
-      "Shared account management",
-      "Consolidated reporting",
-      "Priority onboarding support",
+      "Branch-specific products and pricing",
+      "Branch-based order routing",
+      "Shared customer account management",
+      "Consolidated oversight and reporting",
+      "Personal onboarding for your team",
     ],
-    cta: "Book a Demo",
-    ctaLink: "/auth?mode=register",
-    note: "Need more branches? We'll scale with you.",
+    cta: "Talk Through Your Setup",
+    ctaLink: "/contact",
+    note: "One connected system for up to three branches, with room to grow.",
     featured: false,
   },
 };
 
 const comparisonRows = [
-  ["Customer file upload", true, true, true],
-  ["Automatic PDF conversion", true, true, true],
-  ["Size / resolution checks", true, true, true],
-  ["Bleed / crop checks", true, true, true],
-  ["Colour / B&W detection", true, true, true],
-  ["Flipbook preview", true, true, true],
-  ["Print-ready PDF output", true, true, true],
-  ["Optional imposed output", false, true, true],
-  ["Branded customer experience", false, true, true],
-  ["Priority support", false, true, true],
-  ["Multi-branch admin", false, false, true],
-  ["Branch routing", false, false, true],
+  ["Customer file upload", true, true],
+  ["Automatic PDF conversion", true, true],
+  ["Size / resolution checks", true, true],
+  ["Bleed / crop checks", true, true],
+  ["Colour / B&W detection", true, true],
+  ["Flipbook preview", true, true],
+  ["Print-ready PDF output", true, true],
+  ["Optional imposed output", true, true],
+  ["Branded customer experience", true, true],
+  ["Personal onboarding", true, true],
+  ["Multi-branch admin", false, true],
+  ["Branch routing", false, true],
+  ["Up to 3 branches included", false, true],
 ] as const;
 
 const faqs = [
-  { q: "Is there a setup fee?", a: "No. You pay the monthly subscription and get started." },
-  { q: "Can I use my own branding?", a: "Yes, on Core and above." },
-  { q: "Do you generate print-ready PDFs?", a: "Yes. The system prepares a print-ready PDF for production, with imposed output available on supported plans." },
-  { q: "Is this suitable for small copy shops?", a: "Yes. Starter and Core are designed specifically for smaller print businesses that need something simple and practical." },
-  { q: "What if I have more than one branch?", a: "The Multi-Branch plan is built for that. If you have a larger setup, we can tailor it with you." },
-  { q: "Do you offer a trial?", a: "Yes. Start a free trial and see how it fits your workflow before committing." },
+  { q: "Is there a setup fee?", a: "No separate setup fee is needed for the standard storefront. Personal onboarding is included with your subscription." },
+  { q: "Can I use my own branding?", a: "Yes. Core and Multi-Branch include your logo, colours, fonts, imagery and business details." },
+  { q: "Do you generate print-ready PDFs?", a: "Yes. The system prepares a print-ready PDF for production, with imposed output where configured." },
+  { q: "Is Core suitable for a single print shop?", a: "Yes. Core includes the complete ordering, artwork-checking and production workflow for one store or location." },
+  { q: "What if I have more than three branches?", a: "Choose Bespoke / Enterprise. We will scope the branch structure, storefront and support you need with you." },
+  { q: "Can I try it before subscribing?", a: "Yes. Explore the live product demo, then talk through your own products, pricing and workflow with us." },
 ];
 
 const valueCards = [
@@ -119,15 +106,20 @@ export default function Pricing() {
   const brand = getMarketingBrand();
   const { region, regions, plans, loading, detected, setRegion } = useRegionalPricing();
 
-  const symbol = region?.currency_symbol || "£";
-  const taxNote = region?.tax_note;
-
-  // Build plan cards from DB plans + static metadata
-  const starterPlan = plans.find((p) => p.plan_slug === "starter");
-  const corePlan = plans.find((p) => p.plan_slug === "core");
-
-  const heroStartPrice = starterPlan ? formatPrice(starterPlan.price, symbol) : `${symbol}149`;
-  const heroCorePrice = corePlan ? formatPrice(corePlan.price, symbol) : `${symbol}199`;
+  const pricingRegionCode = resolvePublicPricingRegionCode(region?.region_code);
+  const pricingRegion = pricingRegionCode === region?.region_code
+    ? region
+    : regions.find((r) => r.region_code === pricingRegionCode) ?? null;
+  const symbol = pricingRegion?.currency_symbol || ({ ZA: "R", UK: "£", US: "$", CA: "C$", EU: "€", AU: "A$" } as const)[pricingRegionCode];
+  const taxNote = pricingRegion?.tax_note;
+  const fallbackPlans = getPublicPlanFallbacks(pricingRegionCode);
+  const displayPlans = fallbackPlans.map((fallback) =>
+    plans.find((plan) => plan.plan_slug === fallback.plan_slug) ?? fallback
+  );
+  const corePlan = displayPlans[0];
+  const multiBranchPlan = displayPlans[1];
+  const heroStartPrice = formatPrice(corePlan.price, symbol);
+  const heroMultiBranchPrice = formatPrice(multiBranchPlan.price, symbol);
 
   return (
     <div className="dc-marketing">
@@ -135,7 +127,7 @@ export default function Pricing() {
       <ChatWidget />
       {/* ───────── Header ───────── */}
       <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-sm border-b border-[hsl(var(--dc-border))]">
-        <div className="max-w-[1240px] mx-auto px-6 h-[112px] flex items-center justify-between">
+        <div className="max-w-[1240px] mx-auto px-4 sm:px-6 h-[112px] flex items-center justify-between">
           <Link to="/"><Logo /></Link>
           <nav aria-label="Main navigation" className="hidden lg:flex items-center gap-6 xl:gap-8 text-[14px] font-medium" style={{ color: "hsl(var(--dc-navy))" }}>
             <Link to="/#features" className="hover:text-[hsl(var(--dc-blue))]">Features</Link>
@@ -152,7 +144,7 @@ export default function Pricing() {
             >
               Login
             </Link>
-            <Link to="/try" className="dc-btn dc-btn-primary" style={{ padding: "0.6rem 1.4rem" }}>
+            <Link to="/try" className="dc-btn dc-btn-primary !px-3 sm:!px-5">
               Try it now
             </Link>
           </div>
@@ -174,18 +166,17 @@ export default function Pricing() {
             and approve with confidence. You get cleaner files, fewer delays,
             and print-ready PDFs your team can use straight away.
           </p>
-          <p className="mt-3 text-sm dc-muted">
+          <div className="mt-3 text-sm dc-muted">
             {loading ? (
               <Skeleton className="h-4 w-64 mx-auto" />
             ) : (
               <>
-                Start from <strong style={{ color: "hsl(var(--dc-navy))" }}>{heroStartPrice}/month</strong> · Most shops choose Core at <strong style={{ color: "hsl(var(--dc-navy))" }}>{heroCorePrice}/month</strong>
+                Core from <strong style={{ color: "hsl(var(--dc-navy))" }}>{heroStartPrice}/month</strong> · Multi-Branch at <strong style={{ color: "hsl(var(--dc-navy))" }}>{heroMultiBranchPrice}/month</strong>
                 {taxNote && <span className="ml-1 text-xs">({taxNote})</span>}
               </>
             )}
-          </p>
-          <p className="mt-4 text-xs dc-muted">No setup headache. No clunky storefront. No prepress ping-pong.</p>
-
+          </div>
+          <p className="mt-4 text-xs dc-muted">Personal onboarding included. No clunky storefront. No prepress ping-pong.</p>
           {/* Region selector */}
           {regions.length > 1 && (
             <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
@@ -194,7 +185,7 @@ export default function Pricing() {
                   key={r.region_code}
                   onClick={() => setRegion(r.region_code)}
                   className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all border ${
-                    region?.region_code === r.region_code
+                    pricingRegionCode === r.region_code
                       ? "border-[hsl(var(--dc-blue))] bg-[hsl(var(--dc-blue)/0.08)] text-[hsl(var(--dc-blue))]"
                       : "border-[hsl(var(--dc-border))] text-[hsl(var(--dc-navy)/0.6)] hover:border-[hsl(var(--dc-blue)/0.4)]"
                   }`}
@@ -214,26 +205,22 @@ export default function Pricing() {
       {/* ───────── Pricing cards ───────── */}
       <section className="bg-white py-20 lg:py-24">
         <div className="max-w-[1240px] mx-auto px-6">
-          <div className="grid md:grid-cols-3 gap-7 items-start">
-            {(plans.length > 0 ? plans : [
-              { plan_slug: "starter", plan_name: "Starter", price: 149, sort_order: 1, id: "s", region_id: "" },
-              { plan_slug: "core", plan_name: "Core", price: 199, sort_order: 2, id: "c", region_id: "" },
-              { plan_slug: "multi_branch", plan_name: "Multi-Branch", price: 349, sort_order: 3, id: "m", region_id: "" },
-            ]).map((plan) => {
+          <div className="grid md:grid-cols-2 gap-7 items-stretch max-w-[980px] mx-auto">
+            {displayPlans.map((plan) => {
               const meta = planMeta[plan.plan_slug];
               if (!meta) return null;
               return (
                 <div
                   key={plan.plan_slug}
-                  className={`dc-card relative flex flex-col p-8 ${
+                  className={`dc-card relative flex flex-col p-6 sm:p-8 ${
                     meta.featured
-                      ? "border-2 border-[hsl(var(--dc-blue))] shadow-xl md:-translate-y-3"
+                      ? "border-2 border-[hsl(var(--dc-blue))] shadow-xl"
                       : ""
                   }`}
                 >
                   {meta.featured && (
                     <span
-                      className="absolute -top-3.5 left-7 text-[13px] font-bold text-white px-4 py-1.5 rounded-full"
+                      className="absolute -top-3.5 left-7 text-[13px] font-bold text-[hsl(var(--dc-on-dark))] px-4 py-1.5 rounded-full"
                       style={{
                         background: "linear-gradient(90deg, hsl(var(--dc-blue)), hsl(var(--dc-sky)))",
                         boxShadow: "0 8px 20px hsl(var(--dc-blue) / 0.25)",
@@ -244,12 +231,12 @@ export default function Pricing() {
                   )}
 
                   <h3 className="text-2xl font-bold" style={{ color: "hsl(var(--dc-navy))" }}>{plan.plan_name}</h3>
-                  <div className="mt-3 flex items-baseline gap-1">
+                  <div className="mt-3 flex flex-wrap items-baseline gap-x-1">
                     {loading ? (
                       <Skeleton className="h-12 w-32" />
                     ) : (
                       <>
-                        <span className="text-5xl font-extrabold" style={{ color: "hsl(var(--dc-navy))" }}>
+                        <span className="text-4xl sm:text-5xl font-extrabold" style={{ color: "hsl(var(--dc-navy))" }}>
                           {formatPrice(plan.price, symbol)}
                         </span>
                         <span className="text-base font-semibold dc-muted">/month</span>
@@ -268,7 +255,7 @@ export default function Pricing() {
                           className="mt-0.5 h-[18px] w-[18px] rounded-full flex items-center justify-center shrink-0"
                           style={{ background: "hsl(var(--dc-green))" }}
                         >
-                          <Check className="h-2.5 w-2.5 text-white" strokeWidth={3.5} />
+                          <Check className="h-2.5 w-2.5 text-[hsl(var(--dc-on-dark))]" strokeWidth={3.5} />
                         </span>
                         <span className="font-medium">{f}</span>
                       </li>
@@ -290,8 +277,33 @@ export default function Pricing() {
             })}
           </div>
 
-          <p className="mt-8 text-center text-sm dc-muted">
-            <strong style={{ color: "hsl(var(--dc-navy))" }}>Need more branches?</strong> Multi-branch plans scale with your business.
+          <div
+            className="mt-8 max-w-[980px] mx-auto rounded-[24px] p-7 sm:p-9 flex flex-col lg:flex-row lg:items-center gap-7"
+            style={{ background: "hsl(var(--dc-navy-deep))", color: "hsl(var(--dc-on-dark))" }}
+          >
+            <div className="flex items-start gap-4 flex-1">
+              <div
+                className="h-12 w-12 rounded-2xl flex items-center justify-center shrink-0"
+                style={{ background: "hsl(var(--dc-on-dark) / 0.1)", color: "hsl(var(--dc-sky))" }}
+              >
+                <Building2 className="h-6 w-6" />
+              </div>
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-[0.14em]" style={{ color: "hsl(var(--dc-sky))" }}>
+                  Bespoke / Enterprise · Custom quote
+                </p>
+                <h3 className="mt-2 text-2xl font-extrabold">Need more than three branches or something uniquely yours?</h3>
+                <p className="mt-3 text-sm leading-relaxed" style={{ color: "hsl(var(--dc-on-dark) / 0.76)" }}>
+                  We can scope larger branch networks, bespoke storefronts, campaign pages, workflow integrations and tailored support as a separate project.
+                </p>
+              </div>
+            </div>
+            <Link to="/contact" className="dc-btn dc-btn-green justify-center lg:shrink-0 w-full lg:w-auto text-center !whitespace-normal" style={{ padding: "0.8rem 1.4rem" }}>
+              Discuss Your Requirements <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
+          <p className="mt-6 text-center text-sm dc-muted flex items-start sm:items-center justify-center gap-2">
+            <Headphones className="h-4 w-4" /> Not sure which fits? We will help you choose during a no-pressure setup call.
           </p>
         </div>
       </section>
@@ -341,20 +353,19 @@ export default function Pricing() {
           </div>
 
           <div className="dc-card overflow-x-auto">
-            <table className="w-full min-w-[700px] border-collapse">
+            <table className="w-full min-w-[560px] border-collapse">
               <thead>
                 <tr className="bg-[hsl(var(--dc-bg-soft))]">
                   <th className="text-left px-5 py-4 text-sm font-bold" style={{ color: "hsl(var(--dc-navy))" }}>Feature</th>
-                  <th className="px-5 py-4 text-sm font-bold text-center" style={{ color: "hsl(var(--dc-navy))" }}>Starter</th>
                   <th className="px-5 py-4 text-sm font-bold text-center" style={{ color: "hsl(var(--dc-blue))" }}>Core</th>
                   <th className="px-5 py-4 text-sm font-bold text-center" style={{ color: "hsl(var(--dc-navy))" }}>Multi-Branch</th>
                 </tr>
               </thead>
               <tbody>
-                {comparisonRows.map(([feature, s, c, m], i) => (
+                {comparisonRows.map(([feature, c, m], i) => (
                   <tr key={feature} className={i % 2 === 0 ? "" : "bg-[hsl(var(--dc-bg-soft)/0.5)]"}>
                     <td className="text-left px-5 py-3.5 text-sm font-medium" style={{ color: "hsl(var(--dc-navy))" }}>{feature}</td>
-                    {[s, c, m].map((v, j) => (
+                    {[c, m].map((v, j) => (
                       <td key={j} className="px-5 py-3.5 text-center">
                         {v ? (
                           <Check className="h-4.5 w-4.5 mx-auto" style={{ color: "hsl(var(--dc-green))" }} strokeWidth={3} />
@@ -398,7 +409,7 @@ export default function Pricing() {
       <section className="bg-white py-20 lg:py-24">
         <div className="max-w-[800px] mx-auto px-6">
           <div
-            className="dc-card text-center p-10 lg:p-14"
+            className="dc-card text-center p-6 sm:p-10 lg:p-14"
             style={{
               background: "linear-gradient(135deg, #ffffff, hsl(var(--dc-bg-soft)))",
               border: "1px solid hsl(var(--dc-border))",
@@ -415,10 +426,10 @@ export default function Pricing() {
             </p>
             <div className="mt-7 flex flex-wrap gap-3 justify-center">
               <Link to="/try" className="dc-btn dc-btn-green" style={{ padding: "0.8rem 1.8rem" }}>
-                Start Free Trial <ArrowRight className="h-4 w-4" />
+                Explore the Live Demo <ArrowRight className="h-4 w-4" />
               </Link>
-              <Link to="/auth?mode=register" className="dc-btn dc-btn-outline" style={{ padding: "0.8rem 1.8rem" }}>
-                Book a Demo
+              <Link to="/contact" className="dc-btn dc-btn-outline" style={{ padding: "0.8rem 1.8rem" }}>
+                Talk Through Your Setup
               </Link>
             </div>
           </div>

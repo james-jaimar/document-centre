@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { Save, Plus, Trash2, RefreshCw } from "lucide-react";
+import { PUBLIC_TENANT_PLAN_SLUGS } from "@/lib/subscriptionPlans";
 
 
 interface Region {
@@ -62,6 +63,7 @@ export default function PlatformPricingRegions() {
   const [plans, setPlans] = useState<Plan[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [syncing, setSyncing] = useState(false);
   const [newBranchSlug, setNewBranchSlug] = useState("");
   const [newBranchLabel, setNewBranchLabel] = useState("");
 
@@ -118,12 +120,13 @@ export default function PlatformPricingRegions() {
     setRegions((prev) => prev.map((r) => (r.id === id ? { ...r, [field]: value } : r)));
   }
 
-  async function saveAll() {
+  async function saveAll(): Promise<boolean> {
     setSaving(true);
     try {
-      // Update regions
+      // Update regions. Stop on the first error so Stripe can never be synced
+      // from a partially saved catalogue.
       for (const r of regions) {
-        await supabase.from("platform_pricing_regions").update({
+        const { error } = await supabase.from("platform_pricing_regions").update({
           region_label: r.region_label,
           currency_code: r.currency_code,
           currency_symbol: r.currency_symbol,
@@ -132,11 +135,11 @@ export default function PlatformPricingRegions() {
           is_default: r.is_default,
           sort_order: r.sort_order,
         }).eq("id", r.id);
+        if (error) throw error;
       }
 
-      // Update plans
       for (const p of plans) {
-        await supabase.from("platform_pricing_plans").update({
+        const { error } = await supabase.from("platform_pricing_plans").update({
           price: p.price,
           plan_name: p.plan_name,
           stripe_price_id: p.stripe_price_id,
@@ -144,19 +147,48 @@ export default function PlatformPricingRegions() {
           stripe_promotion_code_id: p.stripe_promotion_code_id ?? null,
           trial_offer: p.trial_offer ?? "both",
         } as any).eq("id", p.id);
+        if (error) throw error;
       }
 
       toast.success("Pricing regions saved");
-    } catch (e) {
-      toast.error("Failed to save");
+      return true;
+    } catch (e: any) {
+      toast.error(e?.message || "Failed to save");
+      return false;
+    } finally {
+      setSaving(false);
     }
-    setSaving(false);
+  }
+
+  async function syncTenantPrices() {
+    setSyncing(true);
+    try {
+      if (!(await saveAll())) return;
+      const { data, error } = await supabase.functions.invoke("stripe-sync-tenant-pricing", { body: {} });
+      if (error) throw error;
+      if (!data?.ok) {
+        const failed = (data?.results ?? []).filter((r: any) => r.status === "error");
+        toast.error(`${failed.length} tenant price${failed.length === 1 ? "" : "s"} could not be synced`, {
+          description: failed.map((r: any) => `${r.plan}: ${r.error}`).join(" · "),
+          duration: 10000,
+        });
+      } else {
+        toast.success(`Stripe tenant prices are in sync (${data.updated} new monthly price${data.updated === 1 ? "" : "s"} created)`, {
+          description: "Existing subscriptions were not changed.",
+        });
+      }
+      await loadData();
+    } catch (e: any) {
+      toast.error(e?.message || "Failed to sync tenant prices with Stripe");
+    } finally {
+      setSyncing(false);
+    }
   }
 
   const tenantPlans = plans.filter((p) => (p.scope ?? "tenant") === "tenant");
   const branchPlans = plans.filter((p) => p.scope === "branch");
   const planSlugs = Array.from(
-    new Set(tenantPlans.length ? tenantPlans.map((p) => p.plan_slug) : ["starter", "core", "multi_branch"])
+    new Set(tenantPlans.length ? tenantPlans.map((p) => p.plan_slug) : [...PUBLIC_TENANT_PLAN_SLUGS])
   );
   const branchSlugs = Array.from(new Set(branchPlans.map((p) => p.plan_slug)));
 
@@ -273,18 +305,27 @@ export default function PlatformPricingRegions() {
 
   return (
     <div className="p-6 max-w-6xl space-y-8">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-4 flex-wrap">
         <div>
           <h1 className="text-2xl font-bold">Pricing Regions</h1>
           <p className="text-sm text-muted-foreground mt-1">
             Manage regional pricing for the public pricing page
           </p>
         </div>
-        <Button onClick={saveAll} disabled={saving}>
-          <Save className="h-4 w-4 mr-2" />
-          {saving ? "Saving…" : "Save All"}
-        </Button>
+        <div className="flex items-center gap-2 flex-wrap">
+          <Button variant="outline" onClick={syncTenantPrices} disabled={saving || syncing}>
+            <RefreshCw className={`h-4 w-4 mr-2 ${syncing ? "animate-spin" : ""}`} />
+            {syncing ? "Syncing…" : "Sync Tenant Prices with Stripe"}
+          </Button>
+          <Button onClick={saveAll} disabled={saving || syncing}>
+            <Save className="h-4 w-4 mr-2" />
+            {saving ? "Saving…" : "Save All"}
+          </Button>
+        </div>
       </div>
+      <p className="text-xs text-muted-foreground -mt-5">
+        Stripe sync saves first, then creates replacement monthly prices where the amount or currency differs. Existing subscriptions keep their current billing.
+      </p>
 
       {/* Regions table */}
       <div className="rounded-lg border bg-card overflow-x-auto">
@@ -374,9 +415,11 @@ export default function PlatformPricingRegions() {
             <thead>
               <tr className="border-b bg-muted/50">
                 <th className="px-4 py-3 text-left font-semibold">Region</th>
-                <th className="px-4 py-3 text-right font-semibold">Starter</th>
-                <th className="px-4 py-3 text-right font-semibold">Core</th>
-                <th className="px-4 py-3 text-right font-semibold">Multi-Branch</th>
+                {planSlugs.map((slug) => (
+                  <th key={slug} className="px-4 py-3 text-right font-semibold">
+                    {tenantPlans.find((p) => p.plan_slug === slug)?.plan_name || slug}
+                  </th>
+                ))}
               </tr>
             </thead>
             <tbody>
@@ -413,9 +456,11 @@ export default function PlatformPricingRegions() {
             <thead>
               <tr className="border-b bg-muted/50">
                 <th className="px-4 py-3 text-left font-semibold">Region</th>
-                <th className="px-4 py-3 text-left font-semibold">Starter</th>
-                <th className="px-4 py-3 text-left font-semibold">Core</th>
-                <th className="px-4 py-3 text-left font-semibold">Multi-Branch</th>
+                {planSlugs.map((slug) => (
+                  <th key={slug} className="px-4 py-3 text-left font-semibold">
+                    {tenantPlans.find((p) => p.plan_slug === slug)?.plan_name || slug}
+                  </th>
+                ))}
               </tr>
             </thead>
             <tbody>

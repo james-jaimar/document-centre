@@ -56,6 +56,7 @@ import { useNavigate } from "react-router-dom";
 import { useTenantContext } from "@/hooks/useTenantContext";
 import { buildAdminPath } from "@/lib/adminRouting";
 import { useTenantBillingExempt } from "@/hooks/usePlatformSubscriptions";
+import { DEFAULT_TENANT_PLAN_SLUG, PUBLIC_TENANT_PLAN_SLUGS } from "@/lib/subscriptionPlans";
 
 const STATUS_COLORS: Record<string, string> = {
   active: "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400",
@@ -77,7 +78,7 @@ const BILLING_LABELS: Record<string, string> = {
   manual: "Manual",
 };
 
-const PLAN_SLUGS = ["starter", "core", "multi_branch"];
+const PLAN_SLUGS: string[] = [...PUBLIC_TENANT_PLAN_SLUGS];
 
 interface PromoCode {
   id: string;
@@ -133,7 +134,7 @@ export default function PlatformSubscriptions() {
   };
 
   const [assignDialog, setAssignDialog] = useState<Tenant | null>(null);
-  const [selectedPlan, setSelectedPlan] = useState("starter");
+  const [selectedPlan, setSelectedPlan] = useState<string>(DEFAULT_TENANT_PLAN_SLUG);
   const navigate = useNavigate();
   const { setOverrideTenantId } = useTenantContext();
 
@@ -188,17 +189,16 @@ export default function PlatformSubscriptions() {
   };
 
   const handleCancelSubscription = async (tenant: Tenant, sub: TenantSubscription) => {
-    if (!confirm(`Cancel subscription for ${tenant.name}? This will downgrade to Starter.`)) return;
+    if (!confirm(`Cancel subscription for ${tenant.name}? The last plan label will be retained for historical records.`)) return;
     try {
       await upsertSub.mutateAsync({
         tenant_id: tenant.id,
         stripe_customer_id: sub.stripe_customer_id,
-        plan_slug: "starter",
+        plan_slug: sub.assigned_plan_slug || sub.plan_slug || tenant.plan_slug || DEFAULT_TENANT_PLAN_SLUG,
         status: "cancelled",
         billing_status: "pending_payment",
         cancelled_at: new Date().toISOString(),
       });
-      await updatePlan.mutateAsync({ tenantId: tenant.id, planSlug: "starter" });
       toast.success(`Subscription cancelled for ${tenant.name}`);
     } catch (e: any) {
       toast.error(e.message);
@@ -296,10 +296,10 @@ export default function PlatformSubscriptions() {
       </div>
 
       {/* Summary cards */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {PLAN_SLUGS.map((slug) => {
           const count = (tenants ?? []).filter(
-            (t) => (subByTenant[t.id]?.plan_slug || t.plan_slug || "starter") === slug
+            (t) => (subByTenant[t.id]?.plan_slug || t.plan_slug || DEFAULT_TENANT_PLAN_SLUG) === slug
           ).length;
           return (
             <Card key={slug}>
@@ -370,7 +370,7 @@ export default function PlatformSubscriptions() {
                     <TableBody>
                       {(tenants ?? []).map((tenant) => {
                         const sub = subByTenant[tenant.id];
-                        const planSlug = sub?.assigned_plan_slug || sub?.plan_slug || tenant.plan_slug || "starter";
+                        const planSlug = sub?.assigned_plan_slug || sub?.plan_slug || tenant.plan_slug || DEFAULT_TENANT_PLAN_SLUG;
                         const billingStatus = sub?.billing_status || "pending_payment";
                         return (
                           <TableRow key={tenant.id}>
@@ -655,7 +655,7 @@ export default function PlatformSubscriptions() {
               <Input
                 value={promoForm.applicable_plan_slugs}
                 onChange={(e) => setPromoForm({ ...promoForm, applicable_plan_slugs: e.target.value })}
-                placeholder="starter, core, multi_branch"
+                placeholder="core, multi_branch"
               />
             </div>
             <div className="flex items-center gap-2">

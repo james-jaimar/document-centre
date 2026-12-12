@@ -19,6 +19,7 @@ import type { Tenant } from "@/hooks/useTenants";
 import { buildAdminPath } from "@/lib/adminRouting";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
+import { DEFAULT_TENANT_PLAN_SLUG } from "@/lib/subscriptionPlans";
 
 function useApps() {
   return useQuery({
@@ -202,7 +203,7 @@ const PlatformTenants = () => {
                       {t.is_active ? "Active" : "Inactive"}
                     </Badge>
                     <Badge variant="outline" className="capitalize text-xs">
-                      {subByTenant[t.id]?.plan_slug || t.plan_slug || "starter"}
+                      {subByTenant[t.id]?.plan_slug || t.plan_slug || DEFAULT_TENANT_PLAN_SLUG}
                     </Badge>
                   </div>
                 </div>

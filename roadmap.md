@@ -1,3 +1,10 @@
+## Two-tier SaaS pricing (2026-12-12)
+- [x] Replace Starter with Core as the default and remove Starter from the tenant catalogue without changing live subscriptions
+- [x] Set Core / Multi-Branch monthly prices to R3,995 / R6,995; £179 / £319; $229 / $399; €209 / €369; A$349 / A$599
+- [ ] Add Canada-specific Core / Multi-Branch monthly prices at C$319 / C$559, including public display, tests and future Stripe sync
+- [ ] Update the public pricing cards, comparison, admin choices and checkout defaults; verify regional display and regression tests
+- [ ] Run the platform-admin Stripe sync after deployment so checkout uses newly created monthly prices; signed-in external-Supabase checks are unavailable here
+
 ## Public SaaS buying guide (2026-12-12)
 - [x] Add a clear guided-onboarding journey, storefront choices and practical buyer FAQs to the existing landing page
 - [x] Connect navigation and calls to action to the new sections and the real demo/contact flows

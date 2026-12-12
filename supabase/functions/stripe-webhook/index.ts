@@ -99,7 +99,7 @@ Deno.serve(async (req) => {
             .from("tenant_subscriptions")
             .update({ status: "cancelled", cancelled_at: nowIso })
             .eq("stripe_subscription_id", sub.id);
-          await supabaseAdmin.from("tenants").update({ plan_slug: "starter" }).eq("id", tenantId);
+          // Keep the last plan label for historical records; cancellation status controls access.
         }
         if (tenantId) notifyTenant(tenantId, "subscription_cancelled");
         break;
@@ -189,7 +189,7 @@ async function upsertSubscription(
   stripeCustomerId: string,
   sub: Stripe.Subscription
 ) {
-  const planSlug = sub.metadata?.plan_slug || "starter";
+  const planSlug = sub.metadata?.plan_slug || "core";
   const item = sub.items.data[0];
 
   const billingStatus = sub.status === "active" || sub.status === "trialing" ? "paid" : "pending_payment";

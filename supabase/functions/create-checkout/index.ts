@@ -125,7 +125,7 @@ Deno.serve(async (req) => {
     await supabaseAdmin.from("tenant_subscriptions").upsert({
       tenant_id: body.tenant_id,
       stripe_customer_id: customerId,
-      plan_slug: "starter",
+      plan_slug: "core",
       status: "incomplete",
     }, { onConflict: "tenant_id" });
   }
@@ -148,7 +148,7 @@ Deno.serve(async (req) => {
       description: "Document Centre subscription — Jaimar Developments Ltd t/a Document Centre",
       metadata: {
         tenant_id: body.tenant_id,
-        plan_slug: plan?.plan_slug || "starter",
+        plan_slug: plan?.plan_slug || "core",
         legal_entity: "Jaimar Developments Ltd",
         company_number: "17071122",
         trading_name: "Document Centre",
