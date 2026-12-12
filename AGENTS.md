@@ -48,3 +48,4 @@
 
 - Keep public tenant plan defaults and display fallbacks in subscriptionPlans; Stripe sync and tenant checkout share _shared/subscription-pricing validation, replacing catalogue prices only and never repricing existing subscriptions.
 - Keep public marketing guides as typed data in src/content/guides.ts rendered by /guides and /guides/:slug, with per-page meta via GuideMetadata; add each new slug to public/sitemap.xml so articles stay crawlable without a CMS.
+- Select the software GA4 destination in index.html only for the exact software apex/www hosts; use enhanced-measurement navigation there and preserve legacy tracking elsewhere, avoiding duplicate direct/GTM installs.

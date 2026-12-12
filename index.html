@@ -12,13 +12,19 @@
       href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Sora:wght@400;600;700;800&family=Playfair+Display:wght@400;500;600&display=swap"
     />
 
-    <!-- Google tag (gtag.js) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-12WFPWNXJX"></script>
-    <script>
+    <!-- Host-specific Google Analytics; do not also install this tag through GTM. -->
+    <script id="site-google-analytics">
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
+      var isSoftwareAnalyticsHost = /^(www\.)?printshopsoftware\.net$/i.test(window.location.hostname);
+      var siteMeasurementId = isSoftwareAnalyticsHost ? 'G-RGQQXWD09Y' : 'G-12WFPWNXJX';
+      var analyticsScript = document.createElement('script');
+      analyticsScript.async = true;
+      analyticsScript.src = 'https://www.googletagmanager.com/gtag/js?id=' + siteMeasurementId;
+      document.head.appendChild(analyticsScript);
+      gtag('set', 'developer_id.dZjgwMW', true);
       gtag('js', new Date());
-      gtag('config', 'G-12WFPWNXJX');
+      gtag('config', siteMeasurementId);
     </script>
     <title>Document Centre — Web-to-Print SaaS</title>
     <meta name="description" content="Document Centre is a modern web-to-print platform for managing storefronts, orders, and production across branches.">

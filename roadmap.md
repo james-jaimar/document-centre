@@ -1,3 +1,8 @@
+## PrintShop Software Analytics (2026-12-12)
+- [x] Isolate the supplied software GA4 property on printshopsoftware.net and www; preserve Document Centre and tenant tracking
+- [x] Prevent duplicate manual software page views; 16 tests and three host browser journeys passed without sending test visits to Google
+- [ ] Confirm live visits in Google Analytics Realtime after Amplify deployment; requires the owner's Google account and enabled History API enhanced measurement. GTM is intentionally not installed alongside the direct Analytics tag.
+
 ## Two-tier SaaS pricing (2026-12-12)
 - [x] Replace Starter with Core as the default and remove Starter from the tenant catalogue without changing live subscriptions
 - [x] Set Core / Multi-Branch monthly prices to R3,995 / R6,995; £179 / £319; $229 / $399; €209 / €369; A$349 / A$599
