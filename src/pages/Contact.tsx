@@ -109,6 +109,7 @@ export default function Contact() {
           <nav className="hidden md:flex gap-7 text-sm font-medium" style={{ color: "hsl(var(--dc-navy))" }}>
             <Link to="/#features" className="hover:text-[hsl(var(--dc-blue))]">Features</Link>
             <Link to="/pricing" className="hover:text-[hsl(var(--dc-blue))]">Pricing</Link>
+            <Link to="/guides" className="hover:text-[hsl(var(--dc-blue))]">Guides</Link>
             <Link to="/contact" className="text-[hsl(var(--dc-blue))]">Contact</Link>
             <Link to="/auth" className="hover:text-[hsl(var(--dc-blue))]">Sign in</Link>
           </nav>
@@ -314,6 +315,7 @@ export default function Contact() {
           <nav className="flex flex-wrap gap-6 text-sm font-medium" style={{ color: "hsl(var(--dc-navy))" }}>
             <Link to="/" className="hover:text-[hsl(var(--dc-blue))]">Home</Link>
             <Link to="/pricing" className="hover:text-[hsl(var(--dc-blue))]">Pricing</Link>
+            <Link to="/guides" className="hover:text-[hsl(var(--dc-blue))]">Guides</Link>
             <Link to="/contact" className="hover:text-[hsl(var(--dc-blue))]">Contact</Link>
             <Link to="/privacy" className="hover:text-[hsl(var(--dc-blue))]">Privacy</Link>
             <Link to="/terms" className="hover:text-[hsl(var(--dc-blue))]">Terms</Link>

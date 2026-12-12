@@ -47,3 +47,4 @@
 - Serve public marketing media (logo, favicon) as files bundled by Vite from src/assets or public; Lovable Asset pointers resolve through a /__l5e/ preview proxy that AWS Amplify does not serve, so they 404 on custom domains.
 
 - Keep public tenant plan defaults and display fallbacks in subscriptionPlans; Stripe sync and tenant checkout share _shared/subscription-pricing validation, replacing catalogue prices only and never repricing existing subscriptions.
+- Keep public marketing guides as typed data in src/content/guides.ts rendered by /guides and /guides/:slug, with per-page meta via GuideMetadata; add each new slug to public/sitemap.xml so articles stay crawlable without a CMS.

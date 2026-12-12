@@ -26,6 +26,7 @@ export default function LegalLayout({ title, updated, version, children }: Legal
           <nav className="hidden md:flex gap-7 text-sm font-medium">
             <Link to="/#features" className="hover:text-[hsl(var(--dc-blue))]">Features</Link>
             <Link to="/pricing" className="hover:text-[hsl(var(--dc-blue))]">Pricing</Link>
+            <Link to="/guides" className="hover:text-[hsl(var(--dc-blue))]">Guides</Link>
             <Link to="/legal" className="hover:text-[hsl(var(--dc-blue))]">Legal</Link>
             <Link to="/auth" className="hover:text-[hsl(var(--dc-blue))]">Sign in</Link>
           </nav>
@@ -86,6 +87,7 @@ export default function LegalLayout({ title, updated, version, children }: Legal
           <nav className="flex flex-wrap gap-x-7 gap-y-2 text-sm font-medium">
             <Link to="/" className="hover:text-[hsl(var(--dc-blue))]">Home</Link>
             <Link to="/pricing" className="hover:text-[hsl(var(--dc-blue))]">Pricing</Link>
+            <Link to="/guides" className="hover:text-[hsl(var(--dc-blue))]">Guides</Link>
             <Link to="/legal" className="hover:text-[hsl(var(--dc-blue))]">Legal</Link>
             <Link to="/legal/sla" className="hover:text-[hsl(var(--dc-blue))]">Service status</Link>
             <a href={`mailto:${E.supportEmail}`} className="hover:text-[hsl(var(--dc-blue))]">Support</a>

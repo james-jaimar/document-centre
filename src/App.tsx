@@ -31,6 +31,8 @@ import { isPlatformHost } from "@/lib/tenantUrl";
 
 import MarketingLanding from "@/pages/MarketingLanding";
 import Try from "@/pages/Try";
+import GuidesIndex from "@/pages/guides/GuidesIndex";
+import GuideArticle from "@/pages/guides/GuideArticle";
 import Pricing from "@/pages/Pricing";
 import Contact from "@/pages/Contact";
 import PrivacyPolicy from "@/pages/legal/PrivacyPolicy";
@@ -258,6 +260,8 @@ function AppRoutes() {
       <Route path="/contact" element={<Contact />} />
       <Route path="/pricing" element={<Pricing />} />
       <Route path="/try" element={<Try />} />
+      <Route path="/guides" element={<GuidesIndex />} />
+      <Route path="/guides/:slug" element={<GuideArticle />} />
 
       {/* Public mobile upload — no auth required */}
       <Route path="/upload/:token" element={<MobileUpload />} />

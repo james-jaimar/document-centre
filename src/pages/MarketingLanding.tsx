@@ -404,6 +404,7 @@ export default function MarketingLanding() {
             <a href="#how-it-works" className="hover:text-[hsl(var(--dc-blue))]">Onboarding</a>
             <a href="#storefront" className="hover:text-[hsl(var(--dc-blue))]">Storefront</a>
             <Link to="/pricing" className="hover:text-[hsl(var(--dc-blue))]">Pricing</Link>
+            <Link to="/guides" className="hover:text-[hsl(var(--dc-blue))]">Guides</Link>
             <a href="#faqs" className="hover:text-[hsl(var(--dc-blue))]">FAQs</a>
           </nav>
           <div className="flex items-center gap-3">
@@ -736,6 +737,7 @@ export default function MarketingLanding() {
             <Link to="/#how-it-works" className="hover:text-[hsl(var(--dc-blue))]">Onboarding</Link>
             <Link to="/#storefront" className="hover:text-[hsl(var(--dc-blue))]">Storefront</Link>
             <Link to="/pricing" className="hover:text-[hsl(var(--dc-blue))]">Pricing</Link>
+            <Link to="/guides" className="hover:text-[hsl(var(--dc-blue))]">Guides</Link>
             <Link to="/#faqs" className="hover:text-[hsl(var(--dc-blue))]">FAQs</Link>
             <Link to="/contact" className="hover:text-[hsl(var(--dc-blue))]">Contact</Link>
           </nav>

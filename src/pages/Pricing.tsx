@@ -134,6 +134,7 @@ export default function Pricing() {
             <Link to="/#how-it-works" className="hover:text-[hsl(var(--dc-blue))]">Onboarding</Link>
             <Link to="/#storefront" className="hover:text-[hsl(var(--dc-blue))]">Storefront</Link>
             <Link to="/pricing" className="text-[hsl(var(--dc-blue))]">Pricing</Link>
+            <Link to="/guides" className="hover:text-[hsl(var(--dc-blue))]">Guides</Link>
             <Link to="/#faqs" className="hover:text-[hsl(var(--dc-blue))]">FAQs</Link>
           </nav>
           <div className="flex items-center gap-3">
@@ -444,7 +445,8 @@ export default function Pricing() {
             <Link to="/#features" className="hover:text-[hsl(var(--dc-blue))]">Features</Link>
             <Link to="/#how-it-works" className="hover:text-[hsl(var(--dc-blue))]">How It Works</Link>
             <Link to="/pricing" className="hover:text-[hsl(var(--dc-blue))]">Pricing</Link>
-            {["Resources", "Support", "Contact"].map((l) => (
+            <Link to="/guides" className="hover:text-[hsl(var(--dc-blue))]">Guides</Link>
+            {["Support", "Contact"].map((l) => (
               <a key={l} href="#" className="hover:text-[hsl(var(--dc-blue))]">{l}</a>
             ))}
           </nav>
