@@ -442,11 +442,13 @@ export default function MarketingLanding() {
         <div className="relative max-w-[1240px] mx-auto px-6 py-8 lg:py-10 lg:min-h-[560px] grid lg:grid-cols-2 gap-10 items-start">
           {/* left: copy */}
           <div className="relative z-10">
-            <img
-              src={webToPrintHeadline}
-              alt="Web-to-Print Made Easy"
-              className="w-full max-w-[420px] h-auto mt-2"
-            />
+            <h1>
+              <img
+                src={webToPrintHeadline}
+                alt="Web-to-Print Made Easy"
+                className="w-full max-w-[420px] h-auto mt-2"
+              />
+            </h1>
             <p className="mt-4 text-[1rem] dc-muted max-w-md leading-relaxed">
               A beautiful self-service experience your customers will love — with the production muscle (auto-rotation, imposition, preflight & job tracking) doing the heavy lifting behind the scenes.
             </p>

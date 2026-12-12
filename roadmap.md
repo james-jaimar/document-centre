@@ -1,9 +1,10 @@
 ## PrintShop Software search setup (2026-12-12)
-- [x] Connect James’s Google Search Console account and read its verified properties; printshopsoftware.net is not returned
+- [x] Connect the second Google account and confirm sc-domain:printshopsoftware.net is returned with siteOwner access
 - [x] Preserve the Document Centre sitemap and add a dedicated software-domain sitemap with all public guides
 - [x] Remove misleading static Document Centre canonical links; update public-page canonicals on navigation and normalise software www to apex
-- [ ] Verify metadata navigation, both sitemap files and crawler exclusions
-- [ ] Confirm Amplify deployment and submit the live software sitemap; waits on deployment and access via the other Google account James used to verify the domain
+- [x] Verify 24 tests, canonical/title/schema navigation on software apex/www and Document Centre, sitemap contents and crawler exclusions
+- [x] Add Google-supported plain-text software sitemap because the live XML address returns app HTML; preserve the original Document Centre sitemap
+- [ ] Confirm the next Amplify deployment serves sitemap-printshopsoftware.txt and submit it via the verified second Google account; waits on external deployment
 
 ## PrintShop Software Analytics (2026-12-12)
 - [x] Isolate the supplied software GA4 property on printshopsoftware.net and www; preserve Document Centre and tenant tracking

@@ -60,4 +60,4 @@ Disallow: /pay
 
 Sitemap: https://document-centre.com/sitemap.xml
 
-Sitemap: https://printshopsoftware.net/sitemap-printshopsoftware.xml
+Sitemap: https://printshopsoftware.net/sitemap-printshopsoftware.txt
