@@ -1,14 +1,50 @@
 User-agent: Googlebot
 Allow: /
+Disallow: /admin
+Disallow: /platform
+Disallow: /branch
+Disallow: /site-preview
+Disallow: /auth
+Disallow: /reset-password
+Disallow: /impersonation
+Disallow: /upload
+Disallow: /pay
 
 User-agent: Bingbot
 Allow: /
+Disallow: /admin
+Disallow: /platform
+Disallow: /branch
+Disallow: /site-preview
+Disallow: /auth
+Disallow: /reset-password
+Disallow: /impersonation
+Disallow: /upload
+Disallow: /pay
 
 User-agent: Twitterbot
 Allow: /
+Disallow: /admin
+Disallow: /platform
+Disallow: /branch
+Disallow: /site-preview
+Disallow: /auth
+Disallow: /reset-password
+Disallow: /impersonation
+Disallow: /upload
+Disallow: /pay
 
 User-agent: facebookexternalhit
 Allow: /
+Disallow: /admin
+Disallow: /platform
+Disallow: /branch
+Disallow: /site-preview
+Disallow: /auth
+Disallow: /reset-password
+Disallow: /impersonation
+Disallow: /upload
+Disallow: /pay
 
 User-agent: *
 Allow: /
@@ -16,5 +52,12 @@ Disallow: /admin
 Disallow: /platform
 Disallow: /branch
 Disallow: /site-preview
+Disallow: /auth
+Disallow: /reset-password
+Disallow: /impersonation
+Disallow: /upload
+Disallow: /pay
 
 Sitemap: https://document-centre.com/sitemap.xml
+
+Sitemap: https://printshopsoftware.net/sitemap-printshopsoftware.xml

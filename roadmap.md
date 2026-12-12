@@ -1,7 +1,14 @@
+## PrintShop Software search setup (2026-12-12)
+- [x] Connect James’s Google Search Console account and read its verified properties; printshopsoftware.net is not returned
+- [x] Preserve the Document Centre sitemap and add a dedicated software-domain sitemap with all public guides
+- [x] Remove misleading static Document Centre canonical links; update public-page canonicals on navigation and normalise software www to apex
+- [ ] Verify metadata navigation, both sitemap files and crawler exclusions
+- [ ] Confirm Amplify deployment and submit the live software sitemap; waits on deployment and access via the other Google account James used to verify the domain
+
 ## PrintShop Software Analytics (2026-12-12)
 - [x] Isolate the supplied software GA4 property on printshopsoftware.net and www; preserve Document Centre and tenant tracking
 - [x] Prevent duplicate manual software page views; 16 tests and three host browser journeys passed without sending test visits to Google
-- [ ] Confirm live visits in Google Analytics Realtime after Amplify deployment; requires the owner's Google account and enabled History API enhanced measurement. GTM is intentionally not installed alongside the direct Analytics tag.
+- [x] Owner confirmed Google Analytics is working after deployment; GTM remains intentionally separate from the direct Analytics tag.
 
 ## Two-tier SaaS pricing (2026-12-12)
 - [x] Replace Starter with Core as the default and remove Starter from the tenant catalogue without changing live subscriptions

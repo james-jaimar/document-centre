@@ -5,6 +5,7 @@ import GuidesLayout from "@/components/marketing/GuidesLayout";
 import GuideMetadata from "@/components/marketing/GuideMetadata";
 import { GUIDES, getGuide } from "@/content/guides";
 import { getMarketingBrand } from "@/lib/marketingBrand";
+import { getMarketingPageUrl } from "@/lib/marketingSeo";
 
 const navy = { color: "hsl(var(--dc-navy))" };
 
@@ -22,7 +23,7 @@ export default function GuideArticle() {
     keywords: guide.keywords.join(", "),
     author: { "@type": "Organization", name: brand.name },
     publisher: { "@type": "Organization", name: brand.name },
-    mainEntityOfPage: `${window.location.origin}/guides/${guide.slug}`,
+    mainEntityOfPage: getMarketingPageUrl(`/guides/${guide.slug}`),
   }), [guide, brand.name]);
 
   if (!guide) return <Navigate to="/guides" replace />;

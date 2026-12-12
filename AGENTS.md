@@ -49,3 +49,5 @@
 - Keep public tenant plan defaults and display fallbacks in subscriptionPlans; Stripe sync and tenant checkout share _shared/subscription-pricing validation, replacing catalogue prices only and never repricing existing subscriptions.
 - Keep public marketing guides as typed data in src/content/guides.ts rendered by /guides and /guides/:slug, with per-page meta via GuideMetadata; add each new slug to public/sitemap.xml so articles stay crawlable without a CMS.
 - Select the software GA4 destination in index.html only for the exact software apex/www hosts; use enhanced-measurement navigation there and preserve legacy tracking elsewhere, avoiding duplicate direct/GTM installs.
+
+- Keep the shared static head brand-neutral and free of homepage canonicals; marketingSeo normalises software page URLs to its HTTPS apex while preserving other origins. Maintain both static domain sitemaps and list both in robots.txt; Amplify serves one shared artifact, so client metadata is not server-rendered.

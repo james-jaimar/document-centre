@@ -26,32 +26,38 @@
       gtag('js', new Date());
       gtag('config', siteMeasurementId);
     </script>
-    <title>Document Centre — Web-to-Print SaaS</title>
-    <meta name="description" content="Document Centre is a modern web-to-print platform for managing storefronts, orders, and production across branches.">
-    <meta name="author" content="Document Centre" />
-    <link rel="canonical" href="https://document-centre.com/" />
+    <!-- Shared static fallback: domain branding and page URLs are set after loading.
+         Do not point every deep link or software-domain page at Document Centre. -->
+    <title>Web-to-Print Software for Print Shops</title>
+    <meta name="description" content="Web-to-print software for branded online print ordering, artwork checking, interactive previews, instant pricing and multi-branch production workflows.">
 
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="Document Centre — Web-to-Print SaaS">
+    <meta property="og:title" content="Web-to-Print Software for Print Shops">
     <meta property="og:description" content="A modern web-to-print platform for managing storefronts, orders, and production across branches.">
-    <meta property="og:url" content="https://document-centre.com/" />
     <meta property="og:image" content="https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/b005bcbf-f11c-481d-b4cb-9d631b7c616b/id-preview-a44881ea--645dbd17-56d7-4b01-8a59-11817be20fbf.lovable.app-1774206524531.png">
 
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Document Centre — Web-to-Print SaaS">
+    <meta name="twitter:title" content="Web-to-Print Software for Print Shops">
     <meta name="twitter:description" content="A modern web-to-print platform for managing storefronts, orders, and production across branches.">
     <meta name="twitter:image" content="https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/b005bcbf-f11c-481d-b4cb-9d631b7c616b/id-preview-a44881ea--645dbd17-56d7-4b01-8a59-11817be20fbf.lovable.app-1774206524531.png">
 
     <script>
-      // Rewrite canonical + og:url to the current origin so custom-domain
-      // tenants (e.g. postnetprintcentre.com) don't advertise document-centre.com.
+      // The shared static document has no misleading homepage canonical.
+      // Create a self-reference on initial load; public-page metadata handles SPA navigation.
       (function () {
         try {
-          var url = window.location.origin + window.location.pathname;
-          var canonical = document.querySelector('link[rel="canonical"]');
-          if (canonical) canonical.setAttribute('href', url);
-          var ogUrl = document.querySelector('meta[property="og:url"]');
-          if (ogUrl) ogUrl.setAttribute('content', url);
+          var origin = /^(www\.)?printshopsoftware\.net$/i.test(window.location.hostname)
+            ? 'https://printshopsoftware.net' : window.location.origin;
+          var pathname = window.location.pathname.replace(/\/+$/, '') || '/';
+          var url = origin + pathname;
+          var canonical = document.createElement('link');
+          canonical.rel = 'canonical';
+          canonical.href = url;
+          document.head.appendChild(canonical);
+          var ogUrl = document.createElement('meta');
+          ogUrl.setAttribute('property', 'og:url');
+          ogUrl.content = url;
+          document.head.appendChild(ogUrl);
         } catch (e) {}
       })();
     </script>

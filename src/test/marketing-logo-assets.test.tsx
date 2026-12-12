@@ -1,5 +1,6 @@
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { MemoryRouter } from "react-router-dom";
 import MarketingLogo from "@/components/marketing/MarketingLogo";
 import MarketingMetadata from "@/components/marketing/MarketingMetadata";
 
@@ -49,7 +50,7 @@ describe("PrintShop Software public branding assets", () => {
     link.href = "/favicon.svg";
     document.head.appendChild(link);
 
-    render(<MarketingMetadata page="Web-to-Print Software" />);
+    render(<MemoryRouter><MarketingMetadata page="Web-to-Print Software" /></MemoryRouter>);
 
     const icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
     expect(icon?.href).toMatch(/\/favicon-printshop\.png$/);

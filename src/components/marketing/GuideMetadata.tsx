@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { getMarketingBrand } from "@/lib/marketingBrand";
+import { getMarketingPageUrl } from "@/lib/marketingSeo";
 
 interface Props { title: string; description: string; path: string; jsonLd?: object }
 
@@ -10,7 +11,7 @@ export default function GuideMetadata({ title, description, path, jsonLd }: Prop
     const prevTitle = document.title;
     const fullTitle = `${title} | ${brand.name}`;
     document.title = fullTitle;
-    const url = `${window.location.origin}${path}`;
+    const url = getMarketingPageUrl(path);
     const restorers: Array<() => void> = [];
     const setMeta = (attr: string, key: string, value: string) => {
       const existing = document.querySelector<HTMLMetaElement>(`meta[${attr}="${key}"]`);
@@ -26,8 +27,10 @@ export default function GuideMetadata({ title, description, path, jsonLd }: Prop
     setMeta("property", "og:description", description);
     setMeta("property", "og:url", url);
     setMeta("property", "og:type", jsonLd ? "article" : "website");
+    setMeta("property", "og:site_name", brand.name);
     setMeta("name", "twitter:title", fullTitle);
     setMeta("name", "twitter:description", description);
+    setMeta("name", "twitter:card", "summary_large_image");
     const existingCanonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
     const canonical = existingCanonical ?? document.createElement("link");
     const originalHref = canonical.href;
