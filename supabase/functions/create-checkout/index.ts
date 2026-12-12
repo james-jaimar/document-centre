@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import Stripe from "https://esm.sh/stripe@14.21.0?target=deno";
+import { stripePriceMatchesPlan } from "../_shared/subscription-pricing.ts";
 
 const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY")!, { apiVersion: "2023-10-16" });
 
@@ -91,6 +92,27 @@ Deno.serve(async (req) => {
     });
   }
 
+  // Reject retired or unsynchronised prices before creating a customer or checkout.
+  const { data: plan, error: planError } = await supabaseAdmin
+    .from("platform_pricing_plans")
+    .select("plan_slug, price, region:platform_pricing_regions(currency_code)")
+    .eq("scope", "tenant")
+    .in("plan_slug", ["core", "multi_branch"])
+    .eq("stripe_price_id", body.price_id)
+    .maybeSingle();
+  if (planError || !plan) {
+    return new Response(JSON.stringify({ error: "This tenant subscription price is no longer available. Please refresh your plan." }), {
+      status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  }
+  const region = Array.isArray(plan.region) ? plan.region[0] : plan.region;
+  const livePrice = await stripe.prices.retrieve(body.price_id);
+  if (!stripePriceMatchesPlan(livePrice, Number(plan.price), region?.currency_code || "")) {
+    return new Response(JSON.stringify({ error: "This subscription price needs to be synced with Stripe. Please contact the platform administrator." }), {
+      status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  }
+
   // Look up tenant for metadata
   const { data: tenant } = await supabaseAdmin
     .from("tenants")
@@ -125,17 +147,10 @@ Deno.serve(async (req) => {
     await supabaseAdmin.from("tenant_subscriptions").upsert({
       tenant_id: body.tenant_id,
       stripe_customer_id: customerId,
-      plan_slug: "core",
+      plan_slug: plan.plan_slug,
       status: "incomplete",
     }, { onConflict: "tenant_id" });
   }
-
-  // Look up plan_slug from platform_pricing_plans
-  const { data: plan } = await supabaseAdmin
-    .from("platform_pricing_plans")
-    .select("plan_slug")
-    .eq("stripe_price_id", body.price_id)
-    .maybeSingle();
 
   // Build checkout session params
   const sessionParams: Stripe.Checkout.SessionCreateParams = {

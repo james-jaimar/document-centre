@@ -1,5 +1,5 @@
 import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
-import { monthlyMinorUnits, stripePriceMatchesPlan } from "./sync.ts";
+import { monthlyMinorUnits, stripePriceMatchesPlan } from "../_shared/subscription-pricing.ts";
 
 const monthlyPrice = {
   active: true,

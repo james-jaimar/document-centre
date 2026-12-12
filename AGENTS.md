@@ -45,3 +45,5 @@
 - Treat printshopsoftware.net as a platform host (tenantUrl.isPlatformHost, useTenantFromHost bail-out) so it serves the platform landing at `/`; it must never be looked up as a tenant custom domain.
 - Select public marketing name and logo through the shared presentation-only marketingBrand/MarketingLogo helpers by hostname; reuse existing pages so branding cannot change tenant routing, legal entity details or print-service staging.
 - Serve public marketing media (logo, favicon) as files bundled by Vite from src/assets or public; Lovable Asset pointers resolve through a /__l5e/ preview proxy that AWS Amplify does not serve, so they 404 on custom domains.
+
+- Keep public tenant plan defaults and display fallbacks in subscriptionPlans; Stripe sync and tenant checkout share _shared/subscription-pricing validation, replacing catalogue prices only and never repricing existing subscriptions.
