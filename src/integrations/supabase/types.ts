@@ -6051,6 +6051,320 @@ export type Database = {
           },
         ]
       }
+      printfloor_connections: {
+        Row: {
+          auto_send: boolean
+          created_at: string
+          endpoint_url: string | null
+          id: string
+          is_enabled: boolean
+          last_error: string | null
+          last_test_ok: boolean | null
+          last_tested_at: string | null
+          secret_hint: string | null
+          secret_id: string | null
+          stages_synced_at: string | null
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          auto_send?: boolean
+          created_at?: string
+          endpoint_url?: string | null
+          id?: string
+          is_enabled?: boolean
+          last_error?: string | null
+          last_test_ok?: boolean | null
+          last_tested_at?: string | null
+          secret_hint?: string | null
+          secret_id?: string | null
+          stages_synced_at?: string | null
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          auto_send?: boolean
+          created_at?: string
+          endpoint_url?: string | null
+          id?: string
+          is_enabled?: boolean
+          last_error?: string | null
+          last_test_ok?: boolean | null
+          last_tested_at?: string | null
+          secret_hint?: string | null
+          secret_id?: string | null
+          stages_synced_at?: string | null
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "printfloor_connections_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      printfloor_dispatches: {
+        Row: {
+          attempts: number
+          created_at: string
+          floor_job_id: string | null
+          floor_progress: NonNullable<Json>
+          floor_reference: string | null
+          floor_status: string | null
+          id: string
+          job_id: string
+          last_error: string | null
+          order_id: string
+          request_summary: NonNullable<Json>
+          requested_by: string | null
+          sent_at: string | null
+          stages: NonNullable<Json>
+          status: string
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          created_at?: string
+          floor_job_id?: string | null
+          floor_progress?: NonNullable<Json>
+          floor_reference?: string | null
+          floor_status?: string | null
+          id?: string
+          job_id: string
+          last_error?: string | null
+          order_id: string
+          request_summary?: NonNullable<Json>
+          requested_by?: string | null
+          sent_at?: string | null
+          stages?: NonNullable<Json>
+          status?: string
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          attempts?: number
+          created_at?: string
+          floor_job_id?: string | null
+          floor_progress?: NonNullable<Json>
+          floor_reference?: string | null
+          floor_status?: string | null
+          id?: string
+          job_id?: string
+          last_error?: string | null
+          order_id?: string
+          request_summary?: NonNullable<Json>
+          requested_by?: string | null
+          sent_at?: string | null
+          stages?: NonNullable<Json>
+          status?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "printfloor_dispatches_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: true
+            referencedRelation: "order_jobs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "printfloor_dispatches_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "printfloor_dispatches_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      printfloor_events: {
+        Row: {
+          created_at: string
+          dispatch_id: string | null
+          event_id: string
+          event_type: string
+          id: string
+          payload: NonNullable<Json>
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          dispatch_id?: string | null
+          event_id: string
+          event_type: string
+          id?: string
+          payload?: NonNullable<Json>
+          tenant_id: string
+        }
+        Update: {
+          created_at?: string
+          dispatch_id?: string | null
+          event_id?: string
+          event_type?: string
+          id?: string
+          payload?: NonNullable<Json>
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "printfloor_events_dispatch_id_fkey"
+            columns: ["dispatch_id"]
+            isOneToOne: false
+            referencedRelation: "printfloor_dispatches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "printfloor_events_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      printfloor_stage_rules: {
+        Row: {
+          created_at: string
+          id: string
+          is_active: boolean
+          match_type: string
+          notes: string | null
+          option_name: string | null
+          option_value: string | null
+          part: string
+          product_family_id: string | null
+          sort_order: number
+          stage_id: string
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          match_type: string
+          notes?: string | null
+          option_name?: string | null
+          option_value?: string | null
+          part?: string
+          product_family_id?: string | null
+          sort_order?: number
+          stage_id: string
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          match_type?: string
+          notes?: string | null
+          option_name?: string | null
+          option_value?: string | null
+          part?: string
+          product_family_id?: string | null
+          sort_order?: number
+          stage_id?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "printfloor_stage_rules_product_family_id_fkey"
+            columns: ["product_family_id"]
+            isOneToOne: false
+            referencedRelation: "product_families"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "printfloor_stage_rules_stage_id_fkey"
+            columns: ["stage_id"]
+            isOneToOne: false
+            referencedRelation: "printfloor_stages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "printfloor_stage_rules_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      printfloor_stages: {
+        Row: {
+          created_at: string
+          external_stage_id: string
+          group_name: string | null
+          id: string
+          is_active: boolean
+          name: string
+          on_complete_status: string | null
+          on_start_status: string | null
+          order_index: number
+          supports_parts: boolean
+          synced_at: string | null
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          external_stage_id: string
+          group_name?: string | null
+          id?: string
+          is_active?: boolean
+          name: string
+          on_complete_status?: string | null
+          on_start_status?: string | null
+          order_index?: number
+          supports_parts?: boolean
+          synced_at?: string | null
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          external_stage_id?: string
+          group_name?: string | null
+          id?: string
+          is_active?: boolean
+          name?: string
+          on_complete_status?: string | null
+          on_start_status?: string | null
+          order_index?: number
+          supports_parts?: boolean
+          synced_at?: string | null
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "printfloor_stages_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       product_catalog_links: {
         Row: {
           branch_id: string | null
@@ -8969,6 +9283,10 @@ export type Database = {
       presence_heartbeat: {
         Args: { _path: string; _tenant_id: string; _user_agent?: string }
         Returns: undefined
+      }
+      printfloor_internal_token: {
+        Args: Record<PropertyKey, never>
+        Returns: string
       }
       profile_belongs_to_branch: {
         Args: { _branch_id: string; _profile_id: string }
