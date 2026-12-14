@@ -1,0 +1,153 @@
+import { describe, expect, it } from "vitest";
+import {
+  endpointUrlProblem,
+  foldProgress,
+  jobFactsFromJob,
+  nextJobStatus,
+  resolveFloorStages,
+  type FloorRule,
+  type FloorStage,
+} from "../../supabase/functions/_shared/printfloor-rules";
+
+const stage = (id: string, name: string, order_index: number): FloorStage => ({
+  id,
+  external_stage_id: `ext-${id}`,
+  name,
+  group_name: null,
+  order_index,
+  is_active: true,
+});
+
+const stages = [
+  stage("dtp", "DTP", 1),
+  stage("print-cover", "Printing - 7900", 2),
+  stage("print-text", "Printing - HP 12000", 3),
+  stage("lam", "Matt Lamination", 4),
+  stage("bind", "Perfect Binding", 5),
+  stage("trim", "Trimming", 6),
+  stage("pack", "Packaging", 7),
+];
+
+const rule = (r: Partial<FloorRule> & Pick<FloorRule, "id" | "match_type" | "stage_id">): FloorRule => ({
+  part: "whole",
+  sort_order: 0,
+  is_active: true,
+  ...r,
+});
+
+const BOOK = "family-book";
+const FLYER = "family-flyer";
+
+const rules: FloorRule[] = [
+  rule({ id: "r1", match_type: "always", stage_id: "pack" }),
+  rule({ id: "r2", match_type: "always", stage_id: "dtp" }),
+  rule({ id: "r3", match_type: "product", product_family_id: BOOK, stage_id: "print-cover", part: "cover" }),
+  rule({ id: "r4", match_type: "product", product_family_id: BOOK, stage_id: "print-text", part: "text" }),
+  rule({ id: "r5", match_type: "product", product_family_id: BOOK, stage_id: "bind" }),
+  rule({ id: "r6", match_type: "product", product_family_id: FLYER, stage_id: "print-text" }),
+  rule({ id: "r7", match_type: "option", option_name: "Cover Lamination", option_value: "lam-matt", stage_id: "lam", part: "cover" }),
+  rule({ id: "r8", match_type: "always", stage_id: "trim" }),
+];
+
+const bookJob = (lamination: string) =>
+  jobFactsFromJob({
+    quantity: 100,
+    product_snapshot: {
+      product_family: { id: BOOK },
+      selected_options: [{ name: "Cover Lamination", slug: lamination, label: "x" }],
+      sections: [{ section_type: "front_cover" }, { section_type: "body" }, { section_type: "back_cover" }],
+    },
+  });
+
+describe("PrintFloor stage mapping", () => {
+  it("builds a book's stages in the factory's own order, split by cover and text", () => {
+    const out = resolveFloorStages(bookJob("lam-matt"), rules, stages);
+    expect(out.map((s) => `${s.stage_name}/${s.part}`)).toEqual([
+      "DTP/whole",
+      "Printing - 7900/cover",
+      "Printing - HP 12000/text",
+      "Matt Lamination/cover",
+      "Perfect Binding/whole",
+      "Trimming/whole",
+      "Packaging/whole",
+    ]);
+    expect(out.map((s) => s.sequence)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    expect(out.every((s) => s.quantity === 100)).toBe(true);
+    expect(out[1].stage_id).toBe("ext-print-cover");
+  });
+
+  it("only adds a finishing stage when that option value was chosen", () => {
+    const out = resolveFloorStages(bookJob("lam-none"), rules, stages);
+    expect(out.some((s) => s.stage_name === "Matt Lamination")).toBe(false);
+  });
+
+  it("treats a cover rule as the whole job when there is no separate cover", () => {
+    const flyer = jobFactsFromJob({
+      quantity: 500,
+      product_snapshot: {
+        product_family_id: FLYER,
+        selected_options: [{ name: "cover lamination", slug: "LAM-MATT", label: "Matt" }],
+        sections: [{ section_type: "front_cover" }, { section_type: "back_cover" }],
+      },
+    });
+    const out = resolveFloorStages(flyer, rules, stages);
+    expect(out.map((s) => `${s.stage_name}/${s.part}`)).toEqual([
+      "DTP/whole",
+      "Printing - HP 12000/whole",
+      "Matt Lamination/whole",
+      "Trimming/whole",
+      "Packaging/whole",
+    ]);
+  });
+
+  it("ignores switched-off rules and stages and never repeats a stage", () => {
+    const out = resolveFloorStages(
+      bookJob("lam-matt"),
+      [
+        ...rules,
+        rule({ id: "dup", match_type: "always", stage_id: "bind" }),
+        rule({ id: "off", match_type: "always", stage_id: "lam", is_active: false }),
+      ],
+      stages.map((s) => (s.id === "trim" ? { ...s, is_active: false } : s)),
+    );
+    expect(out.filter((s) => s.stage_name === "Perfect Binding")).toHaveLength(1);
+    expect(out.some((s) => s.stage_name === "Trimming")).toBe(false);
+  });
+});
+
+describe("PrintFloor status updates", () => {
+  it("only moves a job forward, only in production, never past ready", () => {
+    expect(nextJobStatus("approved_for_production", "in_production")).toBe("in_production");
+    expect(nextJobStatus("in_production", "ready")).toBe("ready");
+    expect(nextJobStatus("qa", "in_production")).toBeNull();
+    expect(nextJobStatus("ready", "ready")).toBeNull();
+    expect(nextJobStatus("under_review", "in_production")).toBeNull();
+    expect(nextJobStatus("cancelled", "in_production")).toBeNull();
+    expect(nextJobStatus("dispatched", "ready")).toBeNull();
+    expect(nextJobStatus("in_production", "dispatched")).toBeNull();
+  });
+
+  it("keeps the latest state of each stage and part", () => {
+    const out = foldProgress([
+      { type: "stage_event", stage_id: "s1", stage_name: "Printing", part: "cover", status: "completed", at: "2026-01-01T10:00:00Z" },
+      { type: "stage_event", stage_id: "s1", stage_name: "Printing", part: "cover", status: "started", at: "2026-01-01T09:00:00Z" },
+      { type: "stage_event", stage_id: "s1", stage_name: "Printing", part: "text", status: "started", at: "2026-01-01T09:30:00Z" },
+      { type: "job_event", status: "completed", at: "2026-01-02T09:30:00Z" },
+    ]);
+    expect(out).toEqual([
+      { stage_id: "s1", stage_name: "Printing", part: "cover", status: "completed", at: "2026-01-01T10:00:00Z" },
+      { stage_id: "s1", stage_name: "Printing", part: "text", status: "started", at: "2026-01-01T09:30:00Z" },
+    ]);
+  });
+});
+
+describe("PrintFloor address check", () => {
+  it("accepts only public https addresses", () => {
+    expect(endpointUrlProblem("https://abc.supabase.co/functions/v1/printshop-bridge")).toBeNull();
+    expect(endpointUrlProblem("http://abc.supabase.co/x")).not.toBeNull();
+    expect(endpointUrlProblem("https://localhost/x")).not.toBeNull();
+    expect(endpointUrlProblem("https://10.0.0.5/x")).not.toBeNull();
+    expect(endpointUrlProblem("https://user:pw@abc.supabase.co/x")).not.toBeNull();
+    expect(endpointUrlProblem("not a url")).not.toBeNull();
+  });
+});

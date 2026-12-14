@@ -90,11 +90,9 @@ project_id = "lcvdhtaqoumyokjqaqfw"
     verify_jwt = false
   [functions.resend-events]
     verify_jwt = false
-
-
-
-
-
-
-
-
+  [functions.printfloor-dispatch]
+    verify_jwt = false
+  [functions.printfloor-settings]
+    verify_jwt = false
+  [functions.printfloor-inbound]
+    verify_jwt = false

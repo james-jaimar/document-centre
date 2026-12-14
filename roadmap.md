@@ -1,3 +1,10 @@
+## PrintFloor connection (2026-12-14)
+- [x] This side: connection, factory stage list, mapping rules, hand-off log; automatic hand-off when a job is approved for production; signed status updates and fresh file links back (7 mapping/status tests + 4 signing tests passed; unsigned and signed-out calls refused on the deployed services)
+- [x] Full build instructions for PrintFloor written (docs/printfloor-integration.md, copy in Files)
+- [ ] Build the receiving side in the PrintFloor project from those instructions; owner-led in that project
+- [ ] Screens here: connection settings (address, key, test, stage sync), stage mapping editor with per-job preview, PrintFloor status and resend on orders; agreed to follow the PrintFloor build
+- [ ] First real end-to-end hand-off and status round trip; waits on both items above
+
 ## PrintShop Software contact and bot protection (2026-12-12)
 - [x] Check updated Cloudflare token and add approved software apex/www to existing Turnstile widget, retaining all existing domains
 - [x] Update software contact links and fixed enquiry recipient; preserve Document Centre and existing authenticated sender

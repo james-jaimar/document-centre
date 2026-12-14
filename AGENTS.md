@@ -53,3 +53,5 @@
 - Keep the shared static head brand-neutral and free of homepage canonicals; marketingSeo normalises software page URLs to its HTTPS apex while preserving other origins. Maintain Document Centre’s XML sitemap and the software XML/text sitemaps together; advertise the software text sitemap in robots.txt because its live XML URL returns app HTML. Amplify serves one shared artifact, so client metadata is not server-rendered.
 
 - Select public contact links through marketingBrand and fixed enquiry recipients through submit-contact/contact-site using exact origin hosts; preserve the authenticated platform sender and never accept recipient addresses from form input.
+
+- Bridge PrintFloor only through printfloor-dispatch/-inbound/-settings with HMAC-signed JSON (contract: docs/printfloor-integration.md, keep it in step with the code); resolve stages solely via the pure `_shared/printfloor-rules` (shared with the browser) in the factory's own stage order, keep keys in Vault, and let factory updates move job status forward only up to `ready` — dispatch and customer emails stay in the normal status flow.
