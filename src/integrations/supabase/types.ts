@@ -6057,6 +6057,7 @@ export type Database = {
           created_at: string
           endpoint_url: string | null
           id: string
+          is_available: boolean
           is_enabled: boolean
           last_error: string | null
           last_test_ok: boolean | null
@@ -6073,6 +6074,7 @@ export type Database = {
           created_at?: string
           endpoint_url?: string | null
           id?: string
+          is_available?: boolean
           is_enabled?: boolean
           last_error?: string | null
           last_test_ok?: boolean | null
@@ -6088,6 +6090,7 @@ export type Database = {
           created_at?: string
           endpoint_url?: string | null
           id?: string
+          is_available?: boolean
           is_enabled?: boolean
           last_error?: string | null
           last_test_ok?: boolean | null
@@ -6237,6 +6240,52 @@ export type Database = {
           },
         ]
       }
+      printfloor_product_links: {
+        Row: {
+          created_at: string
+          floor_code: string
+          id: string
+          product_family_id: string
+          tenant_id: string
+          updated_at: string
+          use_floor_workflow: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          floor_code: string
+          id?: string
+          product_family_id: string
+          tenant_id: string
+          updated_at?: string
+          use_floor_workflow?: boolean
+        }
+        Update: {
+          created_at?: string
+          floor_code?: string
+          id?: string
+          product_family_id?: string
+          tenant_id?: string
+          updated_at?: string
+          use_floor_workflow?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "printfloor_product_links_product_family_id_fkey"
+            columns: ["product_family_id"]
+            isOneToOne: false
+            referencedRelation: "product_families"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "printfloor_product_links_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       printfloor_stage_rules: {
         Row: {
           created_at: string
@@ -6252,6 +6301,7 @@ export type Database = {
           stage_id: string
           tenant_id: string
           updated_at: string
+          value_match: string
         }
         ComputedFields: never
         Insert: {
@@ -6268,6 +6318,7 @@ export type Database = {
           stage_id: string
           tenant_id: string
           updated_at?: string
+          value_match?: string
         }
         Update: {
           created_at?: string
@@ -6283,6 +6334,7 @@ export type Database = {
           stage_id?: string
           tenant_id?: string
           updated_at?: string
+          value_match?: string
         }
         Relationships: [
           {
