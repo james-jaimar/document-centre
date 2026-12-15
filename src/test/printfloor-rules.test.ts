@@ -4,6 +4,7 @@ import {
   foldProgress,
   jobFactsFromJob,
   nextJobStatus,
+  planForJob,
   resolveFloorStages,
   type FloorRule,
   type FloorStage,
@@ -149,5 +150,47 @@ describe("PrintFloor address check", () => {
     expect(endpointUrlProblem("https://10.0.0.5/x")).not.toBeNull();
     expect(endpointUrlProblem("https://user:pw@abc.supabase.co/x")).not.toBeNull();
     expect(endpointUrlProblem("not a url")).not.toBeNull();
+  });
+});
+
+describe("PrintFloor option matching by part of a value", () => {
+  const facts = {
+    productFamilyId: "family-calendar",
+    options: [{ name: "Finishing Option", slug: "with Gloss lam", label: "with Gloss lam" }],
+    hasSeparateCover: false,
+    quantity: 100,
+  };
+  const lamRule = (value_match: "exact" | "contains") =>
+    [rule({ id: "r", match_type: "option", option_name: "Finishing Option", option_value: "gloss lam", value_match, stage_id: "lam" })];
+
+  it("matches when the chosen value contains the words, but not on an exact rule", () => {
+    expect(resolveFloorStages(facts, lamRule("contains"), stages).map((s) => s.stage_name)).toEqual(["Matt Lamination"]);
+    expect(resolveFloorStages(facts, lamRule("exact"), stages)).toEqual([]);
+  });
+});
+
+describe("PrintFloor hand-off plan", () => {
+  const facts = { productFamilyId: "family-cards", options: [], hasSeparateCover: false, quantity: 500 };
+  const rules = [rule({ id: "always", match_type: "always", stage_id: "pack" })];
+
+  it("sends only the factory product code when the product uses the factory's workflow", () => {
+    const plan = planForJob(facts, rules, stages, [
+      { product_family_id: "family-cards", floor_code: " BC-500 ", use_floor_workflow: true },
+    ]);
+    expect(plan).toEqual({ mode: "preset", sku: "BC-500", stages: [] });
+  });
+
+  it("sends mapped stages plus the code when the factory workflow is not used", () => {
+    const plan = planForJob(facts, rules, stages, [
+      { product_family_id: "family-cards", floor_code: "BC-500", use_floor_workflow: false },
+    ]);
+    expect(plan.mode).toBe("stages");
+    expect(plan.sku).toBe("BC-500");
+    expect(plan.stages.map((s) => s.stage_name)).toEqual(["Packaging"]);
+  });
+
+  it("has nothing to send when a product has no code and no matching stages", () => {
+    expect(planForJob(facts, [], stages, [{ product_family_id: "other", floor_code: "X", use_floor_workflow: true }]))
+      .toEqual({ mode: "none", sku: null, stages: [] });
   });
 });

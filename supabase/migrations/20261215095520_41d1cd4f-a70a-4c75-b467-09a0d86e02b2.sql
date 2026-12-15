@@ -1,0 +1,1 @@
+CREATE INDEX IF NOT EXISTS printfloor_product_links_product_family_idx ON public.printfloor_product_links (product_family_id);

@@ -3,7 +3,9 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import {
   jobFactsFromJob,
-  resolveFloorStages,
+  planForJob,
+  type FloorPlan,
+  type FloorProductLink,
   type FloorRule,
   type FloorStage,
   type ResolvedStage,
@@ -132,11 +134,15 @@ export async function requireUser(req: Request): Promise<{ userId: string } | Re
   return { userId: user.id };
 }
 
+export async function isPlatformAdmin(admin: Admin, userId: string): Promise<boolean> {
+  const { data } = await admin.from("user_roles")
+    .select("role").eq("user_id", userId).eq("role", "platform_admin").maybeSingle();
+  return !!data;
+}
+
 /** Owner/admin of the print shop, or a platform admin. */
 export async function isTenantAdmin(admin: Admin, userId: string, tenantId: string): Promise<boolean> {
-  const { data: platform } = await admin.from("user_roles")
-    .select("role").eq("user_id", userId).eq("role", "platform_admin").maybeSingle();
-  if (platform) return true;
+  if (await isPlatformAdmin(admin, userId)) return true;
   const { data: membership } = await admin.from("tenant_memberships")
     .select("id").eq("profile_id", userId).eq("tenant_id", tenantId).eq("is_active", true)
     .in("role", ["owner", "admin"]).limit(1).maybeSingle();
@@ -219,15 +225,23 @@ export async function jobFiles(job: any) {
 }
 
 export async function loadMapping(admin: Admin, tenantId: string) {
-  const [{ data: stages }, { data: rules }] = await Promise.all([
+  const [{ data: stages }, { data: rules }, { data: links }] = await Promise.all([
     admin.from("printfloor_stages").select("*").eq("tenant_id", tenantId),
     admin.from("printfloor_stage_rules").select("*").eq("tenant_id", tenantId).eq("is_active", true),
+    admin.from("printfloor_product_links").select("product_family_id, floor_code, use_floor_workflow").eq("tenant_id", tenantId),
   ]);
-  return { stages: (stages ?? []) as unknown as FloorStage[], rules: (rules ?? []) as unknown as FloorRule[] };
+  return {
+    stages: (stages ?? []) as unknown as FloorStage[],
+    rules: (rules ?? []) as unknown as FloorRule[],
+    links: (links ?? []) as unknown as FloorProductLink[],
+  };
 }
 
-export function stagesForJob(job: any, mapping: { stages: FloorStage[]; rules: FloorRule[] }): ResolvedStage[] {
-  return resolveFloorStages(jobFactsFromJob(job), mapping.rules, mapping.stages);
+export function planForJobRow(
+  job: any,
+  mapping: { stages: FloorStage[]; rules: FloorRule[]; links: FloorProductLink[] },
+): FloorPlan {
+  return planForJob(jobFactsFromJob(job), mapping.rules, mapping.stages, mapping.links);
 }
 
 /** The full order hand-off sent to PrintFloor. */
@@ -236,6 +250,7 @@ export async function buildOrderPayload(
   conn: { id: string },
   job: any,
   stages: ResolvedStage[],
+  sku: string | null = null,
 ) {
   const [{ data: order }, { data: addresses }, { data: consignments }, { data: tenant }] = await Promise.all([
     admin.from("orders").select(
@@ -281,6 +296,7 @@ export async function buildOrderPayload(
       name: job.job_name ?? job.product_name,
       product_name: job.product_name,
       product_slug: snapshot.product_family?.slug ?? job.product_category ?? null,
+      sku,
       quantity: Number(job.quantity ?? 0),
       unit_label: job.unit_label ?? null,
       urgency: job.urgency ?? "normal",

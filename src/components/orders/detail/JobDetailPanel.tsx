@@ -16,6 +16,7 @@ import JobWeightCard from "./JobWeightCard";
 import CustomerFilesCard, { buildCustomerFiles } from "./CustomerFilesCard";
 
 import { ProductionPanel } from "./ProductionPanel";
+import { PrintFloorJobCard } from "./PrintFloorJobCard";
 import { formatPrice } from "@/lib/formatCurrency";
 import { buildPreviewFallback, sourceDocumentsForJob, type PreviewSourceDocument } from "@/lib/orders/previewFallbacks";
 import { resolveJobSize, orientationOf, isSizeLabel } from "@/lib/orders/jobSize";
@@ -253,6 +254,8 @@ export function JobDetailPanel({ job, documents, currency = "ZAR", orderNumber, 
           jobNumber={job.job_number}
         />
       )}
+
+      <PrintFloorJobCard jobId={job.id} tenantId={job.tenant_id ?? null} />
 
       <ProductionPanel
         jobId={job.id}

@@ -18,7 +18,7 @@ import {
   isTenantAdmin,
   requireUser,
   safeEqual,
-  stagesForJob,
+  planForJobRow,
   type Admin,
 } from "../_shared/printfloor.ts";
 
@@ -65,15 +65,16 @@ async function sendDispatch(admin: Admin, dispatchId: string, claimFrom: string[
     return { status: "failed" as const, error };
   }
 
-  const stages = stagesForJob(job, await loadMapping(admin, dispatch.tenant_id));
-  if (!stages.length) {
-    const error = "No factory stages are mapped for this product yet";
+  const plan = planForJobRow(job, await loadMapping(admin, dispatch.tenant_id));
+  if (plan.mode === "none") {
+    const error = "No factory stages or factory product code are set up for this product yet";
     await finish({ status: "skipped", last_error: error, stages: [] });
     await addTimeline(admin, job, `Not sent to PrintFloor — ${error.toLowerCase()}.`);
     return { status: "skipped" as const, error };
   }
+  let stages: any[] = plan.stages;
 
-  const payload = await buildOrderPayload(admin, conn as any, job, stages);
+  const payload = await buildOrderPayload(admin, conn as any, job, plan.stages, plan.sku);
 
   let result = await callFloor(conn as any, secret, payload);
   // Brief retries for a factory that is momentarily unreachable or erroring.
@@ -88,6 +89,8 @@ async function sendDispatch(admin: Admin, dispatchId: string, claimFrom: string[
     files_ready: payload.files_ready,
     file_count: payload.files.length,
     stage_count: stages.length,
+    mode: plan.mode,
+    sku: plan.sku,
   };
 
   if (!result.ok || result.data?.ok === false) {
@@ -96,6 +99,19 @@ async function sendDispatch(admin: Admin, dispatchId: string, claimFrom: string[
     await addTimeline(admin, job, `Could not send to PrintFloor — ${error}.`, { error });
     return { status: "failed" as const, error };
   }
+
+  // With a factory preset, the stages are whatever the factory says it applied.
+  if (plan.mode === "preset" && Array.isArray(result.data?.stages)) {
+    stages = (result.data.stages as any[]).slice(0, 200).map((st, i) => ({
+      sequence: i + 1,
+      stage_id: null,
+      stage_name: String(st?.name ?? "Stage").slice(0, 200),
+      group: null,
+      part: st?.part === "cover" || st?.part === "text" ? st.part : "whole",
+      quantity: Number(st?.quantity ?? 0) || 0,
+    }));
+  }
+  const presetName = result.data?.preset ? String(result.data.preset).slice(0, 200) : null;
 
   const floorJobId = result.data?.floor_job_id ? String(result.data.floor_job_id) : null;
   const floorRef = result.data?.reference ? String(result.data.reference) : null;
@@ -112,7 +128,7 @@ async function sendDispatch(admin: Admin, dispatchId: string, claimFrom: string[
   await addTimeline(
     admin,
     job,
-    `Sent to PrintFloor${floorRef ? ` as ${floorRef}` : ""} with ${stages.length} stage${stages.length === 1 ? "" : "s"}.`,
+    `Sent to PrintFloor${floorRef ? ` as ${floorRef}` : ""}${plan.mode === "preset" ? ` using factory product ${presetName ?? plan.sku}` : ""} with ${stages.length} stage${stages.length === 1 ? "" : "s"}.`,
     { floor_job_id: floorJobId, floor_reference: floorRef, stages },
   );
   return { status: "sent" as const, floor_job_id: floorJobId, reference: floorRef, stages };
@@ -150,7 +166,7 @@ Deno.serve(async (req) => {
     }
 
     if (action === "preview") {
-      return json({ stages: stagesForJob(job, await loadMapping(admin, (job as any).tenant_id)) });
+      return json(planForJobRow(job, await loadMapping(admin, (job as any).tenant_id)));
     }
 
     const { data: existing } = await admin.from("printfloor_dispatches")

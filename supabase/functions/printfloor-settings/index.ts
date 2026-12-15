@@ -8,6 +8,7 @@ import {
   callFloor,
   json,
   readConnectionSecret,
+  isPlatformAdmin,
   isTenantAdmin,
   requireUser,
   type Admin,
@@ -25,6 +26,7 @@ const Schema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("rotate_key"), tenant_id: z.string().uuid() }),
   z.object({ action: z.literal("test"), tenant_id: z.string().uuid() }),
   z.object({ action: z.literal("sync_stages"), tenant_id: z.string().uuid() }),
+  z.object({ action: z.literal("set_available"), tenant_id: z.string().uuid(), available: z.boolean() }),
 ]);
 
 const StagesSchema = z.object({
@@ -39,7 +41,7 @@ const StagesSchema = z.object({
 });
 
 const PUBLIC_COLUMNS =
-  "id, tenant_id, is_enabled, auto_send, endpoint_url, secret_hint, stages_synced_at, last_tested_at, last_test_ok, last_error";
+  "id, tenant_id, is_available, is_enabled, auto_send, endpoint_url, secret_hint, stages_synced_at, last_tested_at, last_test_ok, last_error";
 
 async function ensureConnection(admin: Admin, tenantId: string) {
   const { data: existing } = await admin.from("printfloor_connections")
@@ -70,9 +72,30 @@ Deno.serve(async (req) => {
     if (auth instanceof Response) return auth;
     if (!(await isTenantAdmin(admin, auth.userId, input.tenant_id))) return json({ error: "Forbidden" }, 403);
 
+    const platform = await isPlatformAdmin(admin, auth.userId);
+
+    // The system area decides which print shops may use PrintFloor.
+    if (input.action === "set_available") {
+      if (!platform) return json({ error: "Forbidden" }, 403);
+      const row = await ensureConnection(admin, input.tenant_id);
+      await admin.from("printfloor_connections")
+        .update(input.available ? { is_available: true } : { is_available: false, is_enabled: false })
+        .eq("id", row.id);
+      return json({ available: input.available, ...(await publicView(admin, input.tenant_id)) });
+    }
+
+    if (!platform) {
+      const { data: row } = await admin.from("printfloor_connections")
+        .select("is_available").eq("tenant_id", input.tenant_id).maybeSingle();
+      if (!(row as any)?.is_available) {
+        if (input.action === "get") return json({ available: false, connection: null, has_key: false, inbound_url: null });
+        return json({ error: "PrintFloor has not been made available to this print shop yet" }, 403);
+      }
+    }
+
     const conn = await ensureConnection(admin, input.tenant_id);
 
-    if (input.action === "get") return json(await publicView(admin, input.tenant_id));
+    if (input.action === "get") return json({ available: !!conn.is_available, ...(await publicView(admin, input.tenant_id)) });
 
     if (input.action === "save") {
       const patch: Record<string, unknown> = {};
@@ -87,6 +110,9 @@ Deno.serve(async (req) => {
       if (input.auto_send !== undefined) patch.auto_send = input.auto_send;
       if (input.is_enabled !== undefined) {
         const endpoint = patch.endpoint_url !== undefined ? patch.endpoint_url : conn.endpoint_url;
+        if (input.is_enabled && !conn.is_available) {
+          return json({ error: "Make PrintFloor available to this print shop first" }, 400);
+        }
         if (input.is_enabled && (!endpoint || !conn.secret_id)) {
           return json({ error: "Add the PrintFloor address and create a key before switching the link on" }, 400);
         }

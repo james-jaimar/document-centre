@@ -19,6 +19,8 @@ export interface FloorRule {
   product_family_id?: string | null;
   option_name?: string | null;
   option_value?: string | null;
+  /** How option_value is compared: the whole value, or just part of it. */
+  value_match?: "exact" | "contains" | null;
   stage_id: string;
   part: FloorPart;
   sort_order?: number | null;
@@ -86,8 +88,14 @@ function ruleMatches(rule: FloorRule, facts: JobFacts): boolean {
     const name = norm(rule.option_name);
     if (!name) return false;
     const value = norm(rule.option_value);
+    const contains = rule.value_match === "contains";
     return facts.options.some(
-      (o) => norm(o.name) === name && (!value || norm(o.slug) === value || norm(o.label) === value),
+      (o) =>
+        norm(o.name) === name &&
+        (!value ||
+          (contains
+            ? norm(o.slug).includes(value) || norm(o.label).includes(value)
+            : norm(o.slug) === value || norm(o.label) === value)),
     );
   }
   return false;
@@ -143,6 +151,39 @@ export function resolveFloorStages(
       part: p.part,
       quantity: facts.quantity,
     }));
+}
+
+export interface FloorProductLink {
+  product_family_id: string;
+  floor_code: string;
+  use_floor_workflow: boolean;
+}
+
+export interface FloorPlan {
+  /** preset: the factory's own workflow for this product code; stages: sent with the order; none: nothing to send. */
+  mode: "preset" | "stages" | "none";
+  sku: string | null;
+  stages: ResolvedStage[];
+}
+
+/**
+ * How one job goes to the factory. A product linked to a factory product
+ * code with "use the factory's workflow" sends no stages, because the
+ * factory only applies its preset when none are sent.
+ */
+export function planForJob(
+  facts: JobFacts,
+  rules: FloorRule[],
+  stages: FloorStage[],
+  links: FloorProductLink[],
+): FloorPlan {
+  const link = facts.productFamilyId
+    ? links.find((l) => l.product_family_id === facts.productFamilyId) ?? null
+    : null;
+  const sku = link?.floor_code?.trim() || null;
+  if (sku && link!.use_floor_workflow) return { mode: "preset", sku, stages: [] };
+  const resolved = resolveFloorStages(facts, rules, stages);
+  return { mode: resolved.length ? "stages" : "none", sku, stages: resolved };
 }
 
 /** Job statuses, earliest first (mirrors order-engine). */

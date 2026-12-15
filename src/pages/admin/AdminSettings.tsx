@@ -16,8 +16,9 @@ import { LegalTab } from "./settings/LegalTab";
 import { PhotoLibraryTab } from "./settings/PhotoLibraryTab";
 import { SamplePackTab } from "./settings/SamplePackTab";
 import { BookshelfTab } from "./settings/BookshelfTab";
+import { PrintFloorTab } from "./settings/PrintFloorTab";
 import { useTenantContext } from "@/hooks/useTenantContext";
-import { Building2, Palette, Workflow, Receipt, Upload, Bell, FileText, Truck, Mail, CreditCard, Globe, ScrollText, Gavel, Images, PackageOpen } from "lucide-react";
+import { Building2, Palette, Workflow, Receipt, Upload, Bell, FileText, Truck, Mail, CreditCard, Globe, ScrollText, Gavel, Images, PackageOpen, Factory } from "lucide-react";
 
 const AdminSettings = () => {
   const [searchParams] = useSearchParams();
@@ -49,6 +50,7 @@ const AdminSettings = () => {
             { value: "email", label: "Email Accounts", icon: Mail },
             { value: "documents", label: "Documents", icon: FileText },
             { value: "delivery", label: "Delivery", icon: Truck },
+            ...(isOwnerOrAdmin ? [{ value: "printfloor", label: "Factory", icon: Factory }] : []),
             { value: "legal", label: "Legal", icon: Gavel },
             { value: "domains", label: "Domains", icon: Globe },
             ...(isOwnerOrAdmin ? [{ value: "billing", label: "Billing", icon: CreditCard }] : []),
@@ -77,6 +79,7 @@ const AdminSettings = () => {
         <TabsContent value="email"><EmailAccountsTab /></TabsContent>
         <TabsContent value="documents"><DocumentsTab /></TabsContent>
         <TabsContent value="delivery"><DeliveryTab /></TabsContent>
+        {isOwnerOrAdmin && <TabsContent value="printfloor"><PrintFloorTab /></TabsContent>}
         <TabsContent value="legal"><LegalTab /></TabsContent>
         <TabsContent value="domains"><DomainsTab /></TabsContent>
         {isOwnerOrAdmin && <TabsContent value="billing"><BillingTab /></TabsContent>}

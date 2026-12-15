@@ -171,6 +171,7 @@ One request per job (an order with three line items arrives as three requests).
     "name": "Annual report",
     "product_name": "Perfect Bound Books",
     "product_slug": "perfect-bound",
+    "sku": "PB-A5-100",
     "quantity": 100,
     "unit_label": "books",
     "urgency": "normal",
@@ -378,3 +379,31 @@ So PrintFloor knows what to expect on the other side:
 7. Starting and completing a stage on a bridged job queues exactly one event each;
    a non-bridged job queues none.
 8. An event that fails to send is retried and arrives once.
+
+
+## 5. Product codes and factory presets (added 15 Dec 2026)
+
+PrintFloor already matches a product preset from `job.sku`, then `job.product_slug`, then `job.product_name`
+(SKU code, "other systems' product codes", or preset name) and applies the preset's own workflow **only when the
+order arrives without `stages`**. PrintShop Software now uses both routes, per product:
+
+| Shop setting for the product | What is sent | What PrintFloor does |
+|---|---|---|
+| Factory product code + "Use the factory's workflow" | `job.sku` = the code, `stages: []` | Applies the matching preset's stages; refuses the order (422) if no preset matches |
+| Factory product code, factory workflow off | `job.sku` + mapped `stages` | Uses the stages as sent; the preset supplies sheet maths and the category |
+| No code | mapped `stages`, `job.sku: null` | Uses the stages as sent (slug/name may still match a preset) |
+| No code and no matching rule | nothing is sent | — (the hand-off is marked "not sent") |
+
+The success response's optional `preset` (name) and `stages` (`[{ name, part, quantity }]`) are stored on this side
+and shown on the order when the factory workflow was used, so staff see the stages the factory applied.
+
+Option rules here can match a chosen value exactly or by part of it (`value_match`: `exact` | `contains`).
+
+### Who can use it
+The system area (platform admins) makes PrintFloor available per print shop (`printfloor_connections.is_available`).
+Until then the shop's owners cannot see or change the settings and nothing is sent. Removing availability also
+switches the link off.
+
+### Suggested PrintFloor addition (not built yet)
+A signed `type: "presets"` call returning `{ presets: [{ code, name }] }` would let this side offer the factory's
+product codes in a list instead of typing them.

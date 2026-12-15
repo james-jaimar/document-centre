@@ -158,6 +158,7 @@ import PlatformCommunications from "@/pages/platform/PlatformCommunications";
 import PlatformEnquiries from "@/pages/platform/PlatformEnquiries";
 import PlatformSitePreview, { PlatformSitePreviewStandalone } from "@/pages/platform/PlatformSitePreview";
 import PlatformStorefronts from "@/pages/platform/PlatformStorefronts";
+import PlatformPrintFloor from "@/pages/platform/PlatformPrintFloor";
 import PlatformProductCategories from "@/pages/platform/PlatformProductCategories";
 import PlatformStorefrontDetail from "@/pages/platform/PlatformStorefrontDetail";
 
@@ -522,6 +523,11 @@ function AppRoutes() {
         <Route path="/platform/product-categories" element={
           <ProtectedRoute allowedRoles={["platform_admin"]}>
             <PlatformProductCategories />
+          </ProtectedRoute>
+        } />
+        <Route path="/platform/printfloor" element={
+          <ProtectedRoute allowedRoles={["platform_admin"]}>
+            <PlatformPrintFloor />
           </ProtectedRoute>
         } />
         <Route path="/platform/storefronts" element={
