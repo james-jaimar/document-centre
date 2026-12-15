@@ -3,6 +3,15 @@
 
 export type FloorPart = "whole" | "cover" | "text";
 
+/** One option of a factory stage, e.g. "Matt Film Lamination 2 sides". */
+export interface FloorSpec {
+  id: string;
+  name: string;
+  speed_per_hour?: number | null;
+  setup_minutes?: number | null;
+  speed_unit?: string | null;
+}
+
 export interface FloorStage {
   id: string;
   external_stage_id: string;
@@ -11,6 +20,7 @@ export interface FloorStage {
   order_index: number;
   supports_parts?: boolean | null;
   is_active?: boolean | null;
+  specifications?: FloorSpec[] | null;
 }
 
 export interface FloorRule {
@@ -23,6 +33,8 @@ export interface FloorRule {
   value_match?: "exact" | "contains" | null;
   stage_id: string;
   part: FloorPart;
+  /** The stage option this rule asks for; left out when the factory should choose. */
+  specification_id?: string | null;
   sort_order?: number | null;
   is_active?: boolean | null;
 }
@@ -48,6 +60,8 @@ export interface ResolvedStage {
   group: string | null;
   part: FloorPart;
   quantity: number;
+  specification_id: string | null;
+  specification_name: string | null;
 }
 
 const norm = (v: unknown) => String(v ?? "").trim().toLowerCase();
@@ -57,6 +71,7 @@ export function jobFactsFromJob(job: {
   quantity?: unknown;
   product_snapshot?: any;
   production_specs?: any;
+  configuration?: any;
 }): JobFacts {
   const snapshot = job.product_snapshot ?? {};
   const rawOptions: any[] = Array.isArray(snapshot.selected_options) ? snapshot.selected_options : [];
@@ -73,7 +88,8 @@ export function jobFactsFromJob(job: {
         slug: String(o.slug ?? ""),
         label: String(o.label ?? ""),
       })),
-    hasSeparateCover: types.has("body") && (types.has("front_cover") || types.has("back_cover")),
+    hasSeparateCover: hasWrapCover(job) ||
+      (types.has("body") && (types.has("front_cover") || types.has("back_cover"))),
     quantity: Number(job.quantity ?? 0) || 0,
   };
 }
@@ -113,7 +129,7 @@ export function resolveFloorStages(
   stages: FloorStage[],
 ): ResolvedStage[] {
   const stageById = new Map(stages.filter((s) => s.is_active !== false).map((s) => [s.id, s]));
-  const picked = new Map<string, { stage: FloorStage; part: FloorPart; sort: number }>();
+  const picked = new Map<string, { stage: FloorStage; part: FloorPart; sort: number; spec: FloorSpec | null }>();
 
   for (const rule of rules) {
     if (!ruleMatches(rule, facts)) continue;
@@ -123,8 +139,14 @@ export function resolveFloorStages(
     const part: FloorPart = rule.part !== "whole" && !facts.hasSeparateCover ? "whole" : rule.part;
     const key = `${stage.id}:${part}`;
     const sort = Number(rule.sort_order ?? 0);
+    // An option the factory has since removed is left out, so the factory chooses.
+    const spec = rule.specification_id
+      ? (stage.specifications ?? []).find((s) => s.id === rule.specification_id) ?? null
+      : null;
     const existing = picked.get(key);
-    if (!existing || sort < existing.sort) picked.set(key, { stage, part, sort });
+    // A rule that names an option is more exact than one that only names the stage.
+    const better = !existing || (!!spec && !existing.spec) || (!!spec === !!existing.spec && sort < existing.sort);
+    if (better) picked.set(key, { stage, part, sort, spec });
   }
 
   // "Whole job" already covers both parts of the same stage.
@@ -150,7 +172,169 @@ export function resolveFloorStages(
       group: p.stage.group_name ?? null,
       part: p.part,
       quantity: facts.quantity,
+      specification_id: p.spec?.id ?? null,
+      specification_name: p.spec?.name ?? null,
     }));
+}
+
+/** A perfect-bound wrap cover is kept apart from the inside-page sections. */
+function hasWrapCover(job: { configuration?: any }): boolean {
+  const cover = job.configuration?.perfect_bound_cover;
+  return !!cover && typeof cover === "object";
+}
+
+const wholeNumber = (v: unknown): number | null => {
+  const n = Math.floor(Number(v));
+  return Number.isFinite(n) && n >= 1 ? n : null;
+};
+const clip = (v: unknown, max: number): string | null => {
+  const s = v == null ? "" : String(v).trim();
+  return s ? s.slice(0, max) : null;
+};
+const flat = (v: unknown) => norm(v).replace(/[-_]+/g, " ");
+const isCoverType = (type: unknown) => norm(type).includes("cover");
+
+export interface FloorSection {
+  section_type: string | null;
+  label: string | null;
+  page_count: number | null;
+  page_range_start: number | null;
+  page_range_end: number | null;
+  is_color: boolean | null;
+  is_duplex: boolean | null;
+  lamination: string | null;
+  paper_stock: string | null;
+  paper_weight_gsm: number | null;
+  /** Finished pieces per press sheet, known once the part has been imposed. */
+  n_up: number | null;
+}
+
+export interface FloorJobShape {
+  page_count: number | null;
+  n_up: number | null;
+  sections: FloorSection[];
+}
+
+/**
+ * The sheet facts the factory needs to count press sheets: every section with
+ * its pages, colour, sides and how many up it was imposed.
+ */
+export function floorJobShape(job: {
+  product_snapshot?: any;
+  production_specs?: any;
+  configuration?: any;
+  imposed_components?: any;
+}): FloorJobShape {
+  const snapshot = job.product_snapshot ?? {};
+  const specs = job.production_specs ?? {};
+  const raw: any[] = Array.isArray(snapshot.sections) && snapshot.sections.length
+    ? snapshot.sections
+    : Array.isArray(specs.sections) ? specs.sections : [];
+  const docs: any[] = Array.isArray(specs.documents) && specs.documents.length
+    ? specs.documents
+    : Array.isArray(snapshot.documents) ? snapshot.documents : [];
+  const imposed: any[] = (Array.isArray(job.imposed_components) ? job.imposed_components : [])
+    .filter((c) => c && wholeNumber(c.n_up));
+
+  const nUpFor = (cover: boolean): number | null => {
+    const mine = imposed.filter((c) => {
+      const name = norm(c.component);
+      if (name.includes("cover")) return cover;
+      if (name.includes("body") || name.includes("text")) return !cover;
+      return true;
+    });
+    return mine.length ? Math.min(...mine.map((c) => wholeNumber(c.n_up) as number)) : null;
+  };
+
+  const sections: FloorSection[] = raw.filter((s) => s && typeof s === "object").slice(0, 200).map((s) => {
+    const start = wholeNumber(s.page_range_start);
+    const end = wholeNumber(s.page_range_end);
+    const doc = s.asset_id ? docs.find((d) => d?.backend_asset_id && d.backend_asset_id === s.asset_id) : null;
+    const pages = start && end && end >= start
+      ? end - start + 1
+      : wholeNumber(doc?.page_count) ?? (raw.length === 1 && docs.length === 1 ? wholeNumber(docs[0]?.page_count) : null);
+    return {
+      section_type: clip(s.section_type, 100),
+      label: clip(s.label, 200),
+      page_count: pages,
+      page_range_start: start,
+      page_range_end: end,
+      is_color: typeof s.is_color === "boolean" ? s.is_color : null,
+      is_duplex: typeof s.is_duplex === "boolean" ? s.is_duplex : null,
+      lamination: clip(s.lamination, 200),
+      paper_stock: clip(s.paper_stock, 200),
+      paper_weight_gsm: Number.isFinite(Number(s.paper_weight_gsm)) && Number(s.paper_weight_gsm) > 0
+        ? Number(s.paper_weight_gsm) : null,
+      n_up: nUpFor(isCoverType(s.section_type)),
+    };
+  });
+
+  // The wrap cover of a perfect-bound book is one sheet per copy; its page
+  // count is left out so the factory counts it as a single sheet.
+  if (hasWrapCover(job) && !sections.some((s) => isCoverType(s.section_type))) {
+    const options: any[] = Array.isArray(snapshot.selected_options) ? snapshot.selected_options : [];
+    const printing = options.find((o) => /cover\s*print/.test(flat(`${o?.name} ${o?.group}`)));
+    const words = flat(`${printing?.label} ${printing?.slug}`);
+    sections.unshift({
+      section_type: "cover",
+      label: "Cover",
+      page_count: null,
+      page_range_start: null,
+      page_range_end: null,
+      is_color: printing ? !/\b(black|mono|greyscale|grayscale)\b/.test(words) : true,
+      is_duplex: printing ? /\b(2|two|both|double)\s*sided?s?\b/.test(words) : false,
+      lamination: null,
+      paper_stock: null,
+      paper_weight_gsm: null,
+      n_up: nUpFor(true),
+    });
+  }
+
+  const docPages = docs.reduce((sum, d) => sum + (wholeNumber(d?.page_count) ?? 0), 0);
+  const sectionPages = sections.reduce((sum, s) => sum + (s.page_count ?? 0), 0);
+  return {
+    page_count: wholeNumber(docPages) ?? wholeNumber(sectionPages),
+    n_up: imposed.length ? Math.min(...imposed.map((c) => wholeNumber(c.n_up) as number)) : null,
+    sections,
+  };
+}
+
+/**
+ * The details sent with one chosen option: whatever the product carries, plus
+ * the finish, sides, scope and bleed that can be read from its wording.
+ * A value the product already states is never overwritten.
+ */
+export function floorOptionDetails(op: {
+  name?: unknown;
+  group?: unknown;
+  label?: unknown;
+  slug?: unknown;
+  metadata?: unknown;
+}): Record<string, unknown> {
+  const details: Record<string, unknown> =
+    op.metadata && typeof op.metadata === "object" && !Array.isArray(op.metadata)
+      ? { ...(op.metadata as Record<string, unknown>) }
+      : {};
+  const title = flat(`${op.name ?? ""} ${op.group ?? ""}`);
+  const value = flat(`${op.label ?? ""} ${op.slug ?? ""}`);
+  const none = /^(no|none|not|without)\b/.test(flat(op.label)) || /\bnone\b/.test(flat(op.slug));
+
+  if (/\blam(ination|inated|inating|inate)?\b/.test(`${title} ${value}`) && !none) {
+    if (details.finish === undefined) {
+      if (/soft\s*touch/.test(value)) details.finish = "soft_touch";
+      else if (/gloss/.test(value)) details.finish = "gloss";
+      else if (/\bmatte?\b/.test(value)) details.finish = "matt";
+    }
+    if (details.both_sides === undefined) {
+      if (/\b(ds|(2|two|both|double)\s*sided?s?)\b/.test(value)) details.both_sides = true;
+      else if (/\b(ss|(1|one|single)\s*sided?s?)\b/.test(value)) details.both_sides = false;
+    }
+  }
+  if (details.bleed === undefined && /print to edge|\bbleed\b/.test(`${title} ${value}`)) {
+    details.bleed = !none;
+  }
+  if (details.scope === undefined && /\bcovers?\b/.test(title)) details.scope = "covers";
+  return details;
 }
 
 export interface FloorProductLink {

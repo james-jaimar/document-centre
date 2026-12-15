@@ -5,6 +5,8 @@
 - [x] Screens here (2026-12-15): system-area PrintFloor page (per-shop availability + setup), shop Settings → Factory (address, key, test, stage fetch, status choices, stage rules, factory product codes, real-job check), PrintFloor card with send/resend on each job; 11 rule tests + 2 screen tests passed, services redeployed and refuse signed-out calls
 - [x] Factory product codes: per product, send the code only (factory preset workflow) or code plus mapped stages; option rules can match part of a value
 - [ ] Signed-in check of the new screens; external Supabase sign-in unavailable here
+- [x] PrintFloor's stage-options update (2026-12-15): stage options stored on fetch, rules can name an option, orders carry section pages/colour/sides/n-up and option details, factory warnings and factory-added steps shown on the job; 20 tests passed, services redeployed
+- [ ] Offer PrintFloor's product codes in a list (its signed `presets` call now exists) instead of typing them
 - [ ] First real end-to-end hand-off and status round trip; waits on the owner linking one shop (key + connection number added in PrintFloor) and on PrintFloor reporting stage progress back (still open in its roadmap)
 - [ ] Later, if needed: a factory per branch (owner chose one factory per shop for now); PrintFloor status column on the Production Queue; automatic later retry of failed hand-offs
 

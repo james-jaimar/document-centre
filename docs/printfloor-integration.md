@@ -407,3 +407,45 @@ switches the link off.
 ### Suggested PrintFloor addition (not built yet)
 A signed `type: "presets"` call returning `{ presets: [{ code, name }] }` would let this side offer the factory's
 product codes in a list instead of typing them.
+
+## 6. Stage options, sheet facts and factory warnings (added 15 Dec 2026)
+
+Follows PrintFloor's "Stage Options & Auto-Trimming" update. All of it is live on the PrintShop side.
+
+### Stage sync
+`type: "stages"` may return `speed_unit` and `specifications: [{ id, name, speed_per_hour, setup_minutes, speed_unit }]`
+per stage (max 200 each). They are stored per print shop on `printfloor_stages` and replaced on every sync; a stage
+sent without them is stored with none.
+
+### Rules
+A rule may name one of its stage's options (`printfloor_stage_rules.specification_id`). When two matching rules add
+the same stage for the same part, the one naming an option wins. An option the factory has since removed is not
+sent, so PrintFloor's own resolver decides.
+
+### What the order now carries
+- `stages[].specification_id` — only when a rule chose an option that still exists.
+- `job.page_count` — all pages of the job's documents (never below 1; otherwise `null`).
+- `job.n_up` — the smallest n-up of the job's imposed files, `null` before imposition.
+- `job.sections[]` — `section_type`, `label`, `page_count`, `page_range_start`, `page_range_end`, `is_color`,
+  `is_duplex`, `lamination`, `paper_stock`, `paper_weight_gsm`, `n_up`. `page_count` comes from the section's page
+  range or its own document; `n_up` from the imposed file for that part (cover vs inside pages).
+- A perfect-bound wrap cover is sent as its own section `{ "section_type": "cover", "page_count": null, ... }`.
+  `page_count` is deliberately `null`: PrintFloor's sheet maths counts a cover with no page count as **one sheet per
+  copy**, whereas `page_count: 4` with `is_duplex: false` would be counted as four sheets.
+- `job.options[].details` — the product's own option data plus, where missing, `finish` (`gloss` | `matt` |
+  `soft_touch`) and `both_sides` read from a lamination option's wording, `bleed` for a print-to-edge option, and
+  `scope: "covers"` for an option named for the cover.
+
+### Trimming
+PrintShop sends no trimming rule of its own for n-up or bleed work; PrintFloor adds its configured trimming step.
+
+### Response
+`warnings: string[]` is stored on `printfloor_dispatches.warnings` and shown on the job. The returned
+`stages: [{ name, part, quantity, specification, added_by_factory }]` replaces the stored stage list for the job in
+every mode, so staff see the option the factory settled on and any step it added. `part: "both"` is read as the
+whole job.
+
+### Note for PrintFloor
+`pickSpecification` reads finish words from any option that shares a word with the stage's options, so a paper
+option such as "130gsm Gloss" can vote "gloss" for a laminating stage. An explicit `specification_id` avoids it;
+ignoring options whose name is paper/stock would fix it at the source.

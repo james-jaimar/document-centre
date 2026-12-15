@@ -2,6 +2,8 @@
 // access checks, secure key storage and the order payload.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import {
+  floorJobShape,
+  floorOptionDetails,
   jobFactsFromJob,
   planForJob,
   type FloorPlan,
@@ -227,7 +229,8 @@ export async function jobFiles(job: any) {
 export async function loadMapping(admin: Admin, tenantId: string) {
   const [{ data: stages }, { data: rules }, { data: links }] = await Promise.all([
     admin.from("printfloor_stages").select("*").eq("tenant_id", tenantId),
-    admin.from("printfloor_stage_rules").select("*").eq("tenant_id", tenantId).eq("is_active", true),
+    admin.from("printfloor_stage_rules").select("*").eq("tenant_id", tenantId).eq("is_active", true)
+      .order("sort_order", { ascending: true }).order("created_at", { ascending: true }),
     admin.from("printfloor_product_links").select("product_family_id, floor_code, use_floor_workflow").eq("tenant_id", tenantId),
   ]);
   return {
@@ -269,6 +272,7 @@ export async function buildOrderPayload(
   const snapshot = job.product_snapshot ?? {};
   const specs = job.production_specs ?? {};
   const firstDoc = Array.isArray(specs.documents) ? specs.documents[0] : null;
+  const shape = floorJobShape(job);
   const { files, files_ready } = await jobFiles(job);
   const functionsBase = `${Deno.env.get("SUPABASE_URL")}/functions/v1`;
 
@@ -305,18 +309,19 @@ export async function buildOrderPayload(
       ordered_at: o.submitted_at ?? null,
       notes: o.notes_customer ?? null,
       internal_notes: o.notes_internal ?? null,
-      page_count: firstDoc?.page_count ?? null,
+      page_count: shape.page_count,
       page_width_mm: firstDoc?.page_width_mm ?? null,
       page_height_mm: firstDoc?.page_height_mm ?? null,
       print_colour: specs.print_colour ?? null,
       print_sides: specs.print_sides ?? null,
-      sections: Array.isArray(specs.sections) ? specs.sections : [],
+      n_up: shape.n_up,
+      sections: shape.sections,
       options: (Array.isArray(snapshot.selected_options) ? snapshot.selected_options : []).map((op: any) => ({
         name: op?.name ?? null,
         value: op?.label ?? null,
         code: op?.slug ?? null,
         group: op?.group ?? null,
-        details: op?.metadata ?? {},
+        details: floorOptionDetails(op ?? {}),
       })),
     },
     delivery: {
@@ -340,7 +345,16 @@ export async function buildOrderPayload(
     },
     files_ready,
     files,
-    stages,
+    // The factory's own stage option is named only when a rule chose one.
+    stages: stages.map((s) => ({
+      sequence: s.sequence,
+      stage_id: s.stage_id,
+      stage_name: s.stage_name,
+      group: s.group,
+      part: s.part,
+      quantity: s.quantity,
+      ...(s.specification_id ? { specification_id: s.specification_id } : {}),
+    })),
     callbacks: {
       url: `${functionsBase}/printfloor-inbound`,
     },

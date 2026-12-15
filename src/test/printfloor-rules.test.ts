@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   endpointUrlProblem,
+  floorJobShape,
+  floorOptionDetails,
   foldProgress,
   jobFactsFromJob,
   nextJobStatus,
@@ -192,5 +194,106 @@ describe("PrintFloor hand-off plan", () => {
   it("has nothing to send when a product has no code and no matching stages", () => {
     expect(planForJob(facts, [], stages, [{ product_family_id: "other", floor_code: "X", use_floor_workflow: true }]))
       .toEqual({ mode: "none", sku: null, stages: [] });
+  });
+});
+
+describe("PrintFloor stage options", () => {
+  const lam: FloorStage = {
+    ...stage("lam2", "Laminating", 4),
+    specifications: [
+      { id: "spec-matt-2", name: "Matt Film Lamination 2 sides" },
+      { id: "spec-gloss-1", name: "Gloss Film Lamination 1 side" },
+    ],
+  };
+  const facts = {
+    productFamilyId: BOOK,
+    options: [{ name: "Cover Lamination", slug: "lam-matt-ds", label: "Matt Both Sides" }],
+    hasSeparateCover: true,
+    quantity: 50,
+  };
+
+  it("sends the stage option a rule names, in preference to a rule that only names the stage", () => {
+    const rules = [
+      rule({ id: "a", match_type: "always", stage_id: "lam2", part: "cover" }),
+      rule({ id: "b", match_type: "option", option_name: "Cover Lamination", option_value: "matt both", value_match: "contains", stage_id: "lam2", part: "cover", specification_id: "spec-matt-2", sort_order: 5 }),
+    ];
+    const out = resolveFloorStages(facts, rules, [lam]);
+    expect(out).toHaveLength(1);
+    expect(out[0]).toMatchObject({ stage_name: "Laminating", part: "cover", specification_id: "spec-matt-2", specification_name: "Matt Film Lamination 2 sides" });
+  });
+
+  it("leaves the option out when the factory no longer has it", () => {
+    const rules = [rule({ id: "a", match_type: "always", stage_id: "lam2", specification_id: "spec-removed" })];
+    expect(resolveFloorStages(facts, rules, [lam])[0]).toMatchObject({ specification_id: null, specification_name: null });
+  });
+});
+
+describe("PrintFloor sheet facts", () => {
+  it("gives each section its pages, colour, sides and how many up it was imposed", () => {
+    const shape = floorJobShape({
+      product_snapshot: {
+        sections: [
+          { section_type: "body", asset_id: "doc-a", is_color: false, is_duplex: true },
+          { section_type: "body", asset_id: "doc-b", is_color: true, is_duplex: true },
+          { section_type: "tab", page_range_start: 4, is_color: true, is_duplex: true },
+        ],
+      },
+      production_specs: {
+        documents: [
+          { backend_asset_id: "doc-a", page_count: 100 },
+          { backend_asset_id: "doc-b", page_count: 8 },
+        ],
+      },
+      imposed_components: [{ component: "body", n_up: 2 }],
+    });
+    expect(shape.page_count).toBe(108);
+    expect(shape.n_up).toBe(2);
+    expect(shape.sections.map((s) => [s.section_type, s.page_count, s.is_color, s.is_duplex, s.n_up])).toEqual([
+      ["body", 100, false, true, 2],
+      ["body", 8, true, true, 2],
+      ["tab", null, true, true, 2],
+    ]);
+  });
+
+  it("adds a perfect-bound wrap cover as its own one-sheet section and treats the job as having a separate cover", () => {
+    const job = {
+      quantity: 10,
+      product_snapshot: {
+        sections: [{ section_type: "body", asset_id: "doc-a", is_color: false, is_duplex: true }],
+        selected_options: [{ name: "Cover Printing", label: "Full Colour 1 side", slug: "full-colour-1-side" }],
+      },
+      production_specs: { documents: [{ backend_asset_id: "doc-a", page_count: 100 }, { backend_asset_id: "cover", page_count: 1 }] },
+      configuration: { perfect_bound_cover: { version: 1 } },
+      imposed_components: [],
+    };
+    const shape = floorJobShape(job);
+    expect(shape.sections[0]).toMatchObject({ section_type: "cover", page_count: null, is_color: true, is_duplex: false, n_up: null });
+    expect(shape.sections[1]).toMatchObject({ section_type: "body", page_count: 100 });
+    expect(shape.n_up).toBeNull();
+    expect(jobFactsFromJob(job).hasSeparateCover).toBe(true);
+  });
+
+  it("never sends a page count or sheet count below one", () => {
+    const shape = floorJobShape({ product_snapshot: { sections: [{ section_type: "body", page_range_start: 0, page_range_end: 0 }] }, production_specs: { documents: [] } });
+    expect(shape.page_count).toBeNull();
+    expect(shape.sections[0]).toMatchObject({ page_count: null, page_range_start: null, page_range_end: null });
+  });
+});
+
+describe("PrintFloor option details", () => {
+  it("reads finish, sides and scope from a lamination option's wording", () => {
+    expect(floorOptionDetails({ name: "Cover Lamination", group: "Cover Lamination", label: "Lam Gloss Ss", slug: "lam-gloss-ss", metadata: {} }))
+      .toEqual({ finish: "gloss", both_sides: false, scope: "covers" });
+    expect(floorOptionDetails({ name: "Lamination", label: "Matt Both Sides", slug: "lam-matt-ds" }))
+      .toEqual({ finish: "matt", both_sides: true });
+  });
+
+  it("keeps what the product already states and does not treat a paper finish as lamination", () => {
+    expect(floorOptionDetails({ name: "Print to Edge", label: "None (Standard Margins)", slug: "none-standard-margins", metadata: { bleed: false } }))
+      .toEqual({ bleed: false });
+    expect(floorOptionDetails({ name: "Print to Edge", label: "Full Bleed", slug: "full-bleed" })).toEqual({ bleed: true });
+    expect(floorOptionDetails({ name: "Paper Stock", label: "130gsm Gloss", slug: "130gsm-gloss", metadata: { weight_gsm: 130, finish: "gloss" } }))
+      .toEqual({ weight_gsm: 130, finish: "gloss" });
+    expect(floorOptionDetails({ name: "Cover Lamination", label: "No Lamination", slug: "none" })).toEqual({ scope: "covers" });
   });
 });

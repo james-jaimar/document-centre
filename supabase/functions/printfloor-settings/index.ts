@@ -37,6 +37,15 @@ const StagesSchema = z.object({
     order_index: z.number().int().optional(),
     supports_parts: z.boolean().optional(),
     is_active: z.boolean().optional(),
+    speed_unit: z.string().max(60).nullable().optional(),
+    // Each stage's options, e.g. "Matt Film Lamination 2 sides".
+    specifications: z.array(z.object({
+      id: z.string().min(1).max(100),
+      name: z.string().min(1).max(200),
+      speed_per_hour: z.number().nullable().optional(),
+      setup_minutes: z.number().nullable().optional(),
+      speed_unit: z.string().max(60).nullable().optional(),
+    })).max(200).nullable().optional(),
   })).max(500),
 });
 
@@ -176,6 +185,14 @@ Deno.serve(async (req) => {
       order_index: s.order_index ?? i,
       supports_parts: s.supports_parts ?? false,
       is_active: s.is_active ?? true,
+      speed_unit: s.speed_unit ?? null,
+      specifications: (s.specifications ?? []).map((x) => ({
+        id: x.id,
+        name: x.name.trim(),
+        speed_per_hour: x.speed_per_hour ?? null,
+        setup_minutes: x.setup_minutes ?? null,
+        speed_unit: x.speed_unit ?? s.speed_unit ?? null,
+      })),
       synced_at: now,
     }));
     if (rows.length) {
@@ -192,7 +209,8 @@ Deno.serve(async (req) => {
     if (gone.length) await admin.from("printfloor_stages").update({ is_active: false }).in("id", gone);
 
     await admin.from("printfloor_connections").update({ stages_synced_at: now, last_error: null }).eq("id", conn.id);
-    return json({ ok: true, stage_count: rows.length, switched_off: gone.length, ...(await publicView(admin, input.tenant_id)) });
+    const optionCount = rows.reduce((n, r) => n + r.specifications.length, 0);
+    return json({ ok: true, stage_count: rows.length, option_count: optionCount, switched_off: gone.length, ...(await publicView(admin, input.tenant_id)) });
   } catch (e) {
     console.error("[printfloor-settings]", e);
     return json({ error: "Unexpected error" }, 500);

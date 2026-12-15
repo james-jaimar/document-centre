@@ -60,16 +60,20 @@ describe("PrintFloor settings", () => {
       printfloor_stages: [{
         id: "st-1", external_stage_id: "x", name: "Gloss Lamination", group_name: "Finishing", order_index: 1,
         supports_parts: false, is_active: true, on_start_status: null, on_complete_status: null,
+        specifications: [{ id: "sp-1", name: "Gloss Film Lamination 1 side", speed_per_hour: 1000, setup_minutes: 20, speed_unit: "sheets_per_hour" }],
       }],
       printfloor_stage_rules: [{
         id: "r-1", tenant_id: "shop-1", match_type: "option", product_family_id: null, option_name: "Finishing Option",
         option_value: "gloss lam", value_match: "contains", stage_id: "st-1", part: "cover", is_active: true,
+        specification_id: "sp-1", specification_name: "Gloss Film Lamination 1 side",
       }],
     };
     renderPanel({ canSetAvailability: true });
     expect(await screen.findByLabelText("Available to this print shop")).toBeChecked();
     expect(await screen.findByText(/A key exists, ending in ab12/)).toBeInTheDocument();
     expect(await screen.findByText(/When Finishing Option contains “gloss lam”/)).toBeInTheDocument();
+    expect(await screen.findByText(/· Gloss Film Lamination 1 side/)).toBeInTheDocument();
+    expect(await screen.findByText(/1 option: Gloss Film Lamination 1 side/)).toBeInTheDocument();
     expect(screen.getByLabelText("4. Send jobs to PrintFloor")).not.toBeChecked();
   });
 });

@@ -41,14 +41,17 @@ export function StagesCard({ tenantId, view }: { tenantId: string; view: PrintFl
 
   const sync = useMutation({
     mutationFn: () =>
-      callPrintFloor<{ stage_count: number; switched_off: number }>("printfloor-settings", {
+      callPrintFloor<{ stage_count: number; option_count?: number; switched_off: number }>("printfloor-settings", {
         action: "sync_stages",
         tenant_id: tenantId,
       }),
     onSuccess: (data) => {
       qc.invalidateQueries({ queryKey: printFloorKeys.stages(tenantId) });
       qc.invalidateQueries({ queryKey: printFloorKeys.connection(tenantId) });
-      toast.success(`${data.stage_count} stage${data.stage_count === 1 ? "" : "s"} fetched from PrintFloor`);
+      const options = data.option_count ?? 0;
+      toast.success(
+        `${data.stage_count} stage${data.stage_count === 1 ? "" : "s"}${options ? ` and ${options} stage option${options === 1 ? "" : "s"}` : ""} fetched from PrintFloor`,
+      );
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -108,6 +111,12 @@ export function StagesCard({ tenantId, view }: { tenantId: string; view: PrintFl
                   <td className="py-2 pr-3">
                     {s.name}
                     {!s.is_active && <Badge variant="outline" className="ml-2">No longer in PrintFloor</Badge>}
+                    {!!s.specifications?.length && (
+                      <p className="text-xs text-muted-foreground">
+                        {s.specifications.length} option{s.specifications.length === 1 ? "" : "s"}:{" "}
+                        {s.specifications.map((x) => x.name).join(", ")}
+                      </p>
+                    )}
                   </td>
                   <td className="py-2 pr-3 text-muted-foreground">{s.group_name ?? "—"}</td>
                   <td className="py-2 pr-3">

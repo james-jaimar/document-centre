@@ -18,6 +18,7 @@ import {
 } from "@/hooks/usePrintFloor";
 
 const ANY = "any";
+const FACTORY_CHOOSES = "factory";
 
 type Draft = {
   match_type: PrintFloorRule["match_type"];
@@ -26,6 +27,7 @@ type Draft = {
   option_value: string;
   value_match: PrintFloorRule["value_match"];
   stage_id: string;
+  specification_id: string;
   part: PrintFloorRule["part"];
 };
 
@@ -36,6 +38,7 @@ const EMPTY: Draft = {
   option_value: "",
   value_match: "contains",
   stage_id: "",
+  specification_id: FACTORY_CHOOSES,
   part: "whole",
 };
 
@@ -53,6 +56,7 @@ export function RulesCard({ tenantId }: { tenantId: string }) {
   const activeStages = (stages.data ?? []).filter((s) => s.is_active);
   const optionNames = Object.keys(chosen.data ?? {}).sort();
   const optionValues = chosen.data?.[draft.option_name] ?? [];
+  const stageOptions = stageById.get(draft.stage_id)?.specifications ?? [];
 
   const invalidate = () => qc.invalidateQueries({ queryKey: printFloorKeys.rules(tenantId) });
   const table = () => (supabase as any).from("printfloor_stage_rules");
@@ -68,6 +72,7 @@ export function RulesCard({ tenantId }: { tenantId: string }) {
         option_value: draft.match_type === "option" ? draft.option_value.trim() || null : null,
         value_match: draft.value_match,
         stage_id: draft.stage_id,
+        specification_id: draft.specification_id === FACTORY_CHOOSES ? null : draft.specification_id,
         part: draft.part,
       });
       if (error) throw new Error(error.message);
@@ -121,7 +126,8 @@ export function RulesCard({ tenantId }: { tenantId: string }) {
         </h3>
         <p className="text-sm text-muted-foreground">
           Each rule adds one factory stage. You only say which stages a job needs — PrintFloor runs them in its own
-          order.
+          order. Where a stage has options, pick the exact one so the factory schedules it at the right speed. Trimming
+          needs no rule: PrintFloor adds it itself for work printed several to a sheet or to the edge.
         </p>
       </div>
 
@@ -195,7 +201,7 @@ export function RulesCard({ tenantId }: { tenantId: string }) {
             )}
             <div className="space-y-1">
               <Label className="text-xs">Add factory stage</Label>
-              <Select value={draft.stage_id} onValueChange={(v) => set({ stage_id: v })}>
+              <Select value={draft.stage_id} onValueChange={(v) => set({ stage_id: v, specification_id: FACTORY_CHOOSES })}>
                 <SelectTrigger aria-label="Factory stage"><SelectValue placeholder="Choose a stage" /></SelectTrigger>
                 <SelectContent>
                   {activeStages.map((s) => (
@@ -206,6 +212,20 @@ export function RulesCard({ tenantId }: { tenantId: string }) {
                 </SelectContent>
               </Select>
             </div>
+            {!!stageOptions.length && (
+              <div className="space-y-1">
+                <Label className="text-xs">Stage option</Label>
+                <Select value={draft.specification_id} onValueChange={(v) => set({ specification_id: v })}>
+                  <SelectTrigger aria-label="Stage option"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={FACTORY_CHOOSES}>Let the factory choose</SelectItem>
+                    {stageOptions.map((o) => (
+                      <SelectItem key={o.id} value={o.id}>{o.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
             <div className="space-y-1">
               <Label className="text-xs">For</Label>
               <Select value={draft.part} onValueChange={(v) => set({ part: v as Draft["part"] })}>
@@ -236,11 +256,17 @@ export function RulesCard({ tenantId }: { tenantId: string }) {
             <ul className="divide-y rounded-md border text-sm">
               {rules.data.map((r) => {
                 const stage = stageById.get(r.stage_id);
+                const optionGone =
+                  !!r.specification_id && !!stage && !(stage.specifications ?? []).some((o) => o.id === r.specification_id);
                 return (
                   <li key={r.id} className={`flex flex-wrap items-center gap-3 px-3 py-2 ${r.is_active ? "" : "opacity-60"}`}>
                     <span className="min-w-0 flex-1">
                       {describe(r)} <span className="text-muted-foreground">→</span>{" "}
                       <span className="font-medium">{stage?.name ?? "Removed stage"}</span>
+                      {r.specification_name && <span className="font-medium"> · {r.specification_name}</span>}
+                      {optionGone && (
+                        <span className="text-destructive"> — option no longer in PrintFloor, so the factory chooses</span>
+                      )}
                       {r.part !== "whole" && <span className="text-muted-foreground"> ({PART_LABELS[r.part].toLowerCase()})</span>}
                       {stage && !stage.is_active && <span className="text-destructive"> — stage no longer in PrintFloor</span>}
                     </span>

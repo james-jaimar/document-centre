@@ -95,22 +95,34 @@ async function sendDispatch(admin: Admin, dispatchId: string, claimFrom: string[
 
   if (!result.ok || result.data?.ok === false) {
     const error = result.error ?? String(result.data?.error ?? "PrintFloor rejected the job");
-    await finish({ status: "failed", last_error: error, stages, request_summary: summary });
+    await finish({ status: "failed", last_error: error, stages, warnings: [], request_summary: summary });
     await addTimeline(admin, job, `Could not send to PrintFloor — ${error}.`, { error });
     return { status: "failed" as const, error };
   }
 
-  // With a factory preset, the stages are whatever the factory says it applied.
-  if (plan.mode === "preset" && Array.isArray(result.data?.stages)) {
-    stages = (result.data.stages as any[]).slice(0, 200).map((st, i) => ({
-      sequence: i + 1,
-      stage_id: null,
-      stage_name: String(st?.name ?? "Stage").slice(0, 200),
-      group: null,
-      part: st?.part === "cover" || st?.part === "text" ? st.part : "whole",
-      quantity: Number(st?.quantity ?? 0) || 0,
-    }));
+  // What the factory says it will run: its preset's stages, the option it
+  // settled on for each stage, and any step it added itself (such as trimming).
+  if (Array.isArray(result.data?.stages) && (result.data.stages.length || plan.mode === "preset")) {
+    stages = (result.data.stages as any[]).slice(0, 200).map((st, i) => {
+      const name = String(st?.name ?? st?.stage_name ?? "Stage").slice(0, 200);
+      const part = st?.part === "cover" || st?.part === "text" ? st.part : "whole";
+      const sent = plan.stages.find((p) => p.stage_name === name && p.part === part);
+      return {
+        sequence: i + 1,
+        stage_id: sent?.stage_id ?? null,
+        stage_name: name,
+        group: sent?.group ?? null,
+        part,
+        quantity: Number(st?.quantity ?? sent?.quantity ?? 0) || 0,
+        specification_name: st?.specification ? String(st.specification).slice(0, 200) : null,
+        added_by_factory: st?.added_by_factory === true,
+      };
+    });
   }
+  const warnings = (Array.isArray(result.data?.warnings) ? (result.data.warnings as unknown[]) : [])
+    .filter((w): w is string => typeof w === "string" && !!w.trim())
+    .slice(0, 50)
+    .map((w) => w.trim().slice(0, 500));
   const presetName = result.data?.preset ? String(result.data.preset).slice(0, 200) : null;
 
   const floorJobId = result.data?.floor_job_id ? String(result.data.floor_job_id) : null;
@@ -119,7 +131,8 @@ async function sendDispatch(admin: Admin, dispatchId: string, claimFrom: string[
     status: "sent",
     last_error: null,
     stages,
-    request_summary: summary,
+    warnings,
+    request_summary: { ...summary, stage_count: stages.length },
     floor_job_id: floorJobId,
     floor_reference: floorRef,
     floor_status: "received",
@@ -128,10 +141,10 @@ async function sendDispatch(admin: Admin, dispatchId: string, claimFrom: string[
   await addTimeline(
     admin,
     job,
-    `Sent to PrintFloor${floorRef ? ` as ${floorRef}` : ""}${plan.mode === "preset" ? ` using factory product ${presetName ?? plan.sku}` : ""} with ${stages.length} stage${stages.length === 1 ? "" : "s"}.`,
-    { floor_job_id: floorJobId, floor_reference: floorRef, stages },
+    `Sent to PrintFloor${floorRef ? ` as ${floorRef}` : ""}${plan.mode === "preset" ? ` using factory product ${presetName ?? plan.sku}` : ""} with ${stages.length} stage${stages.length === 1 ? "" : "s"}.${warnings.length ? ` The factory raised ${warnings.length} note${warnings.length === 1 ? "" : "s"} to check.` : ""}`,
+    { floor_job_id: floorJobId, floor_reference: floorRef, stages, warnings },
   );
-  return { status: "sent" as const, floor_job_id: floorJobId, reference: floorRef, stages };
+  return { status: "sent" as const, floor_job_id: floorJobId, reference: floorRef, stages, warnings };
 }
 
 Deno.serve(async (req) => {

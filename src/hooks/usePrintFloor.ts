@@ -135,7 +135,9 @@ export interface PrintFloorDispatch {
   floor_reference: string | null;
   floor_status: string | null;
   floor_progress: { stage_id: string; stage_name: string | null; part: string; status: string; at: string }[];
-  stages: { stage_name: string; part: string }[];
+  stages: { stage_name: string; part: string; specification_name?: string | null; added_by_factory?: boolean }[];
+  /** Notes from the factory about anything it could not match exactly. */
+  warnings: string[] | null;
   last_error: string | null;
   sent_at: string | null;
 }
@@ -146,7 +148,7 @@ export function usePrintFloorDispatch(jobId: string) {
     queryKey: printFloorKeys.dispatch(jobId),
     queryFn: async (): Promise<PrintFloorDispatch | null> => {
       const { data, error } = await db.from("printfloor_dispatches")
-        .select("id, status, floor_reference, floor_status, floor_progress, stages, last_error, sent_at")
+        .select("id, status, floor_reference, floor_status, floor_progress, stages, warnings, last_error, sent_at")
         .eq("job_id", jobId).maybeSingle();
       if (error) throw new Error(error.message);
       return data ?? null;

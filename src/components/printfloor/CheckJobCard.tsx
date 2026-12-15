@@ -33,10 +33,14 @@ export function PlanSummary({ plan }: { plan: PrintFloorPlan }) {
         {plan.stages.map((s) => (
           <li key={`${s.sequence}-${s.stage_name}`}>
             {s.stage_name}
+            {s.specification_name && <span> · {s.specification_name}</span>}
             {s.part !== "whole" && <span className="text-muted-foreground"> ({PART_LABELS[s.part].toLowerCase()})</span>}
           </li>
         ))}
       </ol>
+      <p className="text-xs text-muted-foreground">
+        PrintFloor adds its own trimming step when the work is printed several to a sheet or to the edge.
+      </p>
     </div>
   );
 }

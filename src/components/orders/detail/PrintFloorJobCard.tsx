@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Factory, Loader2, Send } from "lucide-react";
+import { AlertTriangle, Factory, Loader2, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -56,6 +56,7 @@ export function PrintFloorJobCard({ jobId, tenantId }: { jobId: string; tenantId
   const status = d ? STATUS[d.status] : null;
   const progress = d?.floor_progress ?? [];
   const sent = d?.status === "sent";
+  const warnings = sent && Array.isArray(d?.warnings) ? d.warnings.filter((w) => typeof w === "string" && w) : [];
 
   return (
     <div className="space-y-2 rounded-lg border bg-card p-3" data-testid="printfloor-job-card">
@@ -85,6 +86,22 @@ export function PrintFloorJobCard({ jobId, tenantId }: { jobId: string; tenantId
         </p>
       )}
 
+      {!!warnings.length && (
+        <div
+          role="status"
+          className="flex gap-2 rounded border border-amber-300 bg-amber-50 p-2 text-xs text-amber-900"
+          data-testid="printfloor-warnings"
+        >
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+          <div>
+            <p className="font-medium">The factory could not match everything exactly — please check:</p>
+            <ul className="list-disc pl-4">
+              {warnings.map((w, i) => <li key={i}>{w}</li>)}
+            </ul>
+          </div>
+        </div>
+      )}
+
       {sent && !!d?.stages?.length && (
         <ul className="flex flex-wrap gap-1.5">
           {d.stages.map((s, i) => {
@@ -100,7 +117,9 @@ export function PrintFloorJobCard({ jobId, tenantId }: { jobId: string; tenantId
                 }`}
               >
                 {s.stage_name}
+                {s.specification_name ? ` · ${s.specification_name}` : ""}
                 {s.part && s.part !== "whole" ? ` (${s.part})` : ""}
+                {s.added_by_factory ? " · added by the factory" : ""}
                 {word ? ` · ${word}` : ""}
               </li>
             );

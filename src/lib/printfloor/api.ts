@@ -26,6 +26,15 @@ export interface PrintFloorKeyResult extends PrintFloorView {
   key: string;
 }
 
+/** One option of a factory stage, as fetched from PrintFloor. */
+export interface PrintFloorSpec {
+  id: string;
+  name: string;
+  speed_per_hour: number | null;
+  setup_minutes: number | null;
+  speed_unit: string | null;
+}
+
 export interface PrintFloorStage {
   id: string;
   external_stage_id: string;
@@ -36,6 +45,7 @@ export interface PrintFloorStage {
   is_active: boolean;
   on_start_status: string | null;
   on_complete_status: string | null;
+  specifications?: PrintFloorSpec[] | null;
 }
 
 export interface PrintFloorRule {
@@ -48,6 +58,8 @@ export interface PrintFloorRule {
   value_match: "exact" | "contains";
   stage_id: string;
   part: "whole" | "cover" | "text";
+  specification_id?: string | null;
+  specification_name?: string | null;
   is_active: boolean;
 }
 
@@ -63,6 +75,7 @@ export interface PrintFloorPlanStage {
   stage_name: string;
   part: "whole" | "cover" | "text";
   quantity: number;
+  specification_name?: string | null;
 }
 
 export interface PrintFloorPlan {

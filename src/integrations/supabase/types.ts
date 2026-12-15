@@ -6130,6 +6130,7 @@ export type Database = {
           status: string
           tenant_id: string
           updated_at: string
+          warnings: NonNullable<Json>
         }
         ComputedFields: never
         Insert: {
@@ -6150,6 +6151,7 @@ export type Database = {
           status?: string
           tenant_id: string
           updated_at?: string
+          warnings?: NonNullable<Json>
         }
         Update: {
           attempts?: number
@@ -6169,6 +6171,7 @@ export type Database = {
           status?: string
           tenant_id?: string
           updated_at?: string
+          warnings?: NonNullable<Json>
         }
         Relationships: [
           {
@@ -6298,6 +6301,8 @@ export type Database = {
           part: string
           product_family_id: string | null
           sort_order: number
+          specification_id: string | null
+          specification_name: string | null
           stage_id: string
           tenant_id: string
           updated_at: string
@@ -6315,6 +6320,8 @@ export type Database = {
           part?: string
           product_family_id?: string | null
           sort_order?: number
+          specification_id?: string | null
+          specification_name?: string | null
           stage_id: string
           tenant_id: string
           updated_at?: string
@@ -6331,6 +6338,8 @@ export type Database = {
           part?: string
           product_family_id?: string | null
           sort_order?: number
+          specification_id?: string | null
+          specification_name?: string | null
           stage_id?: string
           tenant_id?: string
           updated_at?: string
@@ -6371,6 +6380,8 @@ export type Database = {
           on_complete_status: string | null
           on_start_status: string | null
           order_index: number
+          specifications: NonNullable<Json>
+          speed_unit: string | null
           supports_parts: boolean
           synced_at: string | null
           tenant_id: string
@@ -6387,6 +6398,8 @@ export type Database = {
           on_complete_status?: string | null
           on_start_status?: string | null
           order_index?: number
+          specifications?: NonNullable<Json>
+          speed_unit?: string | null
           supports_parts?: boolean
           synced_at?: string | null
           tenant_id: string
@@ -6402,6 +6415,8 @@ export type Database = {
           on_complete_status?: string | null
           on_start_status?: string | null
           order_index?: number
+          specifications?: NonNullable<Json>
+          speed_unit?: string | null
           supports_parts?: boolean
           synced_at?: string | null
           tenant_id?: string
