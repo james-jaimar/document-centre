@@ -1,5 +1,5 @@
 ## PrintFloor connection (2026-12-14)
-- [ ] Branch staff access fix: align job visibility and send permission, keep connection setup private, and verify branch boundaries.
+- [x] Branch staff access fix: job-scoped visibility/send checks, connection setup remains private; 26 tests passed, live permission assertions passed for INV-01011 and forbidden jobs, preview card/send checked with simulated responses, services redeployed. Actual signed-in screen and real hand-off await the owner after Amplify deployment.
 - [x] This side: connection, factory stage list, mapping rules, hand-off log; automatic hand-off when a job is approved for production; signed status updates and fresh file links back (7 mapping/status tests + 4 signing tests passed; unsigned and signed-out calls refused on the deployed services)
 - [x] Full build instructions for PrintFloor written (docs/printfloor-integration.md, copy in Files)
 - [x] Receiving side built in the PrintFloor project (signed ping, stage list, orders, presets); confirmed by reading that project
@@ -8,7 +8,7 @@
 - [ ] Signed-in check of the new screens; external Supabase sign-in unavailable here
 - [x] PrintFloor's stage-options update (2026-12-15): stage options stored on fetch, rules can name an option, orders carry section pages/colour/sides/n-up and option details, factory warnings and factory-added steps shown on the job; 20 tests passed, services redeployed
 - [ ] Offer PrintFloor's product codes in a list (its signed `presets` call now exists) instead of typing them
-- [ ] First real end-to-end hand-off and status round trip; waits on the owner linking one shop (key + connection number added in PrintFloor) and on PrintFloor reporting stage progress back (still open in its roadmap)
+- [ ] First real end-to-end hand-off and status round trip; waits on the owner sending INV-01011 after Amplify deployment and PrintFloor reporting stage progress back
 - [ ] Later, if needed: a factory per branch (owner chose one factory per shop for now); PrintFloor status column on the Production Queue; automatic later retry of failed hand-offs
 
 ## PrintShop Software contact and bot protection (2026-12-12)
