@@ -1,4 +1,5 @@
 ## PrintFloor connection (2026-12-14)
+- [ ] Branch staff access fix: align job visibility and send permission, keep connection setup private, and verify branch boundaries.
 - [x] This side: connection, factory stage list, mapping rules, hand-off log; automatic hand-off when a job is approved for production; signed status updates and fresh file links back (7 mapping/status tests + 4 signing tests passed; unsigned and signed-out calls refused on the deployed services)
 - [x] Full build instructions for PrintFloor written (docs/printfloor-integration.md, copy in Files)
 - [x] Receiving side built in the PrintFloor project (signed ping, stage list, orders, presets); confirmed by reading that project

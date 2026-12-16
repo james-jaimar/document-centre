@@ -1,6 +1,6 @@
 // Shared plumbing for the PrintFloor bridge: clients, request signing,
 // access checks, secure key storage and the order payload.
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
+import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import {
   floorJobShape,
   floorOptionDetails,
@@ -31,7 +31,7 @@ export const json = (body: unknown, status = 200) =>
     headers: { ...bridgeCors, "Content-Type": "application/json" },
   });
 
-export type Admin = ReturnType<typeof createClient>;
+export type Admin = SupabaseClient<any>;
 
 export function adminClient(): Admin {
   return createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
@@ -125,7 +125,7 @@ export async function callFloor(
 }
 
 /** The signed-in caller, or a 401 response. */
-export async function requireUser(req: Request): Promise<{ userId: string } | Response> {
+export async function requireUser(req: Request): Promise<{ userId: string; client: Admin } | Response> {
   const authHeader = req.headers.get("Authorization");
   if (!authHeader?.startsWith("Bearer ")) return json({ error: "Unauthorized" }, 401);
   const userClient = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
@@ -133,7 +133,7 @@ export async function requireUser(req: Request): Promise<{ userId: string } | Re
   });
   const { data: { user }, error } = await userClient.auth.getUser();
   if (error || !user) return json({ error: "Unauthorized" }, 401);
-  return { userId: user.id };
+  return { userId: user.id, client: userClient };
 }
 
 export async function isPlatformAdmin(admin: Admin, userId: string): Promise<boolean> {

@@ -3,7 +3,7 @@
 // Two callers:
 //  1. The database, when a job becomes approved for production (internal
 //     token header + { dispatch_id }).
-//  2. A signed-in shop owner/admin: { action: "preview" | "send", job_id, force? }.
+//  2. Authorised shop staff: { action: "preview" | "send", job_id, force? }.
 import { z } from "https://esm.sh/zod@3.23.8";
 import {
   addTimeline,
@@ -15,12 +15,12 @@ import {
   json,
   loadMapping,
   readConnectionSecret,
-  isTenantAdmin,
   requireUser,
   safeEqual,
   planForJobRow,
   type Admin,
 } from "../_shared/printfloor.ts";
+import { canAccessPrintFloorJob } from "../_shared/printfloor-access.ts";
 
 const InternalSchema = z.object({ dispatch_id: z.string().uuid() });
 const UserSchema = z.object({
@@ -165,7 +165,7 @@ Deno.serve(async (req) => {
       return json(await sendDispatch(admin, parsed.data.dispatch_id, ["pending"]));
     }
 
-    // 2. Signed-in shop admin.
+    // 2. Signed-in staff, scoped to the order or assigned production branch.
     const parsed = UserSchema.safeParse(body);
     if (!parsed.success) return json({ error: parsed.error.flatten().fieldErrors }, 400);
     const { action, job_id, force } = parsed.data;
@@ -173,8 +173,11 @@ Deno.serve(async (req) => {
     // Sign-in is checked before anything about the job is revealed.
     const auth = await requireUser(req);
     if (auth instanceof Response) return auth;
+    if (!(await canAccessPrintFloorJob(auth.client, job_id))) {
+      return json({ error: "Job not found" }, 404);
+    }
     const { data: job } = await admin.from("order_jobs").select(JOB_COLUMNS).eq("id", job_id).maybeSingle();
-    if (!job || !(await isTenantAdmin(admin, auth.userId, (job as any).tenant_id))) {
+    if (!job) {
       return json({ error: "Job not found" }, 404);
     }
 

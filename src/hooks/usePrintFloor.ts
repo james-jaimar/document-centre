@@ -19,7 +19,9 @@ export const printFloorKeys = {
   options: (tenantId: string) => ["printfloor", "options", tenantId],
   jobs: (tenantId: string) => ["printfloor", "recent-jobs", tenantId],
   dispatch: (jobId: string) => ["printfloor", "dispatch", jobId],
-  switchedOn: (tenantId: string) => ["printfloor", "switched-on", tenantId],
+  switchedOn: (tenantId: string, jobId?: string) => jobId
+    ? ["printfloor", "switched-on", tenantId, jobId]
+    : ["printfloor", "switched-on", tenantId],
 };
 
 export function usePrintFloorConnection(tenantId: string) {
@@ -156,15 +158,15 @@ export function usePrintFloorDispatch(jobId: string) {
   });
 }
 
-export function usePrintFloorSwitchedOn(tenantId: string | null | undefined) {
+export function usePrintFloorSwitchedOn(tenantId: string | null | undefined, jobId: string) {
   return useQuery({
-    queryKey: printFloorKeys.switchedOn(tenantId ?? "none"),
-    enabled: !!tenantId,
+    queryKey: printFloorKeys.switchedOn(tenantId ?? "none", jobId),
+    enabled: !!tenantId && !!jobId,
     staleTime: 60_000,
     queryFn: async (): Promise<boolean> => {
-      const { data } = await db.from("printfloor_connections").select("is_enabled, is_available")
-        .eq("tenant_id", tenantId).maybeSingle();
-      return !!data?.is_enabled && !!data?.is_available;
+      const { data, error } = await db.rpc("printfloor_job_enabled", { p_job_id: jobId });
+      if (error) throw new Error(error.message);
+      return data === true;
     },
   });
 }

@@ -9351,10 +9351,15 @@ export type Database = {
         Args: { _path: string; _tenant_id: string; _user_agent?: string }
         Returns: undefined
       }
+      printfloor_can_access_job: {
+        Args: { p_job_id: string }
+        Returns: boolean
+      }
       printfloor_internal_token: {
         Args: Record<PropertyKey, never>
         Returns: string
       }
+      printfloor_job_enabled: { Args: { p_job_id: string }; Returns: boolean }
       profile_belongs_to_branch: {
         Args: { _branch_id: string; _profile_id: string }
         Returns: boolean

@@ -404,6 +404,13 @@ The system area (platform admins) makes PrintFloor available per print shop (`pr
 Until then the shop's owners cannot see or change the settings and nothing is sent. Removing availability also
 switches the link off.
 
+Active staff (including branch managers and production operators) can view hand-offs and send jobs only for
+their order branch or assigned production branch; tenant-wide staff and platform admins retain their wider access.
+The browser checks `printfloor_job_enabled(job_id)` rather than reading connection details. Both dispatch reads
+and authenticated send/preview use `printfloor_can_access_job(job_id)` with the caller's identity. These deliberately
+authenticated SECURITY DEFINER checks return booleans only, use a fixed search path and no dynamic SQL, and
+exclude anonymous callers. Connection credentials and setup remain owner/admin-only; system availability stays platform-only.
+
 ### Suggested PrintFloor addition (not built yet)
 A signed `type: "presets"` call returning `{ presets: [{ code, name }] }` would let this side offer the factory's
 product codes in a list instead of typing them.

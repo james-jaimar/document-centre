@@ -37,7 +37,7 @@ const PROGRESS_WORDS: Record<string, string> = {
 export function PrintFloorJobCard({ jobId, tenantId }: { jobId: string; tenantId: string | null }) {
   const qc = useQueryClient();
   const dispatch = usePrintFloorDispatch(jobId);
-  const switchedOn = usePrintFloorSwitchedOn(tenantId);
+  const switchedOn = usePrintFloorSwitchedOn(tenantId, jobId);
   const [confirmResend, setConfirmResend] = useState(false);
 
   const send = useMutation({
@@ -51,6 +51,9 @@ export function PrintFloorJobCard({ jobId, tenantId }: { jobId: string; tenantId
   });
 
   const d = dispatch.data;
+  if (dispatch.isError || switchedOn.isError) {
+    return <p role="alert" className="text-xs text-destructive">Could not check PrintFloor access. Please reload and try again.</p>;
+  }
   if (!d && !switchedOn.data) return null;
 
   const status = d ? STATUS[d.status] : null;
