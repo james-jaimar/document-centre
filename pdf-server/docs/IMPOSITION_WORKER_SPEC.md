@@ -42,6 +42,18 @@ Installed by `scripts/install-ubuntu.sh`:
 - Crop marks at sheet corners + dashed fold mark at the spine.
 - TrimBox-aware page placement (each source page's trim is what gets fitted into the half-sheet).
 
+## Mirror bleed for artwork without bleed
+
+`app/services/mirror_bleed.py`, called only from `assemble_imposed_sheet_for_job`.
+
+- **When:** the chosen template has bleed (`bleed_mm > 0`, or `has_bleed` for a template PDF) and `imposition_templates.auto_mirror_bleed` is on (default). A template without bleed is a cut sheet at its own size, so nothing runs. The built-in n-up / booklet fallback applies it with the job's `bleed_mm`.
+- **What:** each page edge with less than 1 mm of real bleed is reflected outward across the trim line. Edges that already carry bleed keep it. Pages in a mixed document are decided one by one.
+- **How:** vector only. The page becomes one form XObject painted in place plus mirrored, clipped copies for each edge and corner. Nothing is rasterised, colour and fonts are untouched, artwork inside the trim keeps its exact size, and TrimBox stays on the true cut line so crop marks do not move.
+- **Scope:** the mirrored copy lives only in the imposition workspace. The customer's upload and the print-ready PDF are never changed.
+- **Untrimmed pages:** a template with `fallback_trim_inset_mm > 0` declares that pages without a TrimBox already contain bleed, so they are left alone.
+- **Reporting:** the outcome is saved as `auto_bleed` on the component's row in `order_jobs.imposed_components` (`applied`, `bleed_mm`, `pages`, `pages_mirrored`, `pages_with_bleed`, `pages_skipped`, `error`) and shown on the production panel. A failure never blocks the sheet.
+- Before this existed, a page without bleed was stretched to fill the slot plus bleed, which enlarged the artwork by a few percent and cut edge content off.
+
 ## Colour pipeline
 
 Imposition does NOT alter colour space — the imposed PDF inherits the colour space of the print-ready input. CMYK conversion (`to_print_ready_cmyk`) is a separate orchestrator step with its own ICC ladder (FOGRA39 default). Greyscale conversion (`grayscale`) is also separate and Ghostscript-driven. The "already CMYK" fast path in `to_print_ready_cmyk` means imposed-then-CMYK on a PDF that was already CMYK is a copy-only no-op.

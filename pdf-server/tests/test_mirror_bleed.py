@@ -123,5 +123,37 @@ class AddMirrorBleedTest(unittest.TestCase):
                 self.assertEqual(b.getpixel((x + 30, y + 30)), a.getpixel((x, y)))
 
 
+class ImposedSheetTest(unittest.TestCase):
+    def test_mirrored_bleed_survives_two_up_imposition_at_the_true_trim(self):
+        try:
+            from app.services.pdf_ops import pdf_ops
+        except Exception as exc:  # pragma: no cover - worker deps not installed
+            self.skipTest(f"pdf_ops unavailable: {exc}")
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d); src = d / "src.pdf"; bled = d / "bled.pdf"
+            _plain_a5(src)
+            add_mirror_bleed(src, bled, bleed_mm=3)
+            sheets = {}
+            for name, f in (("plain", src), ("bled", bled)):
+                out = d / f"{name}-sheet.pdf"
+                stats = pdf_ops.impose_nup_trimbox(
+                    f, out, columns=2, rows=1, sheet_width_mm=320, sheet_height_mm=450,
+                    bleed_mm=3, gutter_mm=10, show_registration=False,
+                )
+                self.assertEqual([round(v, 1) for v in stats["slot_size_mm"]], [148.0, 210.0])
+                subprocess.run(["gs", "-q", "-dNOPAUSE", "-dBATCH", "-sDEVICE=png16m", "-r254",
+                                f"-sOutputFile={d / name}.png", str(out)], check=True)
+                sheets[name] = Image.open(d / f"{name}.png").convert("RGB")
+            # Block is 306 mm wide, centred on 320 mm: first trim edge at x = 7 mm
+            # (70 px). The red band is 20 mm wide, so it must end at 27 mm.
+            y = 2250
+            bled, plain = sheets["bled"], sheets["plain"]
+            self.assertEqual(bled.getpixel((55, y)), (255, 0, 0))      # bleed outside the trim
+            self.assertEqual(bled.getpixel((265, y)), (255, 0, 0))     # band still 20 mm wide
+            self.assertEqual(bled.getpixel((275, y)), (255, 255, 255))
+            # Without mirror bleed the same page is stretched to fill the bleed,
+            # so the band ends early (about 24.8 mm) and edge artwork is cut off.
+            self.assertEqual(plain.getpixel((265, y)), (255, 255, 255))
+
 if __name__ == "__main__":
     unittest.main()

@@ -3225,6 +3225,7 @@ export type Database = {
       }
       imposition_templates: {
         Row: {
+          auto_mirror_bleed: boolean
           bleed_mm: number
           columns: number | null
           created_at: string
@@ -3257,6 +3258,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          auto_mirror_bleed?: boolean
           bleed_mm?: number
           columns?: number | null
           created_at?: string
@@ -3288,6 +3290,7 @@ export type Database = {
           work_style?: string
         }
         Update: {
+          auto_mirror_bleed?: boolean
           bleed_mm?: number
           columns?: number | null
           created_at?: string

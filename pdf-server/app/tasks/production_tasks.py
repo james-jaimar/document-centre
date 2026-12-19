@@ -25,6 +25,7 @@ from app.services.files import Workspace, unique_name
 from app.services.jobs import job_repo
 from app.services.pdf_ops import pdf_ops
 from app.services.imposition_templates import load_imposition_template
+from app.services.mirror_bleed import add_mirror_bleed, wants_mirror_bleed
 from app.services.production_orchestrator import (
     JobBundle,
     load_job_bundle,
@@ -802,7 +803,7 @@ def _resolve_component(bundle: JobBundle, component: str | None) -> tuple[str | 
 
 def _record_imposed_component(job_id: str, bundle: JobBundle, component: str | None,
                               comp_report: dict | None, storage_path: str,
-                              template_id, n_up) -> None:
+                              template_id, n_up, auto_bleed: dict | None = None) -> None:
     """Upsert the imposed sheet for one component into `imposed_components`."""
     from datetime import datetime, timezone
 
@@ -815,9 +816,38 @@ def _record_imposed_component(job_id: str, bundle: JobBundle, component: str | N
         "template_id": str(template_id) if template_id else None,
         "storage_path": storage_path,
         "n_up": n_up,
+        "auto_bleed": auto_bleed,
         "imposed_at": datetime.now(timezone.utc).isoformat(),
     })
     write_job_field(job_id, "imposed_components", rows)
+
+
+def _mirror_bleed_for_imposition(
+    ws, src: Path, *, auto_mirror: bool, has_bleed: bool, bleed_mm: float,
+    assume_untrimmed_has_bleed: bool = False,
+    expected_trim_mm: tuple[float, float] | None = None,
+) -> tuple[Path, dict | None]:
+    """Give artwork without bleed a mirrored bleed, for this press sheet only.
+
+    Runs only when the layout has room for bleed (an oversized sheet); a cut
+    sheet printed at its own size is returned untouched. The print-ready PDF
+    and the customer's upload are never modified. A failure here never blocks
+    imposition — the sheet is built from the artwork as supplied and the
+    reason is reported to the operator.
+    """
+    if not wants_mirror_bleed(auto_mirror=auto_mirror, has_bleed=has_bleed, bleed_mm=bleed_mm):
+        return src, None
+    try:
+        out = ws.path("source-mirror-bleed.pdf")
+        report = add_mirror_bleed(
+            src, out, bleed_mm=bleed_mm,
+            assume_untrimmed_has_bleed=assume_untrimmed_has_bleed,
+            expected_trim_mm=expected_trim_mm,
+        )
+        return (out if report.get("applied") else src), report
+    except Exception as exc:  # noqa: BLE001 — never block the press sheet
+        return src, {"applied": False, "mode": "mirror", "bleed_mm": float(bleed_mm),
+                     "error": str(exc)[:300]}
 
 
 @shared_task(bind=True, queue="imposition")
@@ -844,6 +874,16 @@ def assemble_imposed_sheet_for_job(self, job_id: str, pdf_job_id: str, component
             # ---------- Template-driven imposition (preferred) ----------
             if template_id:
                 template = load_imposition_template(str(template_id), ws.path("template"))
+                tpl_bleed_mm = float(getattr(template, "bleed_mm", 3.0) or 0.0)
+                src, auto_bleed = _mirror_bleed_for_imposition(
+                    ws, src,
+                    auto_mirror=template.auto_mirror_bleed,
+                    has_bleed=template.has_bleed,
+                    bleed_mm=tpl_bleed_mm,
+                    # A template with a fallback trim inset declares that pages
+                    # without a TrimBox already include that much bleed.
+                    assume_untrimmed_has_bleed=template.fallback_trim_inset_mm > 0,
+                )
 
                 if template.kind == "template_pdf":
                     sheets = pdf_ops.impose_with_template(
@@ -891,7 +931,7 @@ def assemble_imposed_sheet_for_job(self, job_id: str, pdf_job_id: str, component
 
                 _record_imposed_component(
                     job_id, bundle, component, comp_report, storage_path,
-                    template_id, template.n_up,
+                    template_id, template.n_up, auto_bleed,
                 )
                 if not component or _is_primary_component(bundle, component):
                     write_artefact_path(job_id, "imposed_pdf_path", storage_path)
@@ -904,6 +944,7 @@ def assemble_imposed_sheet_for_job(self, job_id: str, pdf_job_id: str, component
                     "template_id": str(template_id),
                     "template_name": template.name,
                     "n_up": template.n_up,
+                    "auto_bleed": auto_bleed,
                     **extra,
                 }
                 job_repo.mark_done(db, pdf_job_id, result)
@@ -933,6 +974,18 @@ def assemble_imposed_sheet_for_job(self, job_id: str, pdf_job_id: str, component
             bleed_mm = float(spec.get("bleed_mm") or 3.0)
             gutter_mm = float(spec.get("gutter_mm") or 0.0)
             creep_mm = float(spec.get("creep_per_sheet_mm") or 0.0)
+
+            # The built-in n-up layout treats a page without a TrimBox as
+            # already holding bleed, unless it is exactly the finished size.
+            snap = bundle.job.get("product_snapshot") or {}
+            finished = None
+            if strategy == "nup" and snap.get("width_mm") and snap.get("height_mm"):
+                finished = (float(snap["width_mm"]), float(snap["height_mm"]))
+            src, auto_bleed = _mirror_bleed_for_imposition(
+                ws, src, auto_mirror=True, has_bleed=True, bleed_mm=bleed_mm,
+                assume_untrimmed_has_bleed=(strategy == "nup" and finished is None),
+                expected_trim_mm=finished,
+            )
 
             if strategy == "booklet":
                 stats = pdf_ops.booklet_saddle_stitch(
@@ -966,7 +1019,7 @@ def assemble_imposed_sheet_for_job(self, job_id: str, pdf_job_id: str, component
             storage.upload(out_pdf, storage_path, "application/pdf")
 
         _record_imposed_component(
-            job_id, bundle, component, comp_report, storage_path, None, None
+            job_id, bundle, component, comp_report, storage_path, None, None, auto_bleed
         )
         if not component or _is_primary_component(bundle, component):
             write_artefact_path(job_id, "imposed_pdf_path", storage_path)
@@ -975,6 +1028,7 @@ def assemble_imposed_sheet_for_job(self, job_id: str, pdf_job_id: str, component
             "strategy": strategy,
             "component": component,
             "sheet_mm": [sheet_w, sheet_h],
+            "auto_bleed": auto_bleed,
             "stats": stats,
         }
         job_repo.mark_done(db, pdf_job_id, result)

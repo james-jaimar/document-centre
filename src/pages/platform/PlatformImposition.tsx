@@ -55,6 +55,7 @@ interface FormState {
   output_height_mm: number;
   n_up: number;
   has_bleed: boolean;
+  auto_mirror_bleed: boolean;
   has_crop_marks: boolean;
   work_style: "cut_sheet" | "work_and_turn" | "sheetwise";
   template_pdf_path: string | null;
@@ -85,6 +86,7 @@ const blank: FormState = {
   output_height_mm: 450,
   n_up: 2,
   has_bleed: true,
+  auto_mirror_bleed: true,
   has_crop_marks: true,
   work_style: "cut_sheet",
   template_pdf_path: null,
@@ -100,6 +102,35 @@ const blank: FormState = {
   fallback_trim_inset_mm: 0,
   creep_per_sheet_mm: 0,
 };
+
+function AutoMirrorBleedToggle({
+  checked,
+  hasBleed,
+  onChange,
+}: {
+  checked: boolean;
+  hasBleed: boolean;
+  onChange: (v: boolean) => void;
+}) {
+  return (
+    <div className="flex items-start gap-3 rounded-md border p-3">
+      <Switch
+        id="auto-mirror-bleed"
+        checked={hasBleed && checked}
+        disabled={!hasBleed}
+        onCheckedChange={onChange}
+      />
+      <div className="space-y-1">
+        <Label htmlFor="auto-mirror-bleed">Add mirrored bleed when artwork has none</Label>
+        <p className="text-xs text-muted-foreground">
+          {hasBleed
+            ? "If a customer's file stops at the trim edge, the edges are mirrored outward to fill this template's bleed. The artwork inside the trim is not scaled or moved, and files that already have bleed are left alone."
+            : "This template has no bleed, so artwork is placed exactly as supplied. Bleed is only added on layouts that leave room for it on a larger sheet."}
+        </p>
+      </div>
+    </div>
+  );
+}
 
 const KIND_LABEL: Record<TemplateKind, string> = {
   template_pdf: "Template PDF",
@@ -133,6 +164,7 @@ export default function PlatformImposition() {
       output_height_mm: Number(t.output_height_mm),
       n_up: t.n_up ?? 1,
       has_bleed: t.has_bleed,
+      auto_mirror_bleed: (t as any).auto_mirror_bleed !== false,
       has_crop_marks: t.has_crop_marks,
       work_style: t.work_style as FormState["work_style"],
       template_pdf_path: t.template_pdf_path,
@@ -172,6 +204,7 @@ export default function PlatformImposition() {
         output_height_mm: editing.output_height_mm,
         n_up: computedNup,
         has_bleed: editing.has_bleed,
+        auto_mirror_bleed: editing.auto_mirror_bleed,
         has_crop_marks: editing.has_crop_marks,
         work_style: editing.work_style,
         template_pdf_path: editing.kind === "template_pdf" ? editing.template_pdf_path : null,
@@ -441,6 +474,11 @@ export default function PlatformImposition() {
                       <Input type="number" step={0.5} value={editing.fallback_trim_inset_mm} onChange={(e) => setEditing({ ...editing, fallback_trim_inset_mm: Number(e.target.value) })} />
                     </div>
                   </div>
+                  <AutoMirrorBleedToggle
+                    checked={editing.auto_mirror_bleed}
+                    hasBleed={editing.bleed_mm > 0}
+                    onChange={(v) => setEditing({ ...editing, auto_mirror_bleed: v })}
+                  />
                   <p className="text-xs text-muted-foreground">
                     Gutter = real gap between trim edges (cutter relief). 0 mm = gang-up: pages share their cut line and bleed bleeds into the neighbour.
                   </p>
@@ -485,6 +523,11 @@ export default function PlatformImposition() {
                       <Label>Crop marks &amp; fold mark</Label>
                     </div>
                   </div>
+                  <AutoMirrorBleedToggle
+                    checked={editing.auto_mirror_bleed}
+                    hasBleed={editing.bleed_mm > 0}
+                    onChange={(v) => setEditing({ ...editing, auto_mirror_bleed: v })}
+                  />
                   <p className="text-xs text-muted-foreground">
                     Pages are imposed in saddle-stitch signature order, with creep compensation applied — outermost sheet zero shift, innermost gets the largest.
                   </p>
@@ -507,6 +550,13 @@ export default function PlatformImposition() {
                       <Switch checked={editing.has_crop_marks} onCheckedChange={(v) => setEditing({ ...editing, has_crop_marks: v })} />
                       <Label>Has crop marks</Label>
                     </div>
+                  </div>
+                  <div className="col-span-2">
+                    <AutoMirrorBleedToggle
+                      checked={editing.auto_mirror_bleed}
+                      hasBleed={editing.has_bleed}
+                      onChange={(v) => setEditing({ ...editing, auto_mirror_bleed: v })}
+                    />
                   </div>
 
                   <div className="col-span-2 border-t pt-4">

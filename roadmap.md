@@ -180,3 +180,9 @@
 - [x] Preview builds clean and sign-in page loads without runtime errors
 - [ ] Live customer/staff revision verification blocked by external unmanaged authentication; photo/canvas layout replacement not supported
 - [ ] Regenerate CAL-26023 ticket after Cloud Run deployment; deployed renderer and GitHub/Amplify sync not verifiable here
+
+## Automatic mirror bleed
+- [x] Print server mirrors missing bleed at imposition, only for templates with bleed
+- [x] Template setting and production-panel note
+- [ ] Confirm on a real job after the next print-server deployment (needs the Cloud Run build to finish)
+- [ ] Owner decision: replace the older "scale up" bleed used for print-to-edge products at the print-ready step

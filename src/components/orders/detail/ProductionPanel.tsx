@@ -14,6 +14,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useTemplatesForProductFamily } from "@/hooks/useImpositionTemplates";
 import { format } from "date-fns";
 import { sizesMatch, type ResolvedJobSize } from "@/lib/orders/jobSize";
+import { describeAutoBleed, type AutoBleedReport } from "@/lib/production/autoBleed";
 
 interface Props {
   jobId: string;
@@ -500,6 +501,7 @@ export function ProductionPanel({ jobId, jobStatus, productFamilyId, jobNumber, 
                       generateLabel="Impose"
                       disabledReason={!c.storage_path ? "Assemble print-ready first" : !tpl ? "Pick a template above" : undefined}
                     />
+                    <AutoBleedLine report={imposed?.auto_bleed} />
                   </div>
                 );
               })}
@@ -555,6 +557,13 @@ export function ProductionPanel({ jobId, jobStatus, productFamilyId, jobNumber, 
                     : !selectedTemplate
                     ? "Pick a template above"
                     : undefined
+                }
+              />
+              <AutoBleedLine
+                report={
+                  (artefacts?.imposed_components ?? []).find(
+                    (r) => !!r.storage_path && r.storage_path === artefacts?.imposed_pdf_path,
+                  )?.auto_bleed
                 }
               />
             </>
@@ -635,6 +644,29 @@ function Row({ tone, icon, label, path, loading, opening, generateLabel, onGener
           {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : path ? "Re-generate" : generateLabel}
         </Button>
       </div>
+    </div>
+  );
+}
+
+/** Tells the operator when the press sheet's bleed was mirrored from artwork
+ *  that arrived without any. Display only. */
+function AutoBleedLine({ report }: { report?: AutoBleedReport | null }) {
+  const note = describeAutoBleed(report);
+  if (!note) return null;
+  return (
+    <div
+      className={
+        note.tone === "warning"
+          ? "flex items-start gap-2 rounded-lg border-2 border-warning/50 bg-warning/10 px-3 py-2 text-xs text-foreground"
+          : "flex items-start gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground"
+      }
+    >
+      {note.tone === "warning" ? (
+        <AlertTriangle className="h-4 w-4 shrink-0 text-warning" />
+      ) : (
+        <Layers className="h-4 w-4 shrink-0" />
+      )}
+      <span>{note.text}</span>
     </div>
   );
 }

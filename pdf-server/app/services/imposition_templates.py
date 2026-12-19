@@ -68,6 +68,12 @@ class ImpositionTemplate:
     creep_per_sheet_mm: float = 0.0
     fallback_trim_inset_mm: float = 0.0
 
+    # Bleed handling. `has_bleed` says the layout leaves room for bleed;
+    # `auto_mirror_bleed` lets the worker manufacture it for artwork that
+    # arrives without any (see app/services/mirror_bleed.py).
+    has_bleed: bool = False
+    auto_mirror_bleed: bool = True
+
 
 def _client() -> Client:
     if not settings.supabase_url or not settings.supabase_service_role_key:
@@ -115,7 +121,7 @@ def load_imposition_template(template_id: str, workspace_dir: Path) -> Impositio
             "has_crop_marks, work_style, template_pdf_path, slots, is_active, "
             "columns, rows, bleed_mm, gutter_mm, crop_mark_offset_mm, "
             "crop_mark_length_mm, show_registration, creep_per_sheet_mm, "
-            "fallback_trim_inset_mm"
+            "fallback_trim_inset_mm, has_bleed, auto_mirror_bleed"
         )
         .eq("id", template_id)
         .single()
@@ -128,6 +134,8 @@ def load_imposition_template(template_id: str, workspace_dir: Path) -> Impositio
         raise ValueError(f"Imposition template is not active: {template_id}")
 
     kind = str(row.get("kind") or "template_pdf")
+    # NULL (older rows) means on: the switch only exists to turn it off.
+    auto_mirror = row.get("auto_mirror_bleed") is not False
 
     if kind == "template_pdf":
         if not row.get("template_pdf_path"):
@@ -156,6 +164,8 @@ def load_imposition_template(template_id: str, workspace_dir: Path) -> Impositio
             template_pdf_path=str(row["template_pdf_path"]),
             slots=slots,
             local_pdf=local_pdf,
+            has_bleed=bool(row.get("has_bleed")),
+            auto_mirror_bleed=auto_mirror,
         )
 
     def _num(key: str, default: float) -> float:
@@ -197,6 +207,8 @@ def load_imposition_template(template_id: str, workspace_dir: Path) -> Impositio
             crop_mark_length_mm=_num("crop_mark_length_mm", 5.0),
             show_registration=bool(row.get("show_registration")),
             fallback_trim_inset_mm=_num("fallback_trim_inset_mm", 0.0),
+            has_bleed=_num("bleed_mm", 3.0) > 0,
+            auto_mirror_bleed=auto_mirror,
         )
 
     if kind == "parametric_booklet":
@@ -212,6 +224,8 @@ def load_imposition_template(template_id: str, workspace_dir: Path) -> Impositio
             template_pdf_path=None,
             bleed_mm=_num("bleed_mm", 3.0),
             creep_per_sheet_mm=_num("creep_per_sheet_mm", 0.0),
+            has_bleed=_num("bleed_mm", 3.0) > 0,
+            auto_mirror_bleed=auto_mirror,
         )
 
     raise ValueError(f"Unknown imposition template kind: {kind!r}")

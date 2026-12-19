@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { getDownloadUrls } from "@/lib/s3Storage";
 import { invokeEdgeFunctionVerbose } from "@/lib/invokeEdgeFunctionVerbose";
+import type { AutoBleedReport } from "@/lib/production/autoBleed";
 
 
 export interface ImposedComponent {
@@ -12,6 +13,7 @@ export interface ImposedComponent {
   template_id?: string | null;
   storage_path: string;
   n_up?: number | null;
+  auto_bleed?: AutoBleedReport | null;
   imposed_at?: string | null;
 }
 
