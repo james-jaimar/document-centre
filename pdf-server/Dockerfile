@@ -82,6 +82,35 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         fonts-droid-fallback \
         fonts-opensymbol \
         ttf-mscorefonts-installer \
+        # Extended library (open licences). Stand-ins for Office and design
+        # fonts we may not ship, plus the fonts Canva and Google Docs use most.
+        # Which font replaces which: app/services/font_check.py.
+        fonts-croscore \
+        fonts-wine \
+        fonts-open-sans \
+        fonts-roboto \
+        fonts-roboto-slab \
+        fonts-lato \
+        fonts-montserrat \
+        fonts-inter \
+        fonts-ubuntu \
+        fonts-ebgaramond \
+        fonts-adf-gillius \
+        fonts-adf-baskervald \
+        fonts-league-spartan \
+        fonts-comfortaa \
+        fonts-quicksand \
+        fonts-karla \
+        fonts-cabin \
+        fonts-lobster \
+        fonts-dancingscript \
+        fonts-bebas-neue \
+        fonts-vollkorn \
+        fonts-play \
+        fonts-comic-neue \
+        fonts-freefont-ttf \
+        fonts-stix \
+        fonts-symbola \
         # Build/runtime helpers
         curl \
         unzip \
@@ -103,9 +132,19 @@ RUN set -eux; \
 # These mirror /usr/local/share/fonts/{microsoft,century-gothic}/ on the VPS.
 # Tenant manages licensing for redistribution; see pdf-server/fonts/README.md.
 COPY pdf-server/fonts/ /usr/local/share/fonts/
-RUN fc-cache -fv >/dev/null \
-    && echo "Installed font families:" \
-    && fc-list : family | sort -u | head -n 40
+# Which installed font stands in for a missing one (generated from
+# app/services/font_check.py, so LibreOffice and the font check agree).
+COPY pdf-server/docker/31-dc-font-substitutes.conf /etc/fonts/conf.d/31-dc-font-substitutes.conf
+# fonts-wine ships a Tahoma with the real font's spacing, in a folder
+# fontconfig does not scan. Expose Tahoma only: its Symbol, Wingdings and
+# Courier are partial and must not shadow the real ones.
+RUN mkdir -p /usr/local/share/fonts/wine-tahoma \
+    && ln -sf /usr/share/wine/fonts/tahoma.ttf /usr/share/wine/fonts/tahomabd.ttf /usr/local/share/fonts/wine-tahoma/ \
+    && fc-cache -fv >/dev/null \
+    && echo "Installed font families: $(fc-list : family | sort -u | wc -l)" \
+    && for f in "Arial" "Times New Roman" "Courier New" "Verdana" "Georgia" "Tahoma" "Calibri" "Cambria" "Aptos" "Century Gothic" "Carlito" "Caladea" "Open Sans" "Roboto" "Montserrat" "EB Garamond" "Gillius ADF"; do \
+         if fc-list : family | grep -qiF "$f"; then echo "  font ok: $f"; else echo "  FONT MISSING: $f"; fi; \
+       done
 
 # ──────────────────────────── python-deps ───────────────────────────────
 FROM base AS python-deps

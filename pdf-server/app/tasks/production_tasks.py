@@ -657,6 +657,17 @@ def assemble_print_ready_for_job(self, job_id: str, pdf_job_id: str, force: bool
                     add_body_press_marks(current, marked, float(target.width_mm), float(target.height_mm), 3.0)
                     current = marked
                     comp_steps.append("press:3mm bleed+crop marks")
+
+                # ── Fonts: nothing leaves for print with a font that is not
+                # embedded. Files prepared at upload already comply; this
+                # catches older uploads and anything that skipped that step.
+                current, fonts_fix = pdf_ops.ensure_fonts_embedded(current, ws.path(f"fonts-{ci}.pdf"))
+                if fonts_fix.get("mode") in ("embedded", "outlined"):
+                    comp_steps.append(f"fonts:{fonts_fix['mode']}")
+                elif fonts_fix.get("mode") == "failed":
+                    warnings.append(
+                        "Fonts could not be checked or embedded in this file — check it before printing."
+                    )
                 steps.extend(f"{comp}/{s}" if multi else s for s in comp_steps)
 
                 # ── Decide where the result lives ───────────────────────
@@ -678,6 +689,7 @@ def assemble_print_ready_for_job(self, job_id: str, pdf_job_id: str, force: bool
                     "storage_path": comp_path,
                     "file_count": len(group),
                     "steps": comp_steps,
+                    "fonts": fonts_fix,
                 })
 
             from app.services.perfect_bound_assembly import assemble_perfect_bound_cover

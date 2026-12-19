@@ -1194,7 +1194,8 @@ export default function OrderBuild() {
     return checkPageLimits(pages, rules, { perfectBound });
   }, [productFamily, productType, bodyPageCount, spec?.page_count]);
 
-  const canAddToCart = !!order && !!orderItem && sections.length > 0 && (spec?.page_count ?? 0) > 0 && pageLimit.ok && !perfectCoverError && !perfectSetupError;
+  const fontBlockMessage = useMemo(() => fontBlocker(documents ?? []), [documents]);
+  const canAddToCart = !!order && !!orderItem && sections.length > 0 && (spec?.page_count ?? 0) > 0 && pageLimit.ok && !perfectCoverError && !perfectSetupError && !fontBlockMessage;
 
   // Build a pricing-aware spec that includes per-section colour/sides for
   // mixed bound documents. Only printable sections (body/cover) feed the
@@ -1318,7 +1319,7 @@ export default function OrderBuild() {
 
 
   const handleAddToCartClick = useCallback(() => {
-    if (!canAddToCart) { toast.error(perfectCoverError || perfectSetupError || ("message" in pageLimit ? pageLimit.message : "Finish the print configuration first.")); return; }
+    if (!canAddToCart) { toast.error(fontBlockMessage || perfectCoverError || perfectSetupError || ("message" in pageLimit ? pageLimit.message : "Finish the print configuration first.")); return; }
     if (!orderItem || !order) {
       toast.error("Order data is still loading. Please wait.");
       return;
@@ -1342,7 +1343,7 @@ export default function OrderBuild() {
       console.error("add_to_cart_failed", { orderId: order.id, orderItemId: orderItem.id, sections, spec, err });
       toast.error("Unable to calculate price", { description: err.message });
     }
-  }, [orderItem, order, spec, reference, productFamily, sections, computeBreakdown, canAddToCart, perfectCoverError, perfectSetupError, pageLimit]);
+  }, [orderItem, order, spec, reference, productFamily, sections, computeBreakdown, canAddToCart, perfectCoverError, perfectSetupError, pageLimit, fontBlockMessage]);
 
   const handleConfirmAddToCart = useCallback(async () => {
     if (!orderItem || !order || isSubmitting || !canAddToCart) return;

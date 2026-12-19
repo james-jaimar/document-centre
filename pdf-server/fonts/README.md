@@ -47,6 +47,34 @@ The following are installed via `apt-get` and don't need to live here:
 - Microsoft Core Fonts: Arial, Times New Roman, Courier New, Verdana, Trebuchet,
   Andale, Georgia, Impact, Webdings (via `ttf-mscorefonts-installer`)
 
+## Extended library and substitutes
+
+The image also installs an open-licence extended set (see the "Extended
+library" block in the Dockerfile): Arimo/Tinos/Cousine, Open Sans, Roboto,
+Roboto Slab, Lato, Montserrat, Inter, Ubuntu, EB Garamond, Gillius ADF,
+Baskervald ADF, League Spartan, Comfortaa, Quicksand, Karla, Cabin, Lobster,
+Dancing Script, Bebas Neue, Vollkorn, Play, Comic Neue, FreeFont, STIX,
+Symbola, and Tahoma (the metric-compatible Wine build).
+
+`app/services/font_check.py` holds two tables saying which installed font may
+replace a missing one:
+
+- `EXACT_FIT` — same spacing, text cannot move, replaced quietly.
+- `SIMILAR` — a look-alike; the customer must sign the preview off.
+
+A font in neither table that is not installed is rejected at upload. The
+server never downloads fonts.
+
+After changing a table run `python scripts/gen_font_substitutes.py` (from
+`pdf-server/`) and commit `docker/31-dc-font-substitutes.conf`; a test fails
+when they drift apart.
+
+Fonts the tables name but that we do not ship as the real thing (licensed
+fonts you could add here to turn a "similar" into the real font): Tahoma
+(real), Segoe UI, Arial Narrow, Garamond, Book Antiqua, Bookman
+Old Style, Century Schoolbook, Gill Sans MT, Franklin Gothic, Rockwell,
+Lucida Sans, Palatino Linotype, Wingdings 1-3, Symbol.
+
 ## Drift detection
 
 If you add a new font on the VPS:

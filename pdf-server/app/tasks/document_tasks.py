@@ -32,6 +32,7 @@ from app.services.pdf_ops import (
     extract_single_image_page,
 )
 from app.services.derived_files import derived_file_repo
+from app.services import font_check
 from app.core.config import settings
 from app.core.queue import enqueue
 from app.core.task_errors import NonRetryableTaskError
@@ -201,14 +202,19 @@ def normalize_asset(self, asset_id: str, job_id: str):
                 storage.download(asset['source_storage_path'], src)
             ext = src.suffix.lower()
             normalized = ws.path('normalized.pdf')
+            fonts = None
             if asset['media_type'] == 'application/pdf' or ext == '.pdf':
                 pdf_ops.normalize_pdf(src, normalized)
+                fonts = font_check.pdf_font_report(src)
             elif ext in {'.jpg', '.jpeg', '.png', '.tif', '.tiff', '.webp'}:
                 normalized = pdf_ops.image_to_pdf(src, normalized)
             elif ext in {'.doc', '.docx', '.ppt', '.pptx', '.xls', '.xlsx', '.odt', '.rtf'}:
+                fonts = font_check.office_font_report(src)
                 normalized = pdf_ops.office_to_pdf(src, ws.root)
             else:
                 raise ValueError(f'Unsupported file type: {ext}')
+            if fonts is not None:
+                asset_repo.merge_metadata(db, asset_id, {'fonts': fonts})
             info = pdf_ops.inspect(normalized)
             logger.info(
                 "normalize_asset: asset=%s expected_pages=%s media_type=%s",
@@ -321,6 +327,14 @@ def inspect_asset(self, asset_id: str, job_id: str, force: bool = False):
                 'boxes': info['boxes'],
                 'status': asset.get('status') or 'normalized',
             })
+            # Font check, once, and only while the PDF is still the
+            # customer's own file: a prepared PDF has had its fonts embedded
+            # and would report a clean bill of health.
+            meta = asset.get('metadata') if isinstance(asset.get('metadata'), dict) else {}
+            is_pdf_upload = (asset.get('media_type') or '').lower() == 'application/pdf' \
+                or str(asset.get('original_filename') or '').lower().endswith('.pdf')
+            if is_pdf_upload and 'fonts' not in meta and not asset.get('normalized_storage_path'):
+                asset_repo.merge_metadata(db, asset_id, {'fonts': font_check.pdf_font_report(src)})
             job_repo.mark_done(db, job_id, info)
             if evt:
                 job_event_repo.finish(db, evt.id, metadata=info, message=f"{info['page_count']} page(s)")

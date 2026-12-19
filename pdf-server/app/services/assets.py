@@ -42,4 +42,12 @@ class AssetRepository:
         db.execute(text(f"update assets set {', '.join(clauses)} where id=:id"), params)
         db.commit()
 
+    def merge_metadata(self, db: Session, asset_id: str, patch: dict):
+        """Set keys inside the metadata JSON without replacing the rest."""
+        db.execute(
+            text("update assets set metadata = coalesce(metadata, '{}'::jsonb) || cast(:patch as jsonb), updated_at=now() where id=:id"),
+            {'id': asset_id, 'patch': json.dumps(patch)},
+        )
+        db.commit()
+
 asset_repo = AssetRepository()

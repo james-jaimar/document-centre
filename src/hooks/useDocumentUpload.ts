@@ -882,6 +882,10 @@ export function useDocumentUpload(
           status: asset.status,
           awaiting_review: hasAdvisory,
         };
+        // Font check from the print server, taken from the customer's own
+        // file before anything rewrote it (see order-engine/font-gate.ts).
+        const fontReport = (asset.metadata as { fonts?: unknown } | null | undefined)?.fonts;
+        if (fontReport && typeof fontReport === "object") preflight.fonts = fontReport;
         if (printReadyDone) preflight.print_ready_done = true;
         if (detectedSize) preflight.detected_size = detectedSize;
         if (customSizeMatch) {

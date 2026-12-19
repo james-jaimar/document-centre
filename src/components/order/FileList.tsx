@@ -4,6 +4,12 @@ import { cn } from "@/lib/utils";
 import { useState } from "react";
 import { useSignedThumbnailUrl } from "@/lib/thumbnailUtils";
 import { useMeasurementUnit } from "@/hooks/useMeasurementUnit";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  FONT_SIGN_OFF_TEXT,
+  describeFonts,
+  fontGateState,
+} from "../../../supabase/functions/order-engine/font-gate";
 
 type Document = Tables<"documents">;
 
@@ -25,6 +31,8 @@ interface FileListProps {
    * job (or the session lock). Surfaced as an inline ⚠ warning chip.
    */
   mismatchDocIds?: Set<string>;
+  /** Record (or withdraw) the customer's sign-off on a converted file. */
+  onAcceptFonts?: (docId: string, accepted: boolean) => Promise<void>;
 }
 
 function ThumbnailImage({ storagePath, className }: { storagePath: string; className?: string }) {
@@ -42,7 +50,22 @@ export default function FileList({
   onDelete,
   onEditPosterImage,
   mismatchDocIds,
+  onAcceptFonts,
 }: FileListProps) {
+  const [signingIds, setSigningIds] = useState<Set<string>>(new Set());
+  const handleAcceptFonts = async (docId: string, accepted: boolean) => {
+    if (!onAcceptFonts || signingIds.has(docId)) return;
+    setSigningIds((prev) => new Set(prev).add(docId));
+    try {
+      await onAcceptFonts(docId, accepted);
+    } finally {
+      setSigningIds((prev) => {
+        const next = new Set(prev);
+        next.delete(docId);
+        return next;
+      });
+    }
+  };
   const { fmtSize } = useMeasurementUnit();
   const [reprocessingIds, setReprocessingIds] = useState<Set<string>>(new Set());
   const [deletingIds, setDeletingIds] = useState<Set<string>>(new Set());
@@ -113,11 +136,13 @@ export default function FileList({
         const hasGaps = thumbnailGaps.length > 0;
         const hasSizeMismatch = !!mismatchDocIds?.has(doc.id);
         const isPosterImage = !!preflight?.poster_image?.source_storage_path;
-
+        const fontState = fontGateState(preflight);
+        const fontNotice = describeFonts(preflight);
+        const fontsRejected = fontState === "rejected";
 
         return (
+          <div key={doc.id} className="space-y-1.5">
           <div
-            key={doc.id}
             onClick={() => isReady && onSelect(doc.id)}
             className={cn(
               "flex items-center gap-2 rounded-xl border p-2 transition-all",
@@ -231,14 +256,52 @@ export default function FileList({
               )}
               {isProcessing || isReprocessing || isRecovering ? (
                 <Loader2 className="h-4 w-4 text-muted-foreground animate-spin" />
-              ) : isError ? (
+              ) : isError || fontsRejected ? (
                 <AlertCircle className="h-4 w-4 text-destructive" />
-              ) : awaitingReview ? (
+              ) : awaitingReview || fontState === "needs_acceptance" ? (
                 <Eye className="h-4 w-4 text-warning" />
               ) : (
                 <CheckCircle2 className="h-4 w-4 text-primary" />
               )}
             </div>
+          </div>
+          {fontNotice && (
+            <div
+              role={fontNotice.tone === "reject" ? "alert" : undefined}
+              className={cn(
+                "rounded-xl border p-2.5 text-xs space-y-1.5",
+                fontNotice.tone === "reject"
+                  ? "border-destructive/40 bg-destructive/5 text-foreground"
+                  : "border-warning/40 bg-warning/10 text-foreground",
+              )}
+            >
+              <p className="font-semibold flex items-center gap-1.5">
+                {fontNotice.tone === "reject" ? (
+                  <AlertCircle className="h-3.5 w-3.5 text-destructive shrink-0" />
+                ) : (
+                  <Eye className="h-3.5 w-3.5 text-warning shrink-0" />
+                )}
+                {fontNotice.title}
+              </p>
+              {fontNotice.lines.map((line) => (
+                <p key={line} className="text-muted-foreground">{line}</p>
+              ))}
+              {fontNotice.tone === "confirm" && (
+                <label className="flex items-start gap-2 pt-1 cursor-pointer">
+                  <Checkbox
+                    className="mt-0.5"
+                    checked={fontState === "accepted"}
+                    disabled={!onAcceptFonts || !isReady || signingIds.has(doc.id)}
+                    onCheckedChange={(value) => void handleAcceptFonts(doc.id, value === true)}
+                  />
+                  <span className="font-medium">{FONT_SIGN_OFF_TEXT}</span>
+                </label>
+              )}
+              {fontNotice.tone === "confirm" && !isReady && (
+                <p className="text-muted-foreground">You can confirm once the preview has finished loading.</p>
+              )}
+            </div>
+          )}
           </div>
         );
       })}

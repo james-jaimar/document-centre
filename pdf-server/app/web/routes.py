@@ -111,6 +111,12 @@ def create_asset(payload: AssetCreate, db: Session = Depends(get_db)):
                     "boxes": info["boxes"],
                     "status": "normalized",
                 })
+                # Font check on the customer's own file, before anything
+                # rewrites it. Stored once; later steps embed fonts and would
+                # otherwise hide what the upload was missing.
+                from app.services.font_check import pdf_font_report
+                fonts = pdf_font_report(src)
+                asset_repo.merge_metadata(db, asset_id, {"fonts": fonts})
                 inline = {
                     "page_count": info["page_count"],
                     "width_pt": info["width_pt"],
@@ -118,6 +124,7 @@ def create_asset(payload: AssetCreate, db: Session = Depends(get_db)):
                     "boxes": info["boxes"],
                     "mixed_orientation": bool(info.get("mixed_orientation")),
                     "status": "normalized",
+                    "fonts": fonts,
                 }
         except Exception as exc:
             # Non-fatal — fall through to legacy auto_queue / explicit inspect.

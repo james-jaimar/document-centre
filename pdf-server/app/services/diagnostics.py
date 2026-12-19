@@ -83,4 +83,16 @@ def get_diagnostics() -> dict:
         },
         "redis": redis_ping(),
         "icc_profiles": list_icc_profiles(),
+        "fonts": _font_library_summary(),
     }
+
+
+def _font_library_summary() -> dict:
+    """Installed font count and any substitution-table entry with no
+    installed stand-in (see app/services/font_check.py)."""
+    try:
+        from app.services.font_check import library_gaps
+
+        return library_gaps()
+    except Exception as exc:
+        return {"error": str(exc)}

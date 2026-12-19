@@ -3951,6 +3951,25 @@ class PdfOps:
         }
 
 
+    def ensure_fonts_embedded(self, src: Path, out_pdf: Path) -> tuple[Path, dict]:
+        """Return a PDF in which every font is embedded (or outlined).
+
+        ``(path, report)``: ``path`` is ``src`` when nothing needed doing or
+        the repair failed, otherwise ``out_pdf``. See ``font_check``.
+        """
+        from app.services import font_check
+
+        try:
+            report = font_check.fix_pdf_fonts(src, out_pdf, gs_bin=settings.ghostscript_bin)
+        except Exception as exc:  # noqa: BLE001 - never block the pipeline
+            logger.warning("ensure_fonts_embedded failed (non-fatal): %s", exc)
+            return src, {"mode": "failed", "error": str(exc)[:300]}
+        if report.get("mode") in ("embedded", "outlined") and out_pdf.exists():
+            return out_pdf, report
+        if report.get("mode") == "failed":
+            logger.warning("ensure_fonts_embedded: %s", report.get("error"))
+        return src, report
+
     def prepare_for_product(
         self,
         src: Path,
@@ -3990,6 +4009,16 @@ class PdfOps:
 
         stats: dict = {"steps": []}
         current = src
+
+        # ── Step 0: Fonts ────────────────────────────────────────────
+        # Runs first so the customer's preview and the print file are made
+        # from the same embedded fonts. Never blocks the upload.
+        current, fonts_fix = self.ensure_fonts_embedded(
+            current, out_pdf.parent / "prepare_fonts.pdf"
+        )
+        stats["fonts"] = fonts_fix
+        if fonts_fix.get("mode") in ("embedded", "outlined"):
+            stats["steps"].append(f"fonts:{fonts_fix['mode']}")
 
         # ── Step 1: CMYK ─────────────────────────────────────────────
         # to_print_ready_cmyk now snapshots and re-stamps TrimBox/BleedBox/

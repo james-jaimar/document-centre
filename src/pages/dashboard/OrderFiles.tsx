@@ -37,6 +37,7 @@ import { trimDocumentToFirstPages } from "@/lib/trimPdfPages";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ArrowRight, ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
+import { FONT_SIGN_OFF_VERSION, fontBlocker } from "../../../supabase/functions/order-engine/font-gate";
 import { supabase } from "@/integrations/supabase/client";
 import { resize, rotate, pollJob, cropRasterize, getAsset, getDerivedFiles, ensureFreshAsset, inspectAsset, normalizeOrientation, printReady, prepareForProduct } from "@/lib/documentCentreApi";
 import { copyS3Object } from "@/lib/s3Storage";
@@ -2724,7 +2725,20 @@ export default function OrderFiles() {
   }, [isPerfectBound, orderItem, documents, sections, addSection, orientationViolations, assertOrientationOk]);
   const innerPages = sections.filter((s) => s.section_type === "body").reduce((n, s) => n + sectionPageCount(s, documents), 0);
   const bodyLimit = checkPageLimits(innerPages, productFamily?.printing_rules ?? {}, { perfectBound: isPerfectBound });
-  const canContinue = sections.length > 0 && orientationViolations.size === 0 && (!isPerfectBound || (innerPages > 0 && bodyLimit.ok));
+  // Fonts: a rejected file, or a converted one the customer has not signed
+  // off, cannot go further (order-engine applies the same rule).
+  const fontBlockMessage = fontBlocker(documents ?? []);
+  const canContinue = sections.length > 0 && orientationViolations.size === 0 && !fontBlockMessage && (!isPerfectBound || (innerPages > 0 && bodyLimit.ok));
+  const handleAcceptFonts = async (docId: string, accepted: boolean) => {
+    const { data: fresh, error: readError } = await supabase.from("documents").select("preflight_data").eq("id", docId).maybeSingle();
+    if (readError) { toast.error("Could not save your confirmation", { description: readError.message }); return; }
+    const next = { ...((fresh?.preflight_data as Record<string, unknown> | null) ?? {}) };
+    if (accepted) next.fonts_acceptance = { accepted_at: new Date().toISOString(), version: FONT_SIGN_OFF_VERSION };
+    else delete next.fonts_acceptance;
+    const { error } = await supabase.from("documents").update({ preflight_data: next as any }).eq("id", docId);
+    if (error) { toast.error("Could not save your confirmation", { description: error.message }); return; }
+    refetchDocuments();
+  };
 
   if (loading && !isNewMode) {
     return (
@@ -2772,6 +2786,7 @@ export default function OrderFiles() {
         </div>
       </div>
 
+      {fontBlockMessage && <p role="status" className="text-sm font-medium text-destructive">{fontBlockMessage}</p>}
       {isPerfectBound && <p className="text-sm text-muted-foreground">Upload your inner pages first. Choose paper next, then add your cover.</p>}
       {isPerfectBound && innerPages > 0 && !bodyLimit.ok && <p role="alert" className="text-sm text-destructive">{"message" in bodyLimit ? bodyLimit.message : null}</p>}
 
@@ -2820,6 +2835,7 @@ export default function OrderFiles() {
             onDelete={handleDeleteDocument}
             onEditPosterImage={handleEditPosterImage}
             mismatchDocIds={mismatchDocIds}
+            onAcceptFonts={handleAcceptFonts}
           />
         </div>
 

@@ -473,6 +473,31 @@ async function tenantTaxFraction(
 // ── Action handlers ─────────────────────────────────────────
 
 
+/** The font reason this cart cannot be ordered, or null. A lookup failure
+ *  does not block the order: the print server still embeds or outlines every
+ *  font when it builds the print file. */
+async function checkCartFonts(
+  admin: ReturnType<typeof createClient>,
+  cartOrderId: string | null,
+): Promise<string | null> {
+  if (!cartOrderId || typeof cartOrderId !== "string") return null;
+  try {
+    const { data: items, error: itemsError } = await admin.from("order_items").select("id").eq("order_id", cartOrderId);
+    if (itemsError) throw itemsError;
+    const itemIds = (items ?? []).map((i: any) => i.id);
+    if (!itemIds.length) return null;
+    const { data: docs, error: docsError } = await admin
+      .from("documents")
+      .select("file_name, preflight_data")
+      .in("order_item_id", itemIds);
+    if (docsError) throw docsError;
+    return fontBlocker((docs ?? []) as FontGateDoc[]);
+  } catch (e) {
+    console.warn("[order-engine] font gate lookup failed (non-fatal):", e);
+    return null;
+  }
+}
+
 async function createOrderWithJobs(
   admin: ReturnType<typeof createClient>,
   userId: string,
@@ -505,6 +530,11 @@ async function createOrderWithJobs(
     const addrMsg = validateDeliveryAddress(delivery_address);
     if (addrMsg) return err(addrMsg);
   }
+
+  // Font gate — a file with a font we could not embed or match, or a
+  // converted file the customer has not signed off, never reaches a printer.
+  const fontMsg = await checkCartFonts(admin, order?.metadata?.cart_order_id ?? null);
+  if (fontMsg) return json({ error: fontMsg, code: "fonts_not_approved" }, 400);
 
   // Split delivery: every copy of every job must go to exactly one address,
   // and the per-address fees must add up to the delivery charge.

@@ -12,6 +12,7 @@ from app.services.storage import StorageService
 from app.services.files import Workspace, cache_get, cache_put, unique_name
 from app.services.pdf_ops import pdf_ops
 from app.services.derived_files import derived_file_repo
+from app.services import font_check
 from app.core.queue import enqueue
 
 storage = StorageService()
@@ -449,7 +450,11 @@ def convert_office(self, asset_id: str, job_id: str):
             src = ws.path(src_name)
             storage.download(asset["source_storage_path"], src)
 
-            # 2) Convert with LibreOffice
+            # 2) Check the fonts the document asks for against this server's
+            #    library, then convert with LibreOffice. LibreOffice embeds
+            #    whatever it substituted, so the PDF alone cannot tell.
+            fonts = font_check.office_font_report(src)
+            asset_repo.merge_metadata(db, asset_id, {"fonts": fonts})
             converted = pdf_ops.office_to_pdf(src, ws.path("converted"))
 
             # 3) Upload converted PDF
@@ -485,6 +490,7 @@ def convert_office(self, asset_id: str, job_id: str):
                 "page_count": info["page_count"],
                 "width_pt": info["width_pt"],
                 "height_pt": info["height_pt"],
+                "fonts": fonts,
             }
             job_repo.mark_done(db, job_id, result)
             return result
@@ -643,6 +649,7 @@ def print_ready(
         prefix = _tenant_prefix(asset.get("source_storage_path"))
         with Workspace() as ws:
             src = _download_asset_pdf(db, asset_id, ws)
+            src, fonts_fix = pdf_ops.ensure_fonts_embedded(src, ws.path("fonts-fixed.pdf"))
             out_pdf = ws.path("print-ready.pdf")
             # Note: we deliberately do NOT catch FileNotFoundError /
             # ValueError from to_print_ready_cmyk here. A missing ICC
@@ -692,6 +699,8 @@ def print_ready(
                 "print_ready_profile": dest_profile,
                 "print_ready_intent": intent,
             }
+            if fonts_fix.get("mode") != "none":
+                new_meta["fonts_fix"] = fonts_fix
             asset_repo.update_asset(db, asset_id, {
                 "normalized_storage_path": storage_path,
                 "page_count": info["page_count"],
@@ -777,6 +786,7 @@ def prepare_for_product(
             "intent": intent,
             "respect_trim_box": respect_trim_box,
             "trim_pipeline": 2,
+            "fonts_pipeline": 1,
         }
         existing_meta = asset.get("metadata") or {}
         if existing_meta.get("prepare_for_product_sig") == prepare_sig:
@@ -839,6 +849,8 @@ def prepare_for_product(
             # Update metadata to record what was done
             existing_meta = asset.get("metadata") or {}
             new_meta = {**existing_meta, "prepare_for_product_sig": prepare_sig}
+            if (stats.get("fonts") or {}).get("mode", "none") != "none":
+                new_meta["fonts_fix"] = stats["fonts"]
             if dest_profile:
                 new_meta["print_ready_profile"] = dest_profile
                 new_meta["print_ready_intent"] = intent
