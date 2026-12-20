@@ -222,14 +222,15 @@ def test_fix_leaves_a_compliant_pdf_untouched(tmp_path):
 
 
 @needs_gs
-def test_fix_outlines_when_no_font_file_can_be_embedded(tmp_path):
+def test_fix_refuses_an_unknown_font_instead_of_outlining_a_generic_substitute(tmp_path):
     src = _pdf_with_fonts(tmp_path / "a.pdf", {"Courier": "WeddingSwirl"})
     out = tmp_path / "fixed.pdf"
 
     report = fc.fix_pdf_fonts(src, out, library=FakeLibrary([]))
 
-    assert report["mode"] == "outlined"
-    assert fc.audit_pdf_fonts(out) == []  # no fonts at all: nothing for a RIP to replace
+    assert report["mode"] == "failed"
+    assert "WeddingSwirl" in report["fonts"]
+    assert not out.exists()
 
 
 # ── Office files ─────────────────────────────────────────────────────────
@@ -298,3 +299,13 @@ def test_every_substitute_named_in_the_tables_is_a_real_target():
     for table in (fc.EXACT_FIT, fc.SIMILAR):
         for family, targets in table.items():
             assert targets and family not in targets
+
+@needs_gs
+def test_outlines_use_the_same_explicit_font_map(tmp_path):
+    sans, serif = _real_fonts()
+    lib = FakeLibrary(["Liberation Sans", "Liberation Serif", "EB Garamond"],
+        {"Liberation Sans": sans, "Liberation Serif": serif, "EB Garamond": serif})
+    src = _pdf_with_fonts(tmp_path / "a.pdf", {"Courier": "Garamond"})
+    out = tmp_path / "outlined.pdf"
+    assert fc.fix_pdf_fonts(src, out, library=lib, outline_always=True)["mode"] == "outlined"
+    assert fc.audit_pdf_fonts(out) == []

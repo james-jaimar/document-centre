@@ -32,6 +32,7 @@ import {
 } from "@/components/ui/dialog";
 import { ArrowLeft, Settings2, Loader2, ShoppingCart, Minus, Plus } from "lucide-react";
 import { toast } from "sonner";
+import { fontBlocker } from "../../../supabase/functions/order-engine/font-gate";
 import { useSidebarCollapse } from "@/hooks/useSidebarCollapse";
 import { useRegionalPricing } from "@/hooks/useRegionalPricing";
 import { useMeasurementUnit } from "@/hooks/useMeasurementUnit";

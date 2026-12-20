@@ -186,3 +186,11 @@
 - [x] Template setting and production-panel note
 - [ ] Confirm on a real job after the next print-server deployment (needs the Cloud Run build to finish)
 - [ ] Owner decision: replace the older "scale up" bleed used for print-to-edge products at the print-ready step
+
+## Font checks and the extended library
+- [x] Inventory bundled Microsoft fonts and add extended open font coverage to the image
+- [x] Audit original PDF and Office fonts; embed approved replacements, outline only when needed, reject unknown fonts
+- [x] Customer notice/sign-off and file/cart/server gates; freeze the saved confirmation on placed jobs
+- [ ] Run regression tests, browser check and independent review
+- [ ] Verify a real Office upload and print file after the GCP/Amplify deployment (needs deployed services and signed-in access)
+- [ ] Confirm the existing proprietary fonts' server/embedding licences (owner must supply licence confirmation)

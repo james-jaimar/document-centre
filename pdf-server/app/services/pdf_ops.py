@@ -3959,15 +3959,11 @@ class PdfOps:
         """
         from app.services import font_check
 
-        try:
-            report = font_check.fix_pdf_fonts(src, out_pdf, gs_bin=settings.ghostscript_bin)
-        except Exception as exc:  # noqa: BLE001 - never block the pipeline
-            logger.warning("ensure_fonts_embedded failed (non-fatal): %s", exc)
-            return src, {"mode": "failed", "error": str(exc)[:300]}
+        report = font_check.fix_pdf_fonts(src, out_pdf, gs_bin=settings.ghostscript_bin)
+        if report.get("mode") == "failed":
+            raise ValueError("This file cannot be printed safely: " + str(report.get("error", "Fonts could not be embedded")))
         if report.get("mode") in ("embedded", "outlined") and out_pdf.exists():
             return out_pdf, report
-        if report.get("mode") == "failed":
-            logger.warning("ensure_fonts_embedded: %s", report.get("error"))
         return src, report
 
     def prepare_for_product(
@@ -4012,7 +4008,8 @@ class PdfOps:
 
         # ── Step 0: Fonts ────────────────────────────────────────────
         # Runs first so the customer's preview and the print file are made
-        # from the same embedded fonts. Never blocks the upload.
+        # from the same embedded fonts. A font we cannot safely repair stops
+        # preparation; the upload notice tells the customer to replace it.
         current, fonts_fix = self.ensure_fonts_embedded(
             current, out_pdf.parent / "prepare_fonts.pdf"
         )

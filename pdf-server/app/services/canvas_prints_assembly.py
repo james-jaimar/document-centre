@@ -343,6 +343,8 @@ def assemble_canvas_prints(
         storage_path = unique_name(
             f"production/print-ready/{job_number}/canvas-{idx + 1:02d}", ".pdf",
         )
+        from app.services.pdf_ops import pdf_ops
+        out_pdf, _font_report = pdf_ops.ensure_fonts_embedded(out_pdf, workspace.path("canvas-fonts.pdf"))
         storage.upload(out_pdf, storage_path, "application/pdf")
         paths.append(storage_path)
 

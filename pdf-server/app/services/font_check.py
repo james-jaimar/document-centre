@@ -67,13 +67,9 @@ EXACT_FIT: dict[str, list[str]] = {
     "Calibri": ["Carlito"],
     "Cambria": ["Caladea"],
     "Palatino": ["P052", "TeX Gyre Pagella"],
-    "Palatino Linotype": ["P052", "TeX Gyre Pagella"],
-    "Book Antiqua": ["P052", "TeX Gyre Pagella"],
     "Bookman": ["URW Bookman", "TeX Gyre Bonum"],
     "ITC Bookman": ["URW Bookman", "TeX Gyre Bonum"],
-    "Bookman Old Style": ["URW Bookman", "TeX Gyre Bonum"],
     "New Century Schoolbook": ["C059", "TeX Gyre Schola"],
-    "Century Schoolbook": ["C059", "TeX Gyre Schola"],
     "Avant Garde": ["URW Gothic", "TeX Gyre Adventor"],
     "ITC Avant Garde Gothic": ["URW Gothic", "TeX Gyre Adventor"],
     "Zapf Chancery": ["Z003", "TeX Gyre Chorus"],
@@ -85,6 +81,10 @@ EXACT_FIT: dict[str, list[str]] = {
 
 #: Looks alike but is spaced differently, so the customer must sign it off.
 SIMILAR: dict[str, list[str]] = {
+    "Book Antiqua": ["P052", "TeX Gyre Pagella"],
+    "Palatino Linotype": ["P052", "TeX Gyre Pagella"],
+    "Bookman Old Style": ["URW Bookman", "TeX Gyre Bonum"],
+    "Century Schoolbook": ["C059", "TeX Gyre Schola"],
     # Tahoma itself is installed (the metric-compatible Wine build); these
     # only apply on a machine without it.
     "Tahoma": ["Verdana", "DejaVu Sans"],
@@ -474,8 +474,6 @@ def _replacement_file(row: dict[str, Any], library: FontLibrary) -> tuple[str | 
     for table in (_EXACT_BY_KEY, _SIMILAR_BY_KEY):
         if key in table:
             candidates.extend(table[key][1])
-    if decision["action"] == "missing":
-        candidates.extend(_LAST_RESORT)
     for family in candidates:
         path = library.file_for(family, row["bold"], row["italic"])
         # Ghostscript cannot address one face inside a .ttc collection by path.
@@ -549,6 +547,9 @@ def fix_pdf_fonts(
         return {"mode": "none", "fonts": []}
 
     names = sorted({m["name"] for m in missing})
+    unknown = [m["name"] for m in missing if m["type"] == "Type0" or classify_font(m["family"], library)["action"] == "missing"]
+    if unknown:
+        return {"mode": "failed", "fonts": unknown, "error": "Font not embedded and no approved match is installed: " + ", ".join(unknown)}
     if missing and not outline_always:
         try:
             if _embed_with_fontmap(src, out_pdf, missing, library, gs_bin, timeout):
@@ -556,7 +557,13 @@ def fix_pdf_fonts(
         except Exception as exc:  # noqa: BLE001
             log.warning("font_check: embedding failed, outlining instead: %s", exc)
     try:
-        outline_pdf_fonts(src, out_pdf, gs_bin=gs_bin, timeout=timeout)
+        if missing:
+            # Never let Ghostscript pick its own generic fallback. The same
+            # explicit font map used for embedding must be used for outlines.
+            if not _embed_with_fontmap(src, out_pdf, missing, library, gs_bin, timeout, outline=True):
+                raise RuntimeError("Could not outline using the approved font files")
+        else:
+            outline_pdf_fonts(src, out_pdf, gs_bin=gs_bin, timeout=timeout)
         left = _unembedded(out_pdf)
         if left:
             raise RuntimeError(f"fonts remain after outlining: {[f['name'] for f in left]}")
@@ -573,6 +580,8 @@ def _embed_with_fontmap(
     library: FontLibrary,
     gs_bin: str,
     timeout: int,
+    *,
+    outline: bool = False,
 ) -> bool:
     """Embed a chosen file for every missing font. False = could not be done
     safely (the caller outlines instead).
@@ -622,9 +631,16 @@ def _embed_with_fontmap(
         staged = work / "embedded.pdf"
         boxes = _snapshot_boxes(src)
         args = _gs_base(gs_bin, [str(work), *{str(Path(p).parent) for p in entries.values()}])
-        _run_gs([*args, f"-sFONTMAP={fontmap}"], aliased, staged, timeout)
+        _run_gs([*args, f"-sFONTMAP={fontmap}", *(["-dNoOutputFonts"] if outline else [])], aliased, staged, timeout)
         if _unembedded(staged):
             return False
+        # A damaged or incomplete Fontmap can produce a valid PDF while
+        # dropping whole lines. Check text survival before publishing it.
+        if not outline:
+            before = _pdf_text(src)
+            after = _pdf_text(staged)
+            if before is None or after is None or before != after:
+                raise RuntimeError("Text changed or disappeared while embedding fonts")
         with pikepdf.open(str(staged)) as check:
             if len(check.pages) != len(boxes):
                 return False
@@ -770,3 +786,11 @@ def office_font_report(src: Path, library: FontLibrary | None = None) -> dict[st
         {"family": name, **classify_font(name, library, office=True)} for name in requested
     ]
     return summarise(decided, source="office", converted_document=True)
+
+
+def _pdf_text(src: Path) -> str | None:
+    tool = shutil.which("pdftotext")
+    if not tool:
+        return None
+    result = subprocess.run([tool, str(src), "-"], capture_output=True, text=True, timeout=120)
+    return re.sub(r"\s", "", result.stdout) if result.returncode == 0 else None

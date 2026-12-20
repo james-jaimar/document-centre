@@ -4,12 +4,10 @@ import { cn } from "@/lib/utils";
 import { useState } from "react";
 import { useSignedThumbnailUrl } from "@/lib/thumbnailUtils";
 import { useMeasurementUnit } from "@/hooks/useMeasurementUnit";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
-  FONT_SIGN_OFF_TEXT,
-  describeFonts,
   fontGateState,
 } from "../../../supabase/functions/order-engine/font-gate";
+import FontNotice from "./FontNotice";
 
 type Document = Tables<"documents">;
 
@@ -137,7 +135,6 @@ export default function FileList({
         const hasSizeMismatch = !!mismatchDocIds?.has(doc.id);
         const isPosterImage = !!preflight?.poster_image?.source_storage_path;
         const fontState = fontGateState(preflight);
-        const fontNotice = describeFonts(preflight);
         const fontsRejected = fontState === "rejected";
 
         return (
@@ -265,43 +262,11 @@ export default function FileList({
               )}
             </div>
           </div>
-          {fontNotice && (
-            <div
-              role={fontNotice.tone === "reject" ? "alert" : undefined}
-              className={cn(
-                "rounded-xl border p-2.5 text-xs space-y-1.5",
-                fontNotice.tone === "reject"
-                  ? "border-destructive/40 bg-destructive/5 text-foreground"
-                  : "border-warning/40 bg-warning/10 text-foreground",
-              )}
-            >
-              <p className="font-semibold flex items-center gap-1.5">
-                {fontNotice.tone === "reject" ? (
-                  <AlertCircle className="h-3.5 w-3.5 text-destructive shrink-0" />
-                ) : (
-                  <Eye className="h-3.5 w-3.5 text-warning shrink-0" />
-                )}
-                {fontNotice.title}
-              </p>
-              {fontNotice.lines.map((line) => (
-                <p key={line} className="text-muted-foreground">{line}</p>
-              ))}
-              {fontNotice.tone === "confirm" && (
-                <label className="flex items-start gap-2 pt-1 cursor-pointer">
-                  <Checkbox
-                    className="mt-0.5"
-                    checked={fontState === "accepted"}
-                    disabled={!onAcceptFonts || !isReady || signingIds.has(doc.id)}
-                    onCheckedChange={(value) => void handleAcceptFonts(doc.id, value === true)}
-                  />
-                  <span className="font-medium">{FONT_SIGN_OFF_TEXT}</span>
-                </label>
-              )}
-              {fontNotice.tone === "confirm" && !isReady && (
-                <p className="text-muted-foreground">You can confirm once the preview has finished loading.</p>
-              )}
-            </div>
-          )}
+          <FontNotice
+            preflight={preflight}
+            canConfirm={!!onAcceptFonts && isReady && hasThumbnails && !hasGaps && !signingIds.has(doc.id)}
+            onConfirm={(accepted) => void handleAcceptFonts(doc.id, accepted)}
+          />
           </div>
         );
       })}

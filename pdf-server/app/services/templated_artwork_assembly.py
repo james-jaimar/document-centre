@@ -1301,6 +1301,8 @@ def assemble_templated_artwork(
     storage_path = unique_name(
         f"production/print-ready/{job_number}/templated-artwork", ".pdf",
     )
+    from app.services.pdf_ops import pdf_ops
+    final_pdf, _font_report = pdf_ops.ensure_fonts_embedded(final_pdf, workspace.path("template-fonts.pdf"))
     storage.upload(final_pdf, storage_path, "application/pdf")
 
 

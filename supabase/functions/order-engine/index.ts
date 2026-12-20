@@ -1,10 +1,11 @@
 import { validateConsignments, consignmentRows, type ConsignmentInput } from "./consignments.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { processAutoRefund } from "../_shared/refunds.ts";
 import { activateHeldOrder as activateHeldOrderShared } from "../_shared/activate-held-order.ts";
 import { mirrorSupplierOrders } from "../_shared/supplier-mirror.ts";
 import { artworkRevision } from "./artwork-revision.ts";
 import { bookshelfOperation } from "./bookshelf.ts";
+import { fontBlocker, type FontGateDoc } from "./font-gate.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -29,7 +30,7 @@ function err(message: string, status = 400) {
 // but branch-scoped memberships only authorise actions on orders in their
 // own branch. Returns null on success, or an error message string on denial.
 async function assertOrderStaffAccess(
-  admin: ReturnType<typeof createClient>,
+  admin: SupabaseClient<any>,
   userId: string,
   order: { app_id: string | null; tenant_id: string | null; branch_id: string | null },
   opts: { adminOnly?: boolean } = {},
@@ -73,7 +74,7 @@ async function assertOrderStaffAccess(
 }
 
 // ── Side-effect helpers (fire-and-forget) ───────────────────
-async function isDemoOrder(admin: ReturnType<typeof createClient>, order_id: string): Promise<boolean> {
+async function isDemoOrder(admin: SupabaseClient<any>, order_id: string): Promise<boolean> {
   try {
     const { data } = await admin.from("orders").select("is_demo").eq("id", order_id).maybeSingle();
     return !!(data as any)?.is_demo;
@@ -147,7 +148,7 @@ function clients(authHeader: string) {
 // client can't place a collection order at a delivery-only tenant.
 // Returns null when allowed, or an error string.
 async function checkFulfilmentAllowed(
-  admin: ReturnType<typeof createClient>,
+  admin: SupabaseClient<any>,
   tenant_id: string | null | undefined,
   branch_id: string | null | undefined,
   fulfillment_type: string | null | undefined,
@@ -190,7 +191,7 @@ async function checkFulfilmentAllowed(
 // read-only (no/cancelled/past_due subscription) AND the caller cannot bypass
 // (platform admin or tenant owner/admin for the branch's tenant).
 async function checkBranchGate(
-  admin: ReturnType<typeof createClient>,
+  admin: SupabaseClient<any>,
   userId: string,
   branch_id: string | null | undefined,
 ): Promise<string | null> {
@@ -242,7 +243,7 @@ type CreditFacility = {
 };
 
 async function resolveCreditFacility(
-  admin: ReturnType<typeof createClient>,
+  admin: SupabaseClient<any>,
   tenantId: string,
   profileId: string,
   branchId: string | null,
@@ -298,7 +299,7 @@ async function resolveCreditFacility(
 
 /** Current outstanding balance on the facility's account ledger. */
 async function accountBalance(
-  admin: ReturnType<typeof createClient>,
+  admin: SupabaseClient<any>,
   tenantId: string,
   facility: CreditFacility,
 ): Promise<number> {
@@ -354,7 +355,7 @@ interface SamplePackConfig {
 }
 
 async function resolveSamplePackConfig(
-  admin: ReturnType<typeof createClient>,
+  admin: SupabaseClient<any>,
   tenantId: string,
 ): Promise<SamplePackConfig> {
   const { data } = await admin
@@ -384,7 +385,7 @@ function jobFamilyId(job: any): string | null {
 
 /** Returns an error message when this sample pack order may not be placed. */
 async function checkSamplePack(
-  admin: ReturnType<typeof createClient>,
+  admin: SupabaseClient<any>,
   tenantId: string,
   profileId: string,
   jobs: any[],
@@ -454,7 +455,7 @@ async function checkSamplePack(
 
 /** Tenant VAT rate as a fraction (0.15), 0 when tax is off. */
 async function tenantTaxFraction(
-  admin: ReturnType<typeof createClient>,
+  admin: SupabaseClient<any>,
   tenantId: string,
 ): Promise<number> {
   const { data } = await admin
@@ -473,33 +474,57 @@ async function tenantTaxFraction(
 // ── Action handlers ─────────────────────────────────────────
 
 
-/** The font reason this cart cannot be ordered, or null. A lookup failure
- *  does not block the order: the print server still embeds or outlines every
- *  font when it builds the print file. */
+/** Resolve the saved source files and freeze their font reports/sign-offs
+ * beside the production spec. Never trust a caller-supplied font report. */
 async function checkCartFonts(
-  admin: ReturnType<typeof createClient>,
+  admin: SupabaseClient<any>,
+  userId: string,
+  tenantId: string,
   cartOrderId: string | null,
+  jobs: any[],
 ): Promise<string | null> {
-  if (!cartOrderId || typeof cartOrderId !== "string") return null;
+  const sourceIds = [...new Set(jobs.map((j) => j?.configuration?.source_order_item_id).filter(Boolean))];
+  if (!cartOrderId && !sourceIds.length) return null; // staff-created jobs with no uploaded files
   try {
-    const { data: items, error: itemsError } = await admin.from("order_items").select("id").eq("order_id", cartOrderId);
+    let query = admin.from("order_items").select("id, orders!inner(id, tenant_id, branch_id, ordered_by_profile_id, user_id)");
+    query = cartOrderId ? query.eq("order_id", cartOrderId) : query.in("id", sourceIds);
+    const { data: items, error: itemsError } = await query;
     if (itemsError) throw itemsError;
-    const itemIds = (items ?? []).map((i: any) => i.id);
-    if (!itemIds.length) return null;
-    const { data: docs, error: docsError } = await admin
-      .from("documents")
-      .select("file_name, preflight_data")
+    if (!items?.length) return "Could not check the source files. Reload your cart and try again.";
+    for (const item of items as any[]) {
+      const sourceOrder = item.orders;
+      if (sourceOrder?.tenant_id !== tenantId) return "Could not check the source files.";
+      if (sourceOrder.ordered_by_profile_id !== userId && sourceOrder.user_id !== userId) {
+        const denied = await assertOrderStaffAccess(admin, userId, sourceOrder);
+        if (denied) return "Could not check the source files.";
+      }
+    }
+    const itemIds = items.map((i: any) => i.id);
+    if (sourceIds.some((id) => !itemIds.includes(id))) return "Could not check the source files.";
+    const { data: docs, error: docsError } = await admin.from("documents")
+      .select("id, order_item_id, file_name, backend_asset_id, preflight_data")
       .in("order_item_id", itemIds);
     if (docsError) throw docsError;
-    return fontBlocker((docs ?? []) as FontGateDoc[]);
-  } catch (e) {
-    console.warn("[order-engine] font gate lookup failed (non-fatal):", e);
+    const blocker = fontBlocker((docs ?? []) as FontGateDoc[]);
+    if (blocker) return blocker;
+    for (const job of jobs) {
+      const itemId = job?.configuration?.source_order_item_id;
+      const sourceDocs = (docs ?? []).filter((d: any) => d.order_item_id === itemId);
+      job.production_specs = { ...(job.production_specs ?? {}), font_checks: sourceDocs.map((d: any) => ({
+        document_id: d.id, file_name: d.file_name, backend_asset_id: d.backend_asset_id,
+        fonts: d.preflight_data?.fonts ?? null,
+        acceptance: d.preflight_data?.fonts_acceptance ?? null,
+      })) };
+    }
     return null;
+  } catch (e) {
+    console.warn("[order-engine] font gate lookup failed:", e);
+    return "Could not check the source files. Please try again before ordering.";
   }
 }
 
 async function createOrderWithJobs(
-  admin: ReturnType<typeof createClient>,
+  admin: SupabaseClient<any>,
   userId: string,
   payload: any
 ) {
@@ -533,7 +558,7 @@ async function createOrderWithJobs(
 
   // Font gate — a file with a font we could not embed or match, or a
   // converted file the customer has not signed off, never reaches a printer.
-  const fontMsg = await checkCartFonts(admin, order?.metadata?.cart_order_id ?? null);
+  const fontMsg = await checkCartFonts(admin, userId, tenant_id, order?.metadata?.cart_order_id ?? null, jobs);
   if (fontMsg) return json({ error: fontMsg, code: "fonts_not_approved" }, 400);
 
   // Split delivery: every copy of every job must go to exactly one address,
@@ -1011,7 +1036,7 @@ async function createOrderWithJobs(
  * EFT instead. Gateways call the shared helper directly from their webhooks.
  */
 async function activateHeldOrderAction(
-  admin: ReturnType<typeof createClient>,
+  admin: SupabaseClient<any>,
   userId: string,
   payload: any,
 ) {
@@ -1042,7 +1067,7 @@ async function activateHeldOrderAction(
 
 
 async function updateJobStatus(
-  admin: ReturnType<typeof createClient>,
+  admin: SupabaseClient<any>,
   userId: string,
   payload: any
 ) {
@@ -1161,7 +1186,7 @@ const jobStageRank = (s: string | null | undefined) => JOB_STAGE_ORDER.indexOf(S
  * customer is kept informed. The customer never sees the supplier.
  */
 async function propagateSupplierStatus(
-  admin: ReturnType<typeof createClient>,
+  admin: SupabaseClient<any>,
   userId: string,
   supplierOrder: any,
   adminStatus: string,
@@ -1257,7 +1282,7 @@ async function propagateSupplierStatus(
 }
 
 async function updateOrderStatus(
-  admin: ReturnType<typeof createClient>,
+  admin: SupabaseClient<any>,
   userId: string,
   payload: any,
   opts: { skipAccess?: boolean; propagated?: boolean } = {},
@@ -1395,7 +1420,7 @@ async function updateOrderStatus(
 }
 
 async function recordPaymentEvent(
-  admin: ReturnType<typeof createClient>,
+  admin: SupabaseClient<any>,
   userId: string,
   payload: any
 ) {
@@ -1497,7 +1522,7 @@ async function recordPaymentEvent(
  *  immediately attempt to push it back through Stripe / PayFast. Falls back
  *  to "manual_required" when no online charge can be matched. */
 async function raiseRefund(
-  admin: ReturnType<typeof createClient>,
+  admin: SupabaseClient<any>,
   userId: string,
   payload: any,
 ) {
@@ -1537,7 +1562,7 @@ async function raiseRefund(
 }
 
 async function refundPayment(
-  admin: ReturnType<typeof createClient>,
+  admin: SupabaseClient<any>,
   userId: string,
   payload: any
 ) {
@@ -1611,7 +1636,7 @@ async function refundPayment(
 }
 
 async function uploadOrderDocument(
-  admin: ReturnType<typeof createClient>,
+  admin: SupabaseClient<any>,
   userId: string,
   payload: any
 ) {
@@ -1697,7 +1722,7 @@ async function uploadOrderDocument(
 }
 
 async function createJobProof(
-  admin: ReturnType<typeof createClient>,
+  admin: SupabaseClient<any>,
   userId: string,
   payload: any
 ) {
@@ -1784,7 +1809,7 @@ const ALLOWED_ATTACHMENT_EXT = /\.(pdf|jpe?g|png|webp|gif|heic|heif|docx?|xlsx?|
  * be brokered here.
  */
 async function signMessageAttachment(
-  admin: ReturnType<typeof createClient>,
+  admin: SupabaseClient<any>,
   userId: string,
   payload: any,
 ) {
@@ -1843,7 +1868,7 @@ async function signMessageAttachment(
 }
 
 async function sendMessage(
-  admin: ReturnType<typeof createClient>,
+  admin: SupabaseClient<any>,
   userId: string,
   payload: any
 ) {
@@ -1950,7 +1975,7 @@ async function sendMessage(
 }
 
 async function reorderOrder(
-  admin: ReturnType<typeof createClient>,
+  admin: SupabaseClient<any>,
   userId: string,
   payload: any
 ) {
@@ -2092,7 +2117,7 @@ async function reorderOrder(
 }
 
 async function cancelOrder(
-  admin: ReturnType<typeof createClient>,
+  admin: SupabaseClient<any>,
   userId: string,
   payload: any
 ) {
@@ -2199,7 +2224,7 @@ async function cancelOrder(
 // ── Admin-only order editing ────────────────────────────────
 
 async function fetchOrderForAdmin(
-  admin: ReturnType<typeof createClient>,
+  admin: SupabaseClient<any>,
   userId: string,
   order_id: string,
   opts: { adminOnly?: boolean } = {},
@@ -2218,7 +2243,7 @@ async function fetchOrderForAdmin(
 
 
 async function logTimeline(
-  admin: ReturnType<typeof createClient>,
+  admin: SupabaseClient<any>,
   o: any,
   userId: string,
   event_type: string,
@@ -2246,7 +2271,7 @@ async function logTimeline(
  * increased above amount_paid on a previously-paid order, notify customer.
  */
 async function recomputeAndNotify(
-  admin: ReturnType<typeof createClient>,
+  admin: SupabaseClient<any>,
   authHeader: string,
   order_id: string,
   prevPaymentStatus: string,
@@ -2293,7 +2318,7 @@ async function recomputeAndNotify(
 }
 
 async function updateOrderPricing(
-  admin: ReturnType<typeof createClient>,
+  admin: SupabaseClient<any>,
   userId: string,
   payload: any,
 ) {
@@ -2340,7 +2365,7 @@ async function updateOrderPricing(
 }
 
 async function updateJobNetPrice(
-  admin: ReturnType<typeof createClient>,
+  admin: SupabaseClient<any>,
   userId: string,
   payload: any,
 ) {
@@ -2381,7 +2406,7 @@ async function updateJobNetPrice(
 }
 
 async function addOrderAdjustment(
-  admin: ReturnType<typeof createClient>,
+  admin: SupabaseClient<any>,
   userId: string,
   payload: any,
 ) {
@@ -2411,7 +2436,7 @@ async function addOrderAdjustment(
 }
 
 async function removeOrderAdjustment(
-  admin: ReturnType<typeof createClient>,
+  admin: SupabaseClient<any>,
   userId: string,
   payload: any,
 ) {
@@ -2444,7 +2469,7 @@ async function removeOrderAdjustment(
 }
 
 async function updateOrderAddress(
-  admin: ReturnType<typeof createClient>,
+  admin: SupabaseClient<any>,
   userId: string,
   payload: any,
 ) {
@@ -2506,7 +2531,7 @@ const CUSTOMER_EDIT_ADMIN_OK = new Set(["new_order", "under_review"]);
 const CUSTOMER_EDIT_JOB_OK = new Set(["new", "awaiting_payment", "proof_pending", "on_hold"]);
 
 async function loadCustomerEditableOrder(
-  admin: ReturnType<typeof createClient>,
+  admin: SupabaseClient<any>,
   userId: string,
   order_id: string,
 ) {
@@ -2534,7 +2559,7 @@ async function loadCustomerEditableOrder(
 }
 
 /** Recompute totals from current jobs+adjustments+overheads, store on orders. */
-async function syncOrderTotals(admin: ReturnType<typeof createClient>, order_id: string) {
+async function syncOrderTotals(admin: SupabaseClient<any>, order_id: string) {
   const [{ data: jobs }, { data: adjs }, { data: o }] = await Promise.all([
     admin.from("order_jobs").select("net_price").eq("order_id", order_id),
     admin.from("order_adjustments").select("amount, status").eq("order_id", order_id),
@@ -2609,7 +2634,7 @@ async function syncOrderTotals(admin: ReturnType<typeof createClient>, order_id:
  *  auto-refund through the provider that took the original payment. Falls
  *  back to manual ("Mark refunded") if no online charge is found. */
 async function createRefundPendingAdjustment(
-  admin: ReturnType<typeof createClient>,
+  admin: SupabaseClient<any>,
   order_id: string,
   amount: number,
   description: string,
@@ -2645,7 +2670,7 @@ async function createRefundPendingAdjustment(
 }
 
 async function customerChangeQuantities(
-  admin: ReturnType<typeof createClient>,
+  admin: SupabaseClient<any>,
   userId: string,
   payload: any,
 ) {
@@ -2751,7 +2776,7 @@ const ADMIN_QTY_JOB_SAFE = new Set(["new", "awaiting_payment", "proof_pending", 
  * products correctly instead of relying on linear scaling.
  */
 async function adminChangeQuantities(
-  admin: ReturnType<typeof createClient>,
+  admin: SupabaseClient<any>,
   authHeader: string,
   userId: string,
   payload: any,
@@ -2939,7 +2964,7 @@ async function adminChangeQuantities(
 
 
 async function customerChangeFulfillment(
-  admin: ReturnType<typeof createClient>,
+  admin: SupabaseClient<any>,
   userId: string,
   payload: any,
 ) {
@@ -3009,7 +3034,7 @@ async function customerChangeFulfillment(
 }
 
 async function markRefundCompleted(
-  admin: ReturnType<typeof createClient>,
+  admin: SupabaseClient<any>,
   userId: string,
   payload: any,
 ) {
@@ -3079,7 +3104,7 @@ async function markRefundCompleted(
 // the invoice PDF, and (when notify=true and balance > 0) triggers the
 // existing payment_request email so the customer can pay the difference.
 async function adminChangeFulfillment(
-  admin: ReturnType<typeof createClient>,
+  admin: SupabaseClient<any>,
   authHeader: string,
   userId: string,
   payload: any,

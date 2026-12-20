@@ -260,6 +260,8 @@ def assemble_photo_prints(
         writer.write(f)
 
     storage_path = unique_name(f"production/print-ready/{job_number}", ".pdf")
+    from app.services.pdf_ops import pdf_ops
+    merged_local, _font_report = pdf_ops.ensure_fonts_embedded(merged_local, workspace.path("photo-fonts.pdf"))
     storage.upload(merged_local, storage_path, "application/pdf")
 
     report = {

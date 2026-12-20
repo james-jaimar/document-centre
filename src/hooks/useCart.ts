@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { fontBlocker } from "../../supabase/functions/order-engine/font-gate";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useTenantContext } from "@/hooks/useTenantContext";
@@ -550,6 +551,9 @@ export function usePlaceOrder() {
                 .order("sort_order")
             : Promise.resolve({ data: [] as any[] }),
         ]);
+
+      const fontMessage = fontBlocker((documentsData ?? []) as any[]);
+      if (fontMessage) throw new Error(fontMessage);
 
       // Note: we deliberately do NOT fetch `assets` here. The customer's
       // session cannot read that table under RLS, so it would always come

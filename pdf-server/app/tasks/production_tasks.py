@@ -664,10 +664,6 @@ def assemble_print_ready_for_job(self, job_id: str, pdf_job_id: str, force: bool
                 current, fonts_fix = pdf_ops.ensure_fonts_embedded(current, ws.path(f"fonts-{ci}.pdf"))
                 if fonts_fix.get("mode") in ("embedded", "outlined"):
                     comp_steps.append(f"fonts:{fonts_fix['mode']}")
-                elif fonts_fix.get("mode") == "failed":
-                    warnings.append(
-                        "Fonts could not be checked or embedded in this file — check it before printing."
-                    )
                 steps.extend(f"{comp}/{s}" if multi else s for s in comp_steps)
 
                 # ── Decide where the result lives ───────────────────────
@@ -696,6 +692,8 @@ def assemble_print_ready_for_job(self, job_id: str, pdf_job_id: str, force: bool
             cover_result = assemble_perfect_bound_cover(bundle, ws, storage)
             if cover_result:
                 cover_file, cover_report = cover_result
+                cover_file, cover_fonts = pdf_ops.ensure_fonts_embedded(cover_file, ws.path("cover-fonts.pdf"))
+                cover_report["fonts"] = cover_fonts
                 cover_path = unique_name(f"production/print-ready/{job_number}-perfect-bound-wrap", ".pdf")
                 storage.upload(cover_file, cover_path, "application/pdf")
                 storage_paths.append(cover_path)

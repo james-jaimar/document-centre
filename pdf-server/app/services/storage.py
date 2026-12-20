@@ -219,6 +219,14 @@ class StorageService:
     def upload(self, local_path: Path, storage_path: str, media_type: str | None = None) -> str:
         media_type = media_type or mimetypes.guess_type(local_path.name)[0] or 'application/octet-stream'
 
+        # All final production outputs pass this check, including photo,
+        # canvas, template and imposed PDFs. Uploads/previews are not changed.
+        if media_type == 'application/pdf' and 'production/' in storage_path:
+            from app.services.font_check import audit_pdf_fonts
+            missing = [f['name'] for f in audit_pdf_fonts(local_path) if not f['embedded']]
+            if missing:
+                raise ValueError('Production file has unembedded fonts: ' + ', '.join(missing))
+
         if self.mode == 'local':
             dest = self.local_root / storage_path
             dest.parent.mkdir(parents=True, exist_ok=True)
