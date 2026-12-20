@@ -288,6 +288,8 @@ def inspect_asset(self, asset_id: str, job_id: str, force: bool = False):
             and asset.get('boxes')
             and asset.get('width_pt')
             and asset.get('height_pt')
+            and isinstance(asset.get('metadata'), dict)
+            and 'fonts' in asset['metadata']
         )
 
         evt = job_event_repo.start(
@@ -333,8 +335,10 @@ def inspect_asset(self, asset_id: str, job_id: str, force: bool = False):
             meta = asset.get('metadata') if isinstance(asset.get('metadata'), dict) else {}
             is_pdf_upload = (asset.get('media_type') or '').lower() == 'application/pdf' \
                 or str(asset.get('original_filename') or '').lower().endswith('.pdf')
-            if is_pdf_upload and 'fonts' not in meta and not asset.get('normalized_storage_path'):
-                asset_repo.merge_metadata(db, asset_id, {'fonts': font_check.pdf_font_report(src)})
+            if is_pdf_upload and 'fonts' not in meta:
+                original = ws.path('original-font-check.pdf')
+                storage.download(asset['source_storage_path'], original)
+                asset_repo.merge_metadata(db, asset_id, {'fonts': font_check.pdf_font_report(original)})
             job_repo.mark_done(db, job_id, info)
             if evt:
                 job_event_repo.finish(db, evt.id, metadata=info, message=f"{info['page_count']} page(s)")

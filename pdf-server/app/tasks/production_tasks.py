@@ -67,6 +67,8 @@ def assemble_print_ready_for_job(self, job_id: str, pdf_job_id: str, force: bool
     try:
         job_repo.mark_running(db, pdf_job_id)
         bundle = load_job_bundle(job_id)
+        from app.services.font_check import require_font_signoffs
+        require_font_signoffs((bundle.job.get("production_specs") or {}).get("font_checks") or [])
 
         # ── Photo-prints branch ─────────────────────────────────────────
         # Photo-prints jobs upload raw images (JPEG/PNG/etc.) instead of

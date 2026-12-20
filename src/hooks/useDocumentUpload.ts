@@ -589,6 +589,8 @@ export function useDocumentUpload(
       // hands the prepared PDF over a shared on-disk cache — saving one
       // S3 round-trip AND the prepare→previews polling gap.
       let previewJobId: string | null = null;
+      let preparationError: string | null = null;
+      let preparationConfirmed = false;
       try {
         updateUpload(fileName, { progress: 52, statusText: "Preparing for print…" });
         const { job_id, preview_job_id } = await prepareForProduct(assetId, {
@@ -608,15 +610,18 @@ export function useDocumentUpload(
           // the next inspectionrelated reads happen sooner.
           updateUpload(fileName, { progress: 58, statusText: "Preparing for print…" });
         } else {
-          await pollJob(job_id, (job) => {
+          const preparedJob = await pollJob(job_id, (job) => {
             if (job.status === "pending") updateUpload(fileName, { progress: 55, statusText: "Queued — preparing…" });
             else if (job.status === "running") updateUpload(fileName, { progress: 60, statusText: "Processing…" });
           });
+          if (preparedJob.status !== "completed") throw new Error(preparedJob.error || "Print preparation failed");
+          preparationConfirmed = true;
         }
       } catch (prepareErr: any) {
         // Non-fatal — continue with the un-prepared PDF.
         console.warn("[upload] prepare-for-product failed (non-fatal):", prepareErr?.message);
         previewJobId = null;
+        preparationError = prepareErr?.message || "Print preparation failed";
       }
 
       // Persist what happened
@@ -628,8 +633,9 @@ export function useDocumentUpload(
           .maybeSingle();
         const preflight = (existing?.preflight_data as Record<string, unknown>) ?? {};
         const next: Record<string, unknown> = { ...preflight };
-        next.print_ready_done = true;
-        delete (next as any).print_ready_error;
+        next.print_ready_done = preparationConfirmed;
+        if (preparationError) next.print_ready_error = preparationError;
+        else delete next.print_ready_error;
         const asset = await getAsset(assetId);
         const processedPath = asset.normalized_storage_path ?? asset.source_storage_path;
         if (processedPath) {
@@ -644,7 +650,7 @@ export function useDocumentUpload(
         console.warn("[upload] persist print_ready flag failed:", persistErr);
       }
 
-      return { ok: true, previewJobId };
+      return { ok: !preparationError, previewJobId };
     },
     [productFamilyPrintConfig, productFamilySlug, updateUpload],
   );

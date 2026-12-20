@@ -426,7 +426,7 @@ def pdf_font_report(src: Path, library: FontLibrary | None = None) -> dict[str, 
         fonts = audit_pdf_fonts(src)
     except Exception as exc:  # noqa: BLE001
         log.warning("font_check: PDF audit failed: %s", exc)
-        return {"checked": False, "source": "pdf", "status": STATUS_OK}
+        return {"checked": False, "source": "pdf", "status": STATUS_REJECTED, "missing": []}
     decided = []
     for f in fonts:
         if f["type"] == "Type0" and not f["embedded"]:
@@ -505,7 +505,10 @@ def _gs_base(gs_bin: str, read_dirs: Iterable[str]) -> list[str]:
 def _run_gs(args: list[str], src: Path, out: Path, timeout: int) -> None:
     cmd = [*args, f"-sOutputFile={out}", "-c", "<</NeverEmbed [ ]>> setdistillerparams", "-f", str(src)]
     proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
-    if proc.returncode != 0 or not out.exists() or out.stat().st_size == 0:
+    diagnostics = (proc.stdout + proc.stderr).lower()
+    if proc.returncode != 0 or not out.exists() or out.stat().st_size == 0 or any(
+        message in diagnostics for message in ("error executing pdf token", "errors were encountered", "undefined glyph")
+    ):
         raise RuntimeError(f"ghostscript failed ({proc.returncode}): {(proc.stderr or proc.stdout)[-400:]}")
 
 
@@ -771,14 +774,15 @@ def office_requested_fonts(src: Path) -> list[str] | None:
 def office_font_report(src: Path, library: FontLibrary | None = None) -> dict[str, Any]:
     """Font report for an Office upload. Never raises.
 
-    An Office file never carries its fonts, and LibreOffice lays it out rather
-    than Word, so the customer always signs the preview off.
+    Office can carry embedded fonts, but this pipeline does not extract them.
+    LibreOffice lays out the document rather than Word, so the customer must
+    sign the converted preview off even when the installed fonts match.
     """
     library = library or system_library()
     requested = office_requested_fonts(src)
     if requested is None:
         return {
-            "checked": False, "source": "office", "status": STATUS_NEEDS_ACCEPTANCE,
+            "checked": False, "source": "office", "status": STATUS_REJECTED,
             "total": 0, "missing": [], "converted": [], "embedded_by_us": [],
             "converted_document": True,
         }
@@ -794,3 +798,16 @@ def _pdf_text(src: Path) -> str | None:
         return None
     result = subprocess.run([tool, str(src), "-"], capture_output=True, text=True, timeout=120)
     return re.sub(r"\s", "", result.stdout) if result.returncode == 0 else None
+
+
+def require_font_signoffs(checks: list[dict[str, Any]]) -> None:
+    """Validate the frozen source reports before any production assembler runs.
+    Historical jobs without reports still pass the final PDF font audit."""
+    for check in checks:
+        report = check.get("fonts") or {}
+        if report.get("status") == STATUS_REJECTED:
+            raise ValueError("Missing fonts: replace " + str(check.get("file_name") or "the source file"))
+        if report.get("status") == STATUS_NEEDS_ACCEPTANCE:
+            signed = check.get("acceptance") or {}
+            if signed.get("version") != 1 or not signed.get("accepted_at"):
+                raise ValueError("The customer must approve the converted preview: " + str(check.get("file_name") or "the source file"))

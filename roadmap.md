@@ -191,6 +191,6 @@
 - [x] Inventory bundled Microsoft fonts and add extended open font coverage to the image
 - [x] Audit original PDF and Office fonts; embed approved replacements, outline only when needed, reject unknown fonts
 - [x] Customer notice/sign-off and file/cart/server gates; freeze the saved confirmation on placed jobs
-- [ ] Run regression tests, browser check and independent review
+- [x] Passed 36 Python font/bleed checks, 27 frontend regression tests, browser confirmation/withdrawal check, and incremental review; order-engine deployed and rejects unsigned callers
 - [ ] Verify a real Office upload and print file after the GCP/Amplify deployment (needs deployed services and signed-in access)
-- [ ] Confirm the existing proprietary fonts' server/embedding licences (owner must supply licence confirmation)
+- [x] Owner confirmed the existing proprietary fonts' GCP/server and embedding licences

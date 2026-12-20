@@ -92,6 +92,10 @@ export function describeFonts(preflight: Preflight): FontNotice | null {
   if (report.status === "rejected") {
     const fonts = report.missing ?? [];
     const plural = fonts.length !== 1;
+    if (report.checked === false) return {
+      tone: "reject", title: "We couldn't check this file's fonts",
+      lines: ["Open the document on your computer, save it as a PDF with fonts embedded and upload that PDF instead. We can't print it safely until its fonts have been checked."],
+    };
     return {
       tone: "reject",
       title: "This file can't be printed as it is",

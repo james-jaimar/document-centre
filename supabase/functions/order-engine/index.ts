@@ -1,5 +1,5 @@
 import { validateConsignments, consignmentRows, type ConsignmentInput } from "./consignments.ts";
-import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { processAutoRefund } from "../_shared/refunds.ts";
 import { activateHeldOrder as activateHeldOrderShared } from "../_shared/activate-held-order.ts";
 import { mirrorSupplierOrders } from "../_shared/supplier-mirror.ts";
@@ -3479,7 +3479,7 @@ Deno.serve(async (req) => {
         break;
       }
       case "attachOrderDocument":
-        response = await attachOrderDocument(admin, userId, payload);
+        response = await uploadOrderDocument(admin, userId, payload);
         break;
       case "createJobProof":
         response = await createJobProof(admin, userId, payload);

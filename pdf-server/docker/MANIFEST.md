@@ -3086,3 +3086,13 @@ Filesystem      Size  Used Avail Use% Mounted on
 
 ---
 End of manifest.
+
+## Font library update (2026-12-20)
+
+The VPS inventory above is historical. The Cloud Run Dockerfile now installs
+an extended open font library, exposes only Wine's Tahoma faces to fontconfig,
+and loads `31-dc-font-substitutes.conf` generated from `font_check.py`.
+Bundled Microsoft/Century Gothic fonts are unchanged; owner confirmed GCP
+server and PDF embedding licences. No runtime font downloads.
+The next image build prints the font count and checks the principal families;
+`diagnostics.fonts` reports installed-family count and uncovered mappings.

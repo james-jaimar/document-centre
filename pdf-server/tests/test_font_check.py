@@ -159,7 +159,7 @@ def test_pdf_report_reads_unembedded_fonts(tmp_path):
 def test_pdf_report_survives_a_file_it_cannot_read(tmp_path):
     bad = tmp_path / "bad.pdf"
     bad.write_bytes(b"not a pdf")
-    assert fc.pdf_font_report(bad, FakeLibrary([])) == {"checked": False, "source": "pdf", "status": "ok"}
+    assert fc.pdf_font_report(bad, FakeLibrary([])) == {"checked": False, "source": "pdf", "status": "rejected", "missing": []}
 
 
 # ── PDF repair (needs Ghostscript and two real fonts) ────────────────────
@@ -283,7 +283,7 @@ def test_unreadable_office_format_still_needs_sign_off(tmp_path):
     legacy = tmp_path / "old.doc"
     legacy.write_bytes(b"\xd0\xcf\x11\xe0")
     report = fc.office_font_report(legacy, FakeLibrary([]))
-    assert report["checked"] is False and report["status"] == "needs_acceptance"
+    assert report["checked"] is False and report["status"] == "rejected"
 
 
 # ── the checked-in fontconfig file ───────────────────────────────────────
@@ -309,3 +309,13 @@ def test_outlines_use_the_same_explicit_font_map(tmp_path):
     out = tmp_path / "outlined.pdf"
     assert fc.fix_pdf_fonts(src, out, library=lib, outline_always=True)["mode"] == "outlined"
     assert fc.audit_pdf_fonts(out) == []
+
+
+def test_frozen_customer_signoff_is_required_in_production():
+    fc.require_font_signoffs([]) # legacy files still get the final font audit
+    fc.require_font_signoffs([{"fonts": {"status": "ok"}}])
+    with pytest.raises(ValueError, match="Missing fonts"):
+        fc.require_font_signoffs([{"fonts": {"status": "rejected"}, "acceptance": {"version": 1, "accepted_at": "2026-12-20"}}])
+    with pytest.raises(ValueError, match="approve"):
+        fc.require_font_signoffs([{"fonts": {"status": "needs_acceptance"}}])
+    fc.require_font_signoffs([{"fonts": {"status": "needs_acceptance"}, "acceptance": {"version": 1, "accepted_at": "2026-12-20"}}])
