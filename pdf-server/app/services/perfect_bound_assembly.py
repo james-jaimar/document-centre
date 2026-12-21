@@ -200,6 +200,10 @@ def compose_perfect_bound_wrap(cover: dict, sources: dict[str, Path], output: Pa
             page = page_for(side)
             box = artwork_box(page, w, h)
             _clip_page(page, box)
+            # pypdf adds its own CropBox clip during merging. Use the same
+            # artwork rectangle selected above (and in Cover Studio), not a
+            # smaller viewer crop that would silently remove placed bleed.
+            page.cropbox = RectangleObject(list(box))
             pw, ph = float(box.width), float(box.height)
             with_bleed = abs(pw / mm - (w + 6)) <= 1 and abs(ph / mm - (h + 6)) <= 1
             trim_only = abs(pw / mm - w) <= 1 and abs(ph / mm - h) <= 1

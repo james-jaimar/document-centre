@@ -81,6 +81,27 @@ class CoverBleedAndColourTest(unittest.TestCase):
         report = pba.compose_perfect_bound_wrap(self.cover, {"front": self.artwork(120, 216)}, out)
         self.assertEqual(report["mirrored_bleed"], {})
 
+    def test_source_cropbox_does_not_cut_off_selected_bleed_artwork(self):
+        from pypdf import PdfReader, PdfWriter
+        from pypdf.generic import RectangleObject
+        source = self.artwork(154, 216)
+        writer = PdfWriter()
+        page = writer.add_page(PdfReader(source).pages[0])
+        page.trimbox = RectangleObject(list(page.mediabox))
+        # A PDF viewer crop is smaller than the artwork selected by Cover
+        # Studio (MediaBox here). Merging must not silently crop it again.
+        page.cropbox = RectangleObject([3 * mm, 3 * mm, 151 * mm, 213 * mm])
+        with open(source, "wb") as stream:
+            writer.write(stream)
+        out = self.root / "cropped-source-wrap.pdf"
+        report = pba.compose_perfect_bound_wrap(self.cover, {"front": source}, out)
+        self.assertEqual(report["mirrored_bleed"], {})
+        image = self.render(out)
+        self.assertEqual(self.colour_at(image, 312.6, 115), "red")
+        self.assertEqual(self.colour_at(image, 210, 7.5), "blue")
+        self.assertEqual(self.colour_at(image, 210, 222.5), "green")
+        self.assertEqual(self.colour_at(image, 313.6, 115), "white")
+
     def test_zoomed_out_artwork_inside_the_trim_is_not_mirrored(self):
         cover = {**self.cover, "front": {"page": 0, "placement": {"scale": 0.8, "x": 0, "y": 0}}}
         report = pba.compose_perfect_bound_wrap(cover, {"front": self.artwork(154, 216)}, self.root / "w.pdf")
