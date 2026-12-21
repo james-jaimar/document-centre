@@ -714,7 +714,7 @@ export function useDocumentUpload(
         // page whose visual orientation doesn't match the product. This
         // is a print-correctness step, not a UX choice — a landscape
         // table page in a portrait bound document MUST be rotated 90°
-        // CW so it sits upright on the printed sheet.
+        // CCW so turning the book clockwise makes the spread readable.
         //
         // OPTIMISATION: when the inline probe reported
         // `mixed_orientation: false` (i.e. every page is the same

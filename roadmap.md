@@ -181,6 +181,11 @@
 - [ ] Live customer/staff revision verification blocked by external unmanaged authentication; photo/canvas layout replacement not supported
 - [ ] Regenerate CAL-26023 ticket after Cloud Run deployment; deployed renderer and GitHub/Amplify sync not verifiable here
 
+## Automatic landscape-page direction
+- [x] Turn landscape pages counterclockwise in orientation normalisation and atomic resize fallback; retain presentation and manual rotation behaviour
+- [x] Correct existing-rotation box mapping, no-box dimensions and temporary-page removal; 22 rendered PDF/resize/number-format checks passed
+- [ ] Verify a new mixed-orientation bound-document upload after GCP deployment (needs deployed worker and signed-in access); previously prepared PDFs are not rewritten
+
 ## Automatic mirror bleed
 - [x] Print server mirrors missing bleed at imposition, only for templates with bleed
 - [x] Template setting and production-panel note

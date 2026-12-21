@@ -602,7 +602,7 @@ export async function convertOffice(
 
 /**
  * Normalize page orientation: rotates landscape pages (width > height) by 90°
- * clockwise so they sit portrait-up alongside the rest of the document.
+ * counterclockwise so turning the book clockwise makes the spread readable.
  * Used for bound documents / ring binders / presentations where mixed
  * orientations would otherwise print with sideways pages.
  *

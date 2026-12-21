@@ -816,9 +816,9 @@ class PdfOps:
     ) -> dict:
         """
         Rotate pages whose orientation doesn't match the dominant orientation
-        so they all stack the same way up. Rotation is 90° clockwise.
+        so they all stack the same way up. Landscape pages turn 90° CCW.
 
-        - dominant='portrait' (default): rotate landscape pages (w > h) +90 CW.
+        - dominant='portrait' (default): rotate landscape pages (w > h) 90° CCW.
         - dominant='landscape': rotate portrait pages (w < h) +90 CW.
 
         Implementation:
@@ -902,21 +902,21 @@ class PdfOps:
             """Map boxes declared in pre-/Rotate space into VISUAL space
             (i.e. as if /Rotate had been baked into content). Returns
             (visual_boxes, visual_w, visual_h)."""
-            if rot == 0 or not boxes:
+            if rot == 0:
                 return boxes, raw_w, raw_h
             out: dict[str, list[float]] = {}
             for k, b in boxes.items():
                 x0, y0, x1, y1 = b
                 if rot == 90:
-                    # Visual (x', y') = (raw_h - y, x)  for 90° CCW bake of /Rotate=90
-                    nx0, ny0 = raw_h - y1, x0
-                    nx1, ny1 = raw_h - y0, x1
+                    # PDF /Rotate is clockwise, matching pypdf's bake.
+                    nx0, ny0 = y0, raw_w - x1
+                    nx1, ny1 = y1, raw_w - x0
                 elif rot == 180:
                     nx0, ny0 = raw_w - x1, raw_h - y1
                     nx1, ny1 = raw_w - x0, raw_h - y0
                 elif rot == 270:
-                    nx0, ny0 = y0, raw_w - x1
-                    nx1, ny1 = y1, raw_w - x0
+                    nx0, ny0 = raw_h - y1, x0
+                    nx1, ny1 = raw_h - y0, x1
                 else:
                     nx0, ny0, nx1, ny1 = x0, y0, x1, y1
                 out[k] = [min(nx0, nx1), min(ny0, ny1),
@@ -925,13 +925,15 @@ class PdfOps:
                 return out, raw_h, raw_w
             return out, raw_w, raw_h
 
-        def _rotate_cw_box(box: list[float], src_w: float) -> list[float]:
-            """Rotate a box by +90 CW (matches the content transform we
-            apply). For any source point (x, y) on a page of width src_w,
-            the new position is (y, src_w - x)."""
+        def _rotate_box(box: list[float], src_w: float, src_h: float) -> list[float]:
+            """Match the automatic content turn, preserving all page boxes."""
             x0, y0, x1, y1 = box
-            nx0, ny0 = y0, src_w - x1
-            nx1, ny1 = y1, src_w - x0
+            if dominant == "portrait":
+                nx0, ny0 = src_h - y1, x0
+                nx1, ny1 = src_h - y0, x1
+            else:
+                nx0, ny0 = y0, src_w - x1
+                nx1, ny1 = y1, src_w - x0
             return [min(nx0, nx1), min(ny0, ny1),
                     max(nx0, nx1), max(ny0, ny1)]
 
@@ -962,19 +964,20 @@ class PdfOps:
                 continue
 
             # Step 2: composite onto a swapped-dimensions blank page with a
-            # +90 CW content transform.
+            # 90° CCW for landscape-to-portrait; retain CW for presentations.
             new_page = writer.add_blank_page(width=vh, height=vw)
             transform = (
                 Transformation()
-                .rotate(-90)
-                .translate(0, vw)
+                .rotate(90 if dominant == "portrait" else -90)
+                .translate(vh if dominant == "portrait" else 0,
+                           0 if dominant == "portrait" else vw)
             )
             new_page.merge_transformed_page(page, transform)
 
-            # Step 3: rotate the visual boxes by the same +90 CW transform.
+            # Step 3: rotate the visual boxes by the same content transform.
             rotated_boxes: dict[str, list[float]] = {}
             for k, b in visual_boxes.items():
-                rotated_boxes[k] = _rotate_cw_box(b, vw)
+                rotated_boxes[k] = _rotate_box(b, vw, vh)
             per_page_post.append({
                 "rotated": True,
                 "boxes_out": rotated_boxes,
@@ -2398,7 +2401,8 @@ class PdfOps:
         performs an ATOMIC rotate-then-resize in a single PDF write pass:
           1. Bake any /Rotate hint into the content stream.
           2. If the page's visual orientation doesn't match the dominant,
-             rotate the content 90° CW onto a swapped-dimension canvas FIRST.
+             turn landscape content 90° CCW (portrait content 90° CW)
+             onto a swapped-dimension canvas FIRST.
           3. THEN scale + centre the (now correctly oriented) content onto the
              final target canvas.
 
@@ -2449,13 +2453,14 @@ class PdfOps:
             )
 
             if needs_rotate:
-                # Rotate 90° CW: create a new page with swapped dimensions,
+                # Turn landscape 90° CCW: create a page with swapped dimensions,
                 # composite the old content with a rotate+translate transform.
                 rotated_page = writer.add_blank_page(width=src_h, height=src_w)
                 transform = (
                     Transformation()
-                    .rotate(-90)
-                    .translate(0, src_w)
+                    .rotate(90 if force_portrait else -90)
+                    .translate(src_h if force_portrait else 0,
+                               0 if force_portrait else src_w)
                 )
                 rotated_page.merge_transformed_page(page, transform)
 
@@ -2468,7 +2473,7 @@ class PdfOps:
                 # re-add it properly below after scaling.
                 # Actually, we need to work with rotated_page for scaling.
                 # Remove it from writer, scale it, then add the final page.
-                writer.pages.pop()
+                del writer.pages[-1]
                 page = rotated_page
 
             # Step 3 — pick same-orientation target canvas for this page.
