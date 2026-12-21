@@ -201,6 +201,8 @@
 - [x] Owner confirmed the existing proprietary fonts' GCP/server and embedding licences
 
 ## INV-01012 production fixes
+- [x] Guided unbled covers: mirror from the outer cut edges, preserve spine and real bleed, invalidate cached wraps; 100 PDF tests and four subtests passed, rendered A4/front and two-panel edge checks passed
+- [ ] Verify INV-01012 regenerated cover after Cloud Run deployment; requires the deployed worker and signed-in assembly
 - [x] Imposed sheets no longer fail the font check: marks-only overlays carry no font (n-up, sheet, booklet, body marks); 4 checks passed
 - [x] Cover wrap mirrors bleed where placed artwork stops short of the edge near the cut line; picked colours go through Fogra39 (neutrals black-only); 7 rendered checks passed
 - [x] Production panel: Open shows the PDF in a new tab, Download saves it; 3 checks passed

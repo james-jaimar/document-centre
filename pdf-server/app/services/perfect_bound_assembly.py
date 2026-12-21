@@ -241,10 +241,27 @@ def compose_perfect_bound_wrap(cover: dict, sources: dict[str, Path], output: Pa
             fr, ft = fl + fw * mm, fb + fh * mm
             cut_l, cut_b = trim_left * mm, bleed * mm
             cut_r, cut_t = cut_l + w * mm, cut_b + h * mm
-            if side == "front":
-                cut_l = panel_left  # the spine covers the inner edge
-            else:
-                cut_r = panel_right
+
+            # A placement frame reaching the bleed boundary is not evidence
+            # of source bleed. For unbled artwork reflect from the cut edge,
+            # not the frame's outer edge (which can contain white margins).
+            # Preserve placement inside trim and never mirror across the spine.
+            source_trim = page.trimbox
+            gaps = {"left": float(source_trim.left) - float(box.left),
+                    "right": float(box.right) - float(source_trim.right),
+                    "bottom": float(source_trim.bottom) - float(box.bottom),
+                    "top": float(box.top) - float(source_trim.top)}
+            def has_bleed(edge):
+                # Also accept legacy trim+6 mm PDFs without explicit boxes.
+                size_matches = abs((pw if edge in ("left", "right") else ph) / mm
+                                   - ((w if edge in ("left", "right") else h) + 2 * bleed)) <= 1
+                return 2 * mm <= gaps[edge] <= 4 * mm or size_matches
+
+            original_edges = {"left": fl, "right": fr, "bottom": fb, "top": ft}
+            fl = fl if has_bleed("left") else max(fl, cut_l)
+            fr = fr if has_bleed("right") else min(fr, cut_r)
+            fb = fb if has_bleed("bottom") else max(fb, cut_b)
+            ft = ft if has_bleed("top") else min(ft, cut_t)
 
             def short(edge, limit, cut, sign):
                 return (limit - edge) * sign > MIRROR_MIN_GAP_MM * mm and (cut - edge) * sign <= MIRROR_REACH_MM * mm
@@ -252,14 +269,14 @@ def compose_perfect_bound_wrap(cover: dict, sources: dict[str, Path], output: Pa
             seam = 0.25  # pt overlap so no hairline shows at the join
             xs = [(None, None, panel_left, panel_right)]
             ys = [(None, None, 0, th)]
-            if short(fr, panel_right, cut_r, 1):
-                xs.append(("right", fr, fr - seam, panel_right))
-            if short(fl, panel_left, cut_l, -1):
-                xs.append(("left", fl, panel_left, fl + seam))
+            if side == "front" and short(fr, panel_right, cut_r, 1):
+                xs.append(("right", fr, fr - (seam if has_bleed("right") else 0), panel_right))
+            if side == "back" and short(fl, panel_left, cut_l, -1):
+                xs.append(("left", fl, panel_left, fl + (seam if has_bleed("left") else 0)))
             if short(ft, th, cut_t, 1):
-                ys.append(("top", ft, ft - seam, th))
+                ys.append(("top", ft, ft - (seam if has_bleed("top") else 0), th))
             if short(fb, 0, cut_b, -1):
-                ys.append(("bottom", fb, 0, fb + seam))
+                ys.append(("bottom", fb, 0, fb + (seam if has_bleed("bottom") else 0)))
             for name_x, axis_x, x0, x1 in xs:
                 for name_y, axis_y, y0, y1 in ys:
                     if axis_x is None and axis_y is None:
@@ -273,8 +290,13 @@ def compose_perfect_bound_wrap(cover: dict, sources: dict[str, Path], output: Pa
             edges = [n for n, *_ in xs[1:] + ys[1:]]
             if edges:
                 mirrored[side] = edges
-            if trim_only:
-                warnings.append(f"{side.title()} cover bleed was fabricated by scaling artwork; check edge content")
+                warnings.append(f"{side.title()} cover: mirrored bleed on {', '.join(edges)}; check edge content")
+            missing = [edge for edge, cut, sign in (("right", cut_r, 1), ("left", cut_l, -1),
+                                                   ("top", cut_t, 1), ("bottom", cut_b, -1))
+                       if not (edge == "left" and side == "front" or edge == "right" and side == "back")
+                       and (cut - original_edges[edge]) * sign > MIRROR_REACH_MM * mm]
+            if missing:
+                warnings.append(f"{side.title()} cover: artwork is inside the cut on {', '.join(missing)}; bleed not mirrored there")
         result.merge_page(_spine_page(cover, tw, th, w, h, spine, bleed))
     else:
         raise ValueError("Choose guided or designer wrap cover")

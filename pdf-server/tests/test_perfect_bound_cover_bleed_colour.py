@@ -81,6 +81,52 @@ class CoverBleedAndColourTest(unittest.TestCase):
         report = pba.compose_perfect_bound_wrap(self.cover, {"front": self.artwork(120, 216)}, out)
         self.assertEqual(report["mirrored_bleed"], {})
 
+    def test_no_bleed_a4_front_mirrors_cut_edge_not_placement_frame(self):
+        # A4 at scale 1 is contained inside the 154 x 216 mm frame. White
+        # beyond the mapped cut edge is not bleed, even though the frame
+        # reaches past the cut. Keep all artwork inside the cut unchanged.
+        source = self.artwork(210, 297)
+        from pypdf import PdfReader, PdfWriter
+        writer = PdfWriter()
+        page = writer.add_page(PdfReader(source).pages[0])
+        scale = 216 / 297
+        left = (148 - 210 * scale) / 2
+        source_cut = (148 - left) / scale
+        buf = BytesIO()
+        c = canvas.Canvas(buf, pagesize=(210 * mm, 297 * mm))
+        c.setFillColorRGB(1, 0, 0)
+        c.rect((source_cut - 2 / scale) * mm, 0, 2 / scale * mm, 297 * mm, fill=1, stroke=0)
+        c.setFillColorRGB(1, 1, 1)
+        c.rect(source_cut * mm, 0, (210 - source_cut) * mm, 297 * mm, fill=1, stroke=0)
+        c.showPage(); c.save()
+        page.merge_page(PdfReader(without_unused_fonts(buf)).pages[0])
+        with open(source, "wb") as stream:
+            writer.write(stream)
+        out = self.root / "a4-wrap.pdf"
+        report = pba.compose_perfect_bound_wrap(self.cover, {"front": source}, out)
+        self.assertEqual(report["mirrored_bleed"], {"front": ["right", "top", "bottom"]})
+        image = self.render(out)
+        cut = 310.1
+        self.assertEqual(self.colour_at(image, cut - 1, 115), "red")
+        self.assertEqual(self.colour_at(image, cut + 1, 115), "red")
+        self.assertEqual(self.colour_at(image, cut + 2.6, 115), "green")
+        self.assertEqual(self.colour_at(image, cut + 3.5, 115), "white")
+        self.assertEqual(audit_pdf_fonts(out), [])
+
+    def test_trim_only_both_panels_mirror_outer_edges_without_touching_spine(self):
+        cover = {**self.cover, "back_blank": None, "back": {"page": 0}}
+        out = self.root / "two-panels.pdf"
+        report = pba.compose_perfect_bound_wrap(cover, {"front": self.artwork(148, 210),
+                                                       "back": self.artwork(148, 210)}, out)
+        self.assertEqual(report["mirrored_bleed"], {"front": ["right", "top", "bottom"],
+                                                    "back": ["left", "top", "bottom"]})
+        image = self.render(out)
+        self.assertNotEqual(self.colour_at(image, 312, 115), "white")
+        self.assertEqual(self.colour_at(image, 8, 115), "green")
+        # Centre of the 4.1 mm spine remains the picked solid, not panel art.
+        r, g, b = image.getpixel((1600, 1150))
+        self.assertTrue(100 < r < 210 and g < 100 and b < 100, (r, g, b))
+
     def test_source_cropbox_does_not_cut_off_selected_bleed_artwork(self):
         from pypdf import PdfReader, PdfWriter
         from pypdf.generic import RectangleObject
