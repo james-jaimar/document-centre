@@ -11,6 +11,7 @@ import Logo from "@/components/marketing/MarketingLogo";
 import { getMarketingBrand } from "@/lib/marketingBrand";
 import webToPrintHeadline from "@/assets/web-to-print-made-easy.svg";
 import ChatWidget from "@/components/ChatWidget";
+import { useRegionalPricing } from "@/hooks/useRegionalPricing";
 
 /* ───────────────────────── Diagonal Ribbon Layer ─────────────────────────
    Big angled colored bands that sweep across the hero (and CTA) — exactly
@@ -382,6 +383,10 @@ const TrustIcon = ({ kind }: { kind: "trial" | "feature" | "fees" | "cancel" }) 
 export default function MarketingLanding() {
   const brand = getMarketingBrand();
   const { hash } = useLocation();
+  const { region, loading: regionLoading } = useRegionalPricing();
+  const billingBadge = !regionLoading && region?.currency_code
+    ? `Billed in ${region.currency_code}`
+    : "Regional pricing available";
 
   useEffect(() => {
     if (!hash) return;
@@ -481,7 +486,7 @@ export default function MarketingLanding() {
               </Link>
             </div>
             <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-[12.5px] dc-muted">
-              {["No credit card required", "Set up in minutes", "UK-based & GBP"].map((t) => (
+              {["No credit card required", "Set up in minutes", billingBadge].map((t) => (
                 <span key={t} className="flex items-center gap-1.5">
                   <Check className="h-3.5 w-3.5" style={{ color: "hsl(var(--dc-green))" }} strokeWidth={3} /> {t}
                 </span>
