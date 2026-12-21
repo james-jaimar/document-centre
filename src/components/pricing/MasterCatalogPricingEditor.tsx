@@ -527,7 +527,7 @@ function CatalogFinishingPricing({ scopeArgs }: { scopeArgs: { scope: CatalogSco
   const canEdit = scopeArgs.scope === "master";
 
   const CATEGORY_OPTIONS = [
-    "binding", "cover", "folding", "guillotining", "hole_punching",
+    "binding", "cover", "folding", "front_sheet", "guillotining", "hole_punching",
     "inserts", "lamination", "packaging", "special", "stapling",
     "tab_dividers", "trimming",
   ];

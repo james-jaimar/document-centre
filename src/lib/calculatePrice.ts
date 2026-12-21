@@ -1,3 +1,4 @@
+import { frontSheetIsRedundant } from "@/lib/orders/frontSheet";
 import type { StructuredOptionValue } from "./productOptionTypes";
 import type { PerfectBoundCover } from "./perfectBinding/workflow";
 import { isStructuredValues } from "./productOptionTypes";
@@ -244,6 +245,7 @@ export function calculateItemPrice(
 
     const selectedValue = values.find((v) => v.slug === selectedSlug);
     if (!selectedValue || selectedValue.price_impact === 0) continue;
+    if (frontSheetIsRedundant(selectedValue.metadata as Record<string, unknown>, options, spec.selected_options)) continue;
 
     let multiplier = 1;
     switch (selectedValue.price_type) {
@@ -958,6 +960,8 @@ export function calculatePriceFromRateCard(
     if (!selectedValue) continue;
 
     const metadata = (selectedValue.metadata ?? {}) as Record<string, unknown>;
+    // A cover that already has a clear front makes the front-sheet add-on redundant.
+    if (frontSheetIsRedundant(metadata, options, spec.selected_options)) continue;
     const bindingMethod = typeof metadata.binding_method === "string"
       ? (metadata.binding_method as string)
       : null;

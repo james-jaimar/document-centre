@@ -55,9 +55,12 @@ export function coverGramsFromOptions(
   let grams = coverStock ? 2 * sheet(gsmFromSlug(coverStock)) : 0;
 
   const covers = opt(selected, "Covers", "covers");
+  const hasFront = /(front|acetate|pvc)/.test(covers);
+  // Clear front sheet add-on, unless the cover already has a clear front.
+  const frontSheet = opt(selected, "Clear Front Sheet", "clear_front_sheet");
+  if (frontSheet && !frontSheet.includes("none") && !hasFront) grams += sheet(PVC_GSM);
   if (!covers || covers === "cover-none" || covers === "printed-cover-body") return grams;
 
-  const hasFront = /(front|acetate|pvc)/.test(covers);
   const hasBack = /back/.test(covers);
   if (hasFront || hasBack) {
     // PVC/acetate front (if any) always ships with a board back.

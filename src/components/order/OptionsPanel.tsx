@@ -19,6 +19,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import OptionSelector from "./OptionSelector";
+import { coverHasClearFront, frontSheetNoneSlug, isFrontSheetOption, selectedCoverMeta } from "@/lib/orders/frontSheet";
 
 type ProductOption = Tables<"product_options">;
 
@@ -184,13 +185,28 @@ export default function OptionsPanel({
   const { fmtLabel } = useMeasurementUnit();
   const isMultiSection =
     !!familySlug && MULTI_SECTION_FAMILIES.has(familySlug.toLowerCase());
+  const clearFrontCover = coverHasClearFront(selectedCoverMeta(options, selectedOptions));
   const sortedOptions = [...options]
     .filter((o) => (isMultiSection ? !SECTION_CONTROLLED_OPTION_NAMES.has(o.name) : true))
     .filter((o) =>
       blocksActive ? !PACK_MANAGED_OPTION_NAMES.has(o.name.trim().toLowerCase()) : true,
     )
+    // A cover with its own clear front leaves no room for the front-sheet add-on.
+    .filter((o) => !(clearFrontCover && isFrontSheetOption(o)))
     .sort((a, b) => a.sort_order - b.sort_order)
     .map(withNoneInjected);
+
+  // Choosing a cover that already has a clear front drops any front sheet picked earlier.
+  const changeOption = (optionName: string, slug: string) => {
+    onOptionChange(optionName, slug);
+    if (optionName.trim().toLowerCase() !== "covers") return;
+    if (!coverHasClearFront(selectedCoverMeta(options, { [optionName]: slug }))) return;
+    for (const o of options) {
+      if (!isFrontSheetOption(o)) continue;
+      const none = frontSheetNoneSlug(o);
+      if (none && selectedOptions[o.name] && selectedOptions[o.name] !== none) onOptionChange(o.name, none);
+    }
+  };
 
 
   const lockedFor = (name: string) => lockedDisplay?.[name];
@@ -443,7 +459,7 @@ export default function OptionsPanel({
                   <OptionSelector
                     option={option}
                     value={selectedOptions[option.name] ?? ""}
-                    onChange={(slug) => onOptionChange(option.name, slug)}
+                    onChange={(slug) => changeOption(option.name, slug)}
                     suppressPriceDelta={suppressSet.has(option.name)}
                   />
 

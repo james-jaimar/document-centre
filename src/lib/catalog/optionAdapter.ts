@@ -309,6 +309,7 @@ export function finishingRowsToValues(
     // No Cover / Clear Covers / White Card Stock / Printed Covers).
     const groupOverride =
       (category === "cover" && (rowMeta.cover_group as string | undefined)) ||
+      (rowMeta.option_group as string | undefined) ||
       undefined;
 
     // Prefer real catalog_finishing_prices over any legacy metadata.price_impact.
@@ -407,6 +408,7 @@ export function enrichFinishingValuesFromMaster(
     // catalog re-categorisation flows through to the customer dropdown.
     const groupOverride =
       ((master.category ?? "") === "cover" && (masterMeta.cover_group as string | undefined)) ||
+      (masterMeta.option_group as string | undefined) ||
       undefined;
 
     // Pricing chip: prefer real catalog_finishing_prices over legacy

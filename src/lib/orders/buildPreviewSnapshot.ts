@@ -18,6 +18,7 @@
  * are never emitted as merge directives. Customer-facing page counters
  * should filter out these synthetic faces (see `displayPageNumbers`).
  */
+import { activeFrontSheet } from "@/lib/orders/frontSheet";
 import type {
   CanvasSize,
   PdfSource,
@@ -213,6 +214,9 @@ function resolveEffects(
     if (coverMeta.front) fx.frontCover = coverMeta.front as PreviewEffects["frontCover"];
     if (coverMeta.back) fx.backCover = coverMeta.back as PreviewEffects["backCover"];
   }
+  // Clear front sheet add-on: laid over whatever front cover was chosen.
+  const frontSheet = activeFrontSheet(productOptions, selectedOptions);
+  if (frontSheet) fx.frontCover = frontSheet;
 
   const paperMeta = getMetadata("Paper Stock");
   if (paperMeta?.color) fx.paperColor = paperMeta.color as string;

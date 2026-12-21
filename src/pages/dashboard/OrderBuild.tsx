@@ -1,3 +1,4 @@
+import { activeFrontSheet } from "@/lib/orders/frontSheet";
 import { useTenantSlug } from "@/hooks/useTenantSlug";
 import { useState, useCallback, useMemo, useEffect, useRef } from "react";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
@@ -877,6 +878,9 @@ export default function OrderBuild() {
       if (coverMeta.front) fx.frontCover = coverMeta.front as PreviewEffects["frontCover"];
       if (coverMeta.back) fx.backCover = coverMeta.back as PreviewEffects["backCover"];
     }
+    // Clear front sheet add-on: laid over whatever front cover was chosen.
+    const frontSheet = activeFrontSheet(options, spec.selected_options);
+    if (frontSheet) fx.frontCover = frontSheet;
 
     // Paper Stock → paper color
     const paperMeta = getMetadata("Paper Stock");

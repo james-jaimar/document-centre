@@ -63,6 +63,7 @@ const FINISHING_CATEGORIES = [
   "trimming",
   "guillotining",
   "cover",
+  "front_sheet",
   "other",
 ];
 const FINISHING_BASES = [
