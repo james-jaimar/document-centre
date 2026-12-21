@@ -136,6 +136,10 @@ export default function Pricing() {
         ? `Yes. A one-off ${onboardingPrice} covers personal onboarding: we set up your branding, products, rate cards and production presets with you, then run a test order together. It is charged once, not monthly.`
         : "No. Personal onboarding is included with your subscription.",
     },
+    {
+      q: "Am I tied into a contract?",
+      a: "No. Subscriptions run month to month and you can cancel any time. Your monthly price is held for 12 months from the day you start, so a price change during that year does not affect you. After that, any change comes with 30 days' notice.",
+    },
     ...faqs,
   ];
 
@@ -202,6 +206,9 @@ export default function Pricing() {
                 ? `Personal onboarding: one-off ${onboardingPrice}.`
                 : "Personal onboarding included."}{" "}
             No clunky storefront. No prepress ping-pong.
+          </p>
+          <p className="mt-2 text-xs font-semibold" style={{ color: "hsl(var(--dc-navy))" }} data-testid="price-hold-note">
+            Month-to-month, cancel any time. Your price is held for 12 months from the day you start.
           </p>
           {/* Region selector */}
           {regions.length > 1 && (

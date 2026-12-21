@@ -15,6 +15,7 @@ import { BranchAcceptanceHistory } from "./BranchAcceptanceHistory";
 import { TrialConversionCard } from "./TrialConversionCard";
 import { useBranchActiveDiscount } from "@/hooks/useBranchActiveDiscount";
 import { ExternalLink } from "lucide-react";
+import { formatHeldPrice, formatHoldDate } from "@/lib/subscriptionPriceHold";
 
 const statusColors: Record<string, string> = {
   active: "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400",
@@ -312,6 +313,14 @@ function ActiveSubscriptionBlock({ subscription, status, branchId }: { subscript
             <Badge variant="outline" className={statusColors[status] || statusColors.paid}>{status || "active"}</Badge>
           </div>
         </div>
+      </div>
+      <div className="rounded-md border bg-muted/30 p-3 text-sm" data-testid="subscription-terms">
+        <p className="font-medium">Month-to-month plan — cancel any time</p>
+        <p className="text-muted-foreground">
+          {subscription?.price_guaranteed_until
+            ? <>Your price{formatHeldPrice(subscription) ? <> of <strong>{formatHeldPrice(subscription)}/month</strong></> : null} is held until <strong>{formatHoldDate(subscription.price_guaranteed_until)}</strong>. Any change after that comes with 30 days' notice.</>
+            : <>Your price is held for 12 months from your first payment.</>}
+        </p>
       </div>
       {subscription?.current_period_end && (
         <p className="text-sm text-muted-foreground">

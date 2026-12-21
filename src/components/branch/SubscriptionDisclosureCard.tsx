@@ -101,6 +101,7 @@ export function SubscriptionDisclosureCard({ branchId, planSlug, priceLabel, tri
           </p>
           <ul className="list-disc pl-5 text-muted-foreground text-xs space-y-0.5">
             <li>Billed in advance each period via Stripe. VAT not applicable.</li>
+            <li>Month-to-month, with no long-term contract. Your price is held for 12 months from your first payment; any change after that comes with 30 days' notice.</li>
             <li>Cancel any time — access continues until the end of the paid period; no pro-rata refunds.</li>
             <li>If payment fails we keep the branch live for a 7-day grace window before restricting access.</li>
           </ul>

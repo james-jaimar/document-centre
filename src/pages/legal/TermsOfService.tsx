@@ -96,6 +96,17 @@ export default function TermsOfService() {
           indirect tax due in their own jurisdiction (for example, the reverse-charge or
           electronic-services rules that apply in South Africa).
         </li>
+        <li>
+          Subscriptions run month to month, with no minimum term. You may cancel at any time and
+          keep access until the end of the period you have paid for;
+        </li>
+        <li>
+          The monthly subscription price in force when your paid subscription starts is held for
+          twelve (12) months from that start date. Any change to our prices, including the
+          addition of VAT or another tax we become required to charge, applies to your
+          subscription only from the end of that twelve-month period, and we will give you at
+          least thirty (30) days' notice. Each change starts a new twelve-month price hold;
+        </li>
         <li>Subscription fees are billed in advance and are non-refundable except where required by law;</li>
         <li>You authorise us (or our payment processor) to charge your payment method on a recurring basis until cancelled;</li>
         <li>If a payment fails, we may suspend or downgrade your account until payment is made.</li>

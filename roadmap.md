@@ -1,3 +1,10 @@
+## Month-to-month terms and 12-month price hold (2026-12-21)
+- [x] Every subscription records the price it started on and holds it for 12 months from its first payment; later catalogue changes do not touch it
+- [x] Platform subscription lists show the held price and date, flag the last 60 days and offer "Move to today's price" once the hold has ended
+- [x] Customer wording: pricing page note and FAQ, sign-up disclosure, branch billing screen, Terms of Service
+- [ ] Change the amount actually charged at the payment provider on each anniversary (manual today; PayFast switch waits on the South African company)
+- [ ] Update legal entity details to Jaimar Developments (Pty) Ltd and its divisions; waits on the owner's registered company details
+
 ## Onboarding fee (2026-12-21)
 - [x] Per-region one-off onboarding fee in Platform → Pricing Regions (R2,500 / £125 / $150 / €125 / A$200 / C$200)
 - [x] Pricing page: fee under each plan price, onboarding card, FAQ; homepage no longer says "No setup fees"; code fallbacks match the owner's new monthly prices

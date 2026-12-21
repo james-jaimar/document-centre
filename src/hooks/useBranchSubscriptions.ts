@@ -25,6 +25,10 @@ export interface BranchSubscription {
   trial_status: "not_started" | "active" | "expired" | "converted" | string;
   trial_started_via: "no_card_14" | "stripe_30" | null;
   cancelled_at: string | null;
+  price_locked_amount?: number | null;
+  price_locked_currency?: string | null;
+  price_locked_at?: string | null;
+  price_guaranteed_until?: string | null;
   metadata: Record<string, unknown>;
   created_at: string;
   updated_at: string;

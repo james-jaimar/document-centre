@@ -8,6 +8,7 @@ import {
   useUpsertSubscription,
   type TenantSubscription,
 } from "@/hooks/useTenantSubscriptions";
+import { PriceHoldCell } from "@/components/billing/PriceHoldCell";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -364,6 +365,7 @@ export default function PlatformSubscriptions() {
                         <TableHead>Billing Status</TableHead>
                         <TableHead>Stripe Status</TableHead>
                         <TableHead>Period End</TableHead>
+                        <TableHead>Price held</TableHead>
                         <TableHead className="text-right">Actions</TableHead>
                       </TableRow>
                     </TableHeader>
@@ -420,6 +422,9 @@ export default function PlatformSubscriptions() {
                               {sub?.current_period_end
                                 ? new Date(sub.current_period_end).toLocaleDateString()
                                 : "—"}
+                            </TableCell>
+                            <TableCell>
+                              <PriceHoldCell scope="tenant" subscriptionId={sub?.id} hold={sub as any} />
                             </TableCell>
                             <TableCell className="text-right">
                               <div className="flex items-center justify-end gap-1">

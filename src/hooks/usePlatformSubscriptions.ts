@@ -26,6 +26,10 @@ export interface PlatformBranchSubscription {
   tenant_billing_exempt_until?: string | null;
   created_at: string;
   updated_at: string;
+  price_locked_amount?: number | null;
+  price_locked_currency?: string | null;
+  price_locked_at?: string | null;
+  price_guaranteed_until?: string | null;
 }
 
 

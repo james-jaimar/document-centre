@@ -1,0 +1,1 @@
+REVOKE ALL ON FUNCTION public.stamp_subscription_price_hold() FROM PUBLIC, anon, authenticated;

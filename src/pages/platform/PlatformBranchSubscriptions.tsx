@@ -10,6 +10,7 @@ import {
   usePlatformBranchSubscriptions,
   type PlatformBranchSubscription,
 } from "@/hooks/usePlatformSubscriptions";
+import { PriceHoldCell } from "@/components/billing/PriceHoldCell";
 import { SubscriptionOverrideDialog } from "@/components/platform/SubscriptionOverrideDialog";
 
 const STATUS_VARIANTS: Record<string, string> = {
@@ -88,6 +89,7 @@ export default function PlatformBranchSubscriptions() {
                   <TableHead>Status</TableHead>
                   <TableHead>Trial ends</TableHead>
                   <TableHead>Period end</TableHead>
+                  <TableHead>Price held</TableHead>
                   <TableHead>Grace</TableHead>
                   <TableHead>Comp</TableHead>
                   <TableHead>Storefront</TableHead>
@@ -107,6 +109,7 @@ export default function PlatformBranchSubscriptions() {
                     </TableCell>
                     <TableCell className="text-sm">{fmt(r.trial_ends_at)}</TableCell>
                     <TableCell className="text-sm">{fmt(r.current_period_end)}</TableCell>
+                    <TableCell><PriceHoldCell scope="branch" subscriptionId={r.subscription_id} hold={r} /></TableCell>
                     <TableCell className="text-sm">{fmt(r.grace_until)}</TableCell>
                     <TableCell className="text-sm">{fmt(r.comp_until)}</TableCell>
                     <TableCell>
@@ -125,7 +128,7 @@ export default function PlatformBranchSubscriptions() {
                 ))}
                 {rows.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={10} className="text-center text-muted-foreground py-8">
+                    <TableCell colSpan={11} className="text-center text-muted-foreground py-8">
                       No subscriptions match the filters.
                     </TableCell>
                   </TableRow>
