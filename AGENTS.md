@@ -61,3 +61,4 @@
 - Manufacture missing bleed only in pdf-server imposition (`mirror_bleed.py`, vector reflection per edge) when the template has bleed and `auto_mirror_bleed` is on; never alter uploads or print-ready PDFs, since a cut sheet at its own size has no room for bleed.
 
 - Audit original upload fonts before conversion, preserve the report in assets metadata, and share customer sign-off rules through order-engine/font-gate; freeze saved confirmations on placed jobs and require every final production PDF to pass font embedding checks, with explicit-map outlining only as fallback and no runtime font downloads.
+- Offer clear acetate/PVC front sheets as a separate `front_sheet` finishing category and option, resolved via the pure orders/frontSheet helpers; a cover with its own clear front suppresses it so it is never charged or drawn twice.
