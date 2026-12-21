@@ -15,6 +15,7 @@ interface Region {
   currency_symbol: string;
   country_codes: string[];
   tax_note: string | null;
+  onboarding_fee: number;
   is_default: boolean;
   sort_order: number;
 }
@@ -34,7 +35,7 @@ interface Plan {
 }
 
 const FLAG_MAP: Record<string, string> = {
-  US: "🇺🇸", UK: "🇬🇧", EU: "🇪🇺", AU: "🇦🇺", ZA: "🇿🇦",
+  US: "🇺🇸", UK: "🇬🇧", EU: "🇪🇺", AU: "🇦🇺", ZA: "🇿🇦", CA: "🇨🇦",
 };
 
 async function getFunctionErrorMessage(error: any, fallback = "Verify failed") {
@@ -132,6 +133,7 @@ export default function PlatformPricingRegions() {
           currency_symbol: r.currency_symbol,
           country_codes: r.country_codes,
           tax_note: r.tax_note,
+          onboarding_fee: Math.max(0, Number(r.onboarding_fee) || 0),
           is_default: r.is_default,
           sort_order: r.sort_order,
         }).eq("id", r.id);
@@ -409,7 +411,10 @@ export default function PlatformPricingRegions() {
 
       {/* Plan prices matrix */}
       <div>
-        <h2 className="text-lg font-semibold mb-3">Plan Prices</h2>
+        <h2 className="text-lg font-semibold mb-1">Plan Prices</h2>
+        <p className="text-sm text-muted-foreground mb-3">
+          Monthly plan prices, plus the one-off onboarding fee shown on the public pricing page. Set the fee to 0 to show onboarding as included. The fee is not added to Stripe checkout; invoice it separately.
+        </p>
         <div className="rounded-lg border bg-card overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
@@ -420,6 +425,10 @@ export default function PlatformPricingRegions() {
                     {tenantPlans.find((p) => p.plan_slug === slug)?.plan_name || slug}
                   </th>
                 ))}
+                <th className="px-4 py-3 text-right font-semibold">
+                  Onboarding fee
+                  <div className="text-xs font-normal text-muted-foreground">one-off</div>
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -438,6 +447,16 @@ export default function PlatformPricingRegions() {
                       />
                     </td>
                   ))}
+                  <td className="px-4 py-2 text-right">
+                    <Input
+                      type="number"
+                      min={0}
+                      aria-label={`Onboarding fee ${r.region_code}`}
+                      value={String(r.onboarding_fee ?? 0)}
+                      onChange={(e) => updateRegionField(r.id, "onboarding_fee", parseFloat(e.target.value) || 0)}
+                      className="h-8 w-28 ml-auto text-right"
+                    />
+                  </td>
                 </tr>
               ))}
             </tbody>

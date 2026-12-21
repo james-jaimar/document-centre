@@ -723,7 +723,7 @@ export default function MarketingLanding() {
             {[
               { k: "trial" as const, t: "14-day free trial" },
               { k: "feature" as const, t: "Full feature access" },
-              { k: "fees" as const, t: "No setup fees" },
+              { k: "fees" as const, t: "Personal onboarding" },
               { k: "cancel" as const, t: "Cancel anytime" },
             ].map((i) => (
               <div key={i.t} className="flex flex-col items-center text-center gap-2">

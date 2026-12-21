@@ -5829,6 +5829,7 @@ export type Database = {
           id: string
           is_default: boolean
           is_rest_of_world: boolean
+          onboarding_fee: number
           region_code: string
           region_label: string
           sort_order: number
@@ -5844,6 +5845,7 @@ export type Database = {
           id?: string
           is_default?: boolean
           is_rest_of_world?: boolean
+          onboarding_fee?: number
           region_code: string
           region_label: string
           sort_order?: number
@@ -5858,6 +5860,7 @@ export type Database = {
           id?: string
           is_default?: boolean
           is_rest_of_world?: boolean
+          onboarding_fee?: number
           region_code?: string
           region_label?: string
           sort_order?: number

@@ -1,3 +1,8 @@
+## Onboarding fee (2026-12-21)
+- [x] Per-region one-off onboarding fee in Platform → Pricing Regions (R2,500 / £125 / $150 / €125 / A$200 / C$200)
+- [x] Pricing page: fee under each plan price, onboarding card, FAQ; homepage no longer says "No setup fees"; code fallbacks match the owner's new monthly prices
+- [ ] Charge the fee at checkout (currently invoiced separately); waits on the owner asking for it
+
 ## PrintFloor connection (2026-12-14)
 - [x] Branch staff access fix: job-scoped visibility/send checks, connection setup remains private; 26 tests passed, live permission assertions passed for INV-01011 and forbidden jobs, preview card/send checked with simulated responses, services redeployed. Actual signed-in screen and real hand-off await the owner after Amplify deployment.
 - [x] This side: connection, factory stage list, mapping rules, hand-off log; automatic hand-off when a job is approved for production; signed status updates and fresh file links back (7 mapping/status tests + 4 signing tests passed; unsigned and signed-out calls refused on the deployed services)

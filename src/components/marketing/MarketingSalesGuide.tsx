@@ -115,7 +115,7 @@ function OnboardingSection() {
     <section id="how-it-works" className="scroll-mt-28 bg-[hsl(var(--dc-bg-soft))] py-20 lg:py-24">
       <div className="max-w-[1240px] mx-auto px-6">
         <SectionHeading
-          eyebrow="Personal onboarding, included"
+          eyebrow="Personal onboarding"
           title="From sign-up to your first order, together."
           description="You know your print business. We know the platform. We will help turn your products, pricing and production routine into an online workflow your team can trust."
         />

@@ -1,12 +1,13 @@
 import MarketingMetadata from "@/components/marketing/MarketingMetadata";
 import { Link } from "react-router-dom";
-import { Check, ArrowRight, Linkedin, Youtube, Mail, Building2, Headphones } from "lucide-react";
+import { Check, ArrowRight, Linkedin, Youtube, Mail, Building2, Headphones, Palette, ListChecks, Layers, Handshake } from "lucide-react";
 import Logo from "@/components/marketing/MarketingLogo";
 import { getMarketingBrand } from "@/lib/marketingBrand";
 import { useRegionalPricing } from "@/hooks/useRegionalPricing";
 import { Skeleton } from "@/components/ui/skeleton";
 import ChatWidget from "@/components/ChatWidget";
 import {
+  getPublicOnboardingFee,
   getPublicPlanFallbacks,
   resolvePublicPricingRegionCode,
 } from "@/lib/subscriptionPlans";
@@ -38,7 +39,7 @@ const planMeta: Record<string, {
     ],
     cta: "Explore the Demo",
     ctaLink: "/try",
-    note: "The complete platform for one print business, with guided setup included.",
+    note: "The complete platform for one print business, set up with you personally.",
     featured: true,
   },
   multi_branch: {
@@ -77,12 +78,18 @@ const comparisonRows = [
 ] as const;
 
 const faqs = [
-  { q: "Is there a setup fee?", a: "No separate setup fee is needed for the standard storefront. Personal onboarding is included with your subscription." },
   { q: "Can I use my own branding?", a: "Yes. Core and Multi-Branch include your logo, colours, fonts, imagery and business details." },
   { q: "Do you generate print-ready PDFs?", a: "Yes. The system prepares a print-ready PDF for production, with imposed output where configured." },
   { q: "Is Core suitable for a single print shop?", a: "Yes. Core includes the complete ordering, artwork-checking and production workflow for one store or location." },
   { q: "What if I have more than three branches?", a: "Choose Bespoke / Enterprise. We will scope the branch structure, storefront and support you need with you." },
   { q: "Can I try it before subscribing?", a: "Yes. Explore the live product demo, then talk through your own products, pricing and workflow with us." },
+];
+
+const onboardingIncludes = [
+  { Icon: Palette, title: "Your storefront, branded", desc: "Logo, colours, imagery and business details applied to your white-label storefront." },
+  { Icon: ListChecks, title: "Products and rate cards", desc: "Your catalogue, paper stocks, finishing and pricing loaded and checked with you." },
+  { Icon: Layers, title: "Production presets", desc: "Imposition templates and print-ready PDF output matched to your presses and sheet sizes." },
+  { Icon: Handshake, title: "Walkthrough and test order", desc: "One-to-one training for your team and a live test order before customers arrive." },
 ];
 
 const valueCards = [
@@ -120,6 +127,17 @@ export default function Pricing() {
   const multiBranchPlan = displayPlans[1];
   const heroStartPrice = formatPrice(corePlan.price, symbol);
   const heroMultiBranchPrice = formatPrice(multiBranchPlan.price, symbol);
+  const onboardingFee = getPublicOnboardingFee(pricingRegionCode, pricingRegion?.onboarding_fee);
+  const onboardingPrice = onboardingFee > 0 ? formatPrice(onboardingFee, symbol) : null;
+  const pageFaqs = [
+    {
+      q: "Is there an onboarding fee?",
+      a: onboardingPrice
+        ? `Yes. A one-off ${onboardingPrice} covers personal onboarding: we set up your branding, products, rate cards and production presets with you, then run a test order together. It is charged once, not monthly.`
+        : "No. Personal onboarding is included with your subscription.",
+    },
+    ...faqs,
+  ];
 
   return (
     <div className="dc-marketing">
@@ -177,7 +195,14 @@ export default function Pricing() {
               </>
             )}
           </div>
-          <p className="mt-4 text-xs dc-muted">Personal onboarding included. No clunky storefront. No prepress ping-pong.</p>
+          <p className="mt-4 text-xs dc-muted">
+            {loading
+              ? "Personal one-to-one onboarding."
+              : onboardingPrice
+                ? `Personal onboarding: one-off ${onboardingPrice}.`
+                : "Personal onboarding included."}{" "}
+            No clunky storefront. No prepress ping-pong.
+          </p>
           {/* Region selector */}
           {regions.length > 1 && (
             <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
@@ -247,6 +272,11 @@ export default function Pricing() {
                   {taxNote && (
                     <p className="mt-1 text-xs dc-muted">{taxNote}</p>
                   )}
+                  {!loading && (
+                    <p className="mt-2 text-sm font-semibold" style={{ color: "hsl(var(--dc-navy))" }} data-testid={`onboarding-fee-${plan.plan_slug}`}>
+                      {onboardingPrice ? `+ ${onboardingPrice} one-off onboarding` : "Personal onboarding included"}
+                    </p>
+                  )}
                   <p className="mt-3 text-sm dc-muted leading-relaxed">{meta.desc}</p>
 
                   <ul className="mt-6 space-y-3 flex-1">
@@ -276,6 +306,48 @@ export default function Pricing() {
                 </div>
               );
             })}
+          </div>
+
+          <div className="dc-card mt-8 max-w-[980px] mx-auto p-6 sm:p-9" data-testid="onboarding-card">
+            <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+              <div>
+                <span className="dc-eyebrow">Personal onboarding</span>
+                <h3 className="mt-2 text-2xl font-extrabold" style={{ color: "hsl(var(--dc-navy))" }}>
+                  We set it up with you, not for you to figure out
+                </h3>
+                <p className="mt-2 text-sm dc-muted leading-relaxed max-w-xl">
+                  Rate cards, finishing options and production presets take print know-how to get right. We work through them with you, one-to-one, on either plan.
+                </p>
+              </div>
+              <div className="sm:text-right shrink-0">
+                {loading ? (
+                  <Skeleton className="h-10 w-28" />
+                ) : onboardingPrice ? (
+                  <>
+                    <div className="text-3xl sm:text-4xl font-extrabold" style={{ color: "hsl(var(--dc-navy))" }}>{onboardingPrice}</div>
+                    <div className="text-xs font-semibold dc-muted">one-off{taxNote ? ` · ${taxNote}` : ""}</div>
+                  </>
+                ) : (
+                  <div className="text-lg font-bold" style={{ color: "hsl(var(--dc-navy))" }}>Included</div>
+                )}
+              </div>
+            </div>
+            <div className="mt-6 grid sm:grid-cols-2 gap-x-8 gap-y-5">
+              {onboardingIncludes.map(({ Icon, title, desc }) => (
+                <div key={title} className="flex items-start gap-3">
+                  <div
+                    className="h-10 w-10 rounded-xl flex items-center justify-center shrink-0"
+                    style={{ background: "hsl(var(--dc-blue) / 0.08)", color: "hsl(var(--dc-blue))" }}
+                  >
+                    <Icon className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <h4 className="font-bold text-sm" style={{ color: "hsl(var(--dc-navy))" }}>{title}</h4>
+                    <p className="mt-1 text-sm dc-muted leading-relaxed">{desc}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
 
           <div
@@ -396,7 +468,7 @@ export default function Pricing() {
             </h2>
           </div>
           <div className="grid md:grid-cols-2 gap-5 max-w-[900px] mx-auto">
-            {faqs.map((f) => (
+            {pageFaqs.map((f) => (
               <div key={f.q} className="dc-card p-6">
                 <h4 className="font-bold" style={{ color: "hsl(var(--dc-navy))" }}>{f.q}</h4>
                 <p className="mt-2 text-sm dc-muted leading-relaxed">{f.a}</p>

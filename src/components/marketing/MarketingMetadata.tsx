@@ -11,10 +11,10 @@ export default function MarketingMetadata({ page = "Web-to-Print Software" }: { 
     const originalTitle = document.title;
     const title = `${brand.name} — ${page}`;
     const description = page === "Pricing"
-      ? `Compare ${brand.name} Core and Multi-Branch plans for branded online print ordering, artwork checking and production workflows, with personal onboarding included.`
+      ? `Compare ${brand.name} Core and Multi-Branch plans for branded online print ordering, artwork checking and production workflows, with personal one-to-one onboarding.`
       : page === "Contact"
         ? `Talk to ${brand.name} about your print shop's online storefront, products, pricing and workflow. Get personal help choosing the right web-to-print setup.`
-        : `${brand.name} gives print shops a branded online storefront, artwork uploads, live previews, instant pricing and print-ready production workflows, with personal onboarding included.`;
+        : `${brand.name} gives print shops a branded online storefront, artwork uploads, live previews, instant pricing and print-ready production workflows, with personal one-to-one onboarding.`;
     const url = getMarketingPageUrl(pathname);
     document.title = title;
     const restorers: Array<() => void> = [];

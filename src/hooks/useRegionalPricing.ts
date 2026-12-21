@@ -28,6 +28,8 @@ interface PricingRegion {
   currency_symbol: string;
   country_codes: string[];
   tax_note: string | null;
+  /** One-off concierge onboarding fee in this region's currency. */
+  onboarding_fee?: number | null;
   is_default: boolean;
   is_rest_of_world?: boolean;
   sort_order: number;
