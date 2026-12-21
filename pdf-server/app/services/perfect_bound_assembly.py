@@ -1,6 +1,8 @@
 """Vector perfect-bound wrap compositor. Sources come only from frozen job assets."""
 from copy import deepcopy
+from functools import lru_cache
 from io import BytesIO
+import logging
 from pathlib import Path
 import math
 import re
@@ -10,6 +12,11 @@ from pypdf.generic import DecodedStreamObject, RectangleObject
 from reportlab.pdfgen import canvas
 from reportlab.lib.units import mm
 
+from app.services.marks_overlay import without_unused_fonts
+
+log = logging.getLogger(__name__)
+COVER_COLOUR_PROFILE = "fogra39"
+
 
 def _number(value, low, high, label):
     number = float(value)
@@ -18,10 +25,36 @@ def _number(value, low, high, label):
     return number
 
 
+@lru_cache(maxsize=4)
+def _press_transform(profile):
+    """sRGB -> press CMYK through the bundled ICC profile, or None when the
+    profile is not installed (local runs); callers then use plain maths."""
+    try:
+        from PIL import Image, ImageCms
+        from app.services.icc_profiles import resolve_profile
+        return ImageCms.buildTransform(
+            ImageCms.createProfile("sRGB"), ImageCms.getOpenProfile(str(resolve_profile(profile))),
+            "RGB", "CMYK", renderingIntent=ImageCms.Intent.RELATIVE_COLORIMETRIC,
+            flags=ImageCms.Flags.BLACKPOINTCOMPENSATION)
+    except Exception as exc:  # noqa: BLE001
+        log.warning("perfect-bound cover: press profile %s unavailable (%s); using plain CMYK maths", profile, exc)
+        return None
+
+
 def _cmyk(hex_colour):
+    """A colour picked on screen (sRGB) as press CMYK. Converted through the
+    press profile so the printed colour matches the picker; neutral greys,
+    black and white stay black-ink-only so spine text never needs four-colour
+    registration."""
     if not isinstance(hex_colour, str) or not re.fullmatch(r"#[0-9a-fA-F]{6}", hex_colour):
         raise ValueError("Invalid spine colour")
-    r, g, b = [int(hex_colour[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+    rgb8 = tuple(int(hex_colour[i:i + 2], 16) for i in (1, 3, 5))
+    r, g, b = [v / 255 for v in rgb8]
+    transform = None if rgb8[0] == rgb8[1] == rgb8[2] else _press_transform(COVER_COLOUR_PROFILE)
+    if transform is not None:
+        from PIL import Image, ImageCms
+        px = ImageCms.applyTransform(Image.new("RGB", (1, 1), rgb8), transform).getpixel((0, 0))
+        return tuple(round(v / 255, 4) for v in px)
     k = 1 - max(r, g, b)
     if k == 1:
         return 0, 0, 0, 1
@@ -33,6 +66,10 @@ SPINE_SAFE_MM = 1.5
 WRAP_MARK_MARGIN_MM = 7
 WRAP_MARK_GAP_MM = 1
 WRAP_MARK_LENGTH_MM = 5
+# Mirror bleed only bridges a short gap: the artwork edge may sit at most this
+# far inside the cut line, and gaps under the minimum are left alone.
+MIRROR_REACH_MM = 1
+MIRROR_MIN_GAP_MM = 0.05
 
 
 def placement_frame(w, h, bleed, placement):
@@ -65,7 +102,7 @@ def _solid_page(tw, th, colour, rect=None):
     x, y, rw, rh = rect or (0, 0, tw, th)
     c.rect(x, y, rw, rh, fill=1, stroke=0)
     c.showPage(); c.save()
-    return PdfReader(buf).pages[0]
+    return PdfReader(without_unused_fonts(buf)).pages[0]
 
 
 def artwork_box(page, w, h):
@@ -112,7 +149,7 @@ def _spine_page(cover, tw, th, w, h, spine, bleed):
             c.drawCentredString(0, -font_size / 3, text)
             c.restoreState()
     c.showPage(); c.save()
-    return PdfReader(buf).pages[0]
+    return PdfReader(without_unused_fonts(buf)).pages[0]
 
 
 def compose_perfect_bound_wrap(cover: dict, sources: dict[str, Path], output: Path):
@@ -124,6 +161,7 @@ def compose_perfect_bound_wrap(cover: dict, sources: dict[str, Path], output: Pa
     bleed = _number(cover.get("bleed_mm", 3), 3, 3, "bleed")
     tw, th = (2 * w + spine + 2 * bleed) * mm, (h + 2 * bleed) * mm
     warnings = []
+    mirrored = {}
 
     def page_for(side):
         source = cover.get(side) or {}
@@ -177,15 +215,60 @@ def compose_perfect_bound_wrap(cover: dict, sources: dict[str, Path], output: Pa
             frame_left = (trim_left + left) * mm
             frame_bottom = (bleed + h - top - fh) * mm
             transform = Transformation().translate(-float(box.left), -float(box.bottom)).scale(fw * mm / pw, fh * mm / ph).translate(frame_left, frame_bottom)
-            # Stage on a panel-sized page so pypdf clips moved/zoomed artwork
-            # to its own panel; it can never spill across the spine.
-            panel = PdfWriter().add_blank_page(tw, th)
-            panel.merge_transformed_page(page, transform)
-            clip = RectangleObject([panel_left, 0, panel_right, th])
-            panel.mediabox = RectangleObject([0, 0, tw, th])
-            panel.cropbox = clip
-            panel.trimbox = clip
-            result.merge_page(panel)
+
+            def stage(matrix, clip):
+                # Stage on a wrap-sized page so pypdf clips moved/zoomed
+                # artwork to its own panel; it can never spill across the spine.
+                panel = PdfWriter().add_blank_page(tw, th)
+                panel.merge_transformed_page(page, matrix)
+                clip = RectangleObject(clip)
+                panel.mediabox = RectangleObject([0, 0, tw, th])
+                panel.cropbox = clip
+                panel.trimbox = clip
+                result.merge_page(panel)
+
+            stage(transform, [panel_left, 0, panel_right, th])
+
+            # Mirror bleed: where the placed artwork stops short of its
+            # panel edge but still reaches the cut line, reflect it across
+            # its own edge to fill the gap (vector, nothing is stretched).
+            # Artwork deliberately placed well inside the trim is left alone.
+            fl, fb = frame_left, frame_bottom
+            fr, ft = fl + fw * mm, fb + fh * mm
+            cut_l, cut_b = trim_left * mm, bleed * mm
+            cut_r, cut_t = cut_l + w * mm, cut_b + h * mm
+            if side == "front":
+                cut_l = panel_left  # the spine covers the inner edge
+            else:
+                cut_r = panel_right
+
+            def short(edge, limit, cut, sign):
+                return (limit - edge) * sign > MIRROR_MIN_GAP_MM * mm and (cut - edge) * sign <= MIRROR_REACH_MM * mm
+
+            seam = 0.25  # pt overlap so no hairline shows at the join
+            xs = [(None, None, panel_left, panel_right)]
+            ys = [(None, None, 0, th)]
+            if short(fr, panel_right, cut_r, 1):
+                xs.append(("right", fr, fr - seam, panel_right))
+            if short(fl, panel_left, cut_l, -1):
+                xs.append(("left", fl, panel_left, fl + seam))
+            if short(ft, th, cut_t, 1):
+                ys.append(("top", ft, ft - seam, th))
+            if short(fb, 0, cut_b, -1):
+                ys.append(("bottom", fb, 0, fb + seam))
+            for name_x, axis_x, x0, x1 in xs:
+                for name_y, axis_y, y0, y1 in ys:
+                    if axis_x is None and axis_y is None:
+                        continue
+                    matrix = transform
+                    if axis_x is not None:
+                        matrix = matrix.transform(Transformation((-1, 0, 0, 1, 2 * axis_x, 0)))
+                    if axis_y is not None:
+                        matrix = matrix.transform(Transformation((1, 0, 0, -1, 0, 2 * axis_y)))
+                    stage(matrix, [x0, y0, x1, y1])
+            edges = [n for n, *_ in xs[1:] + ys[1:]]
+            if edges:
+                mirrored[side] = edges
             if trim_only:
                 warnings.append(f"{side.title()} cover bleed was fabricated by scaling artwork; check edge content")
         result.merge_page(_spine_page(cover, tw, th, w, h, spine, bleed))
@@ -220,7 +303,7 @@ def compose_perfect_bound_wrap(cover: dict, sources: dict[str, Path], output: Pa
         c.line(left - offset - length, y, left - offset, y)
         c.line(right + offset, y, right + offset + length, y)
     c.showPage(); c.save()
-    page.merge_page(PdfReader(buf).pages[0])
+    page.merge_page(PdfReader(without_unused_fonts(buf)).pages[0])
     page.mediabox = RectangleObject([0, 0, media_w, media_h])
     page.cropbox = RectangleObject([0, 0, media_w, media_h])
     page.trimbox = RectangleObject([left, bottom, right, top])
@@ -229,7 +312,9 @@ def compose_perfect_bound_wrap(cover: dict, sources: dict[str, Path], output: Pa
         press_writer.write(stream)
     return {"spine_mm": spine, "width_mm": media_w / mm, "height_mm": media_h / mm,
             "bleed_width_mm": tw / mm, "bleed_height_mm": th / mm,
-            "bleed_mm": bleed, "crop_marks": True, "warnings": warnings}
+            "bleed_mm": bleed, "crop_marks": True, "warnings": warnings,
+            "mirrored_bleed": mirrored,
+            "colour_profile": COVER_COLOUR_PROFILE if _press_transform(COVER_COLOUR_PROFILE) else None}
 
 
 def assemble_perfect_bound_cover(bundle, workspace, storage):

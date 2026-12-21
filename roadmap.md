@@ -199,3 +199,10 @@
 - [x] Passed 36 Python font/bleed checks, 27 frontend regression tests, browser confirmation/withdrawal check, and incremental review; order-engine deployed and rejects unsigned callers
 - [ ] Verify a real Office upload and print file after the GCP/Amplify deployment (needs deployed services and signed-in access)
 - [x] Owner confirmed the existing proprietary fonts' GCP/server and embedding licences
+
+## INV-01012 production fixes
+- [x] Imposed sheets no longer fail the font check: marks-only overlays carry no font (n-up, sheet, booklet, body marks); 4 checks passed
+- [x] Cover wrap mirrors bleed where placed artwork stops short of the edge near the cut line; picked colours go through Fogra39 (neutrals black-only); 7 rendered checks passed
+- [x] Production panel: Open shows the PDF in a new tab, Download saves it; 3 checks passed
+- [ ] Re-impose and re-assemble INV-01012 after the print-server deployment (needs the Cloud Run build and signed-in access)
+- [ ] Owner to attach the downloaded INV-01012 cover PDF: by the code an A4 front at default placement already fills the bleed, so the missing front bleed is unexplained

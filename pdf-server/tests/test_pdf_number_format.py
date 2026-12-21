@@ -30,4 +30,5 @@ def test_booklet_has_no_exponent_operands(tmp_path: Path):
     with pikepdf.open(out) as res:
         for page in res.pages:
             for c in page.obj.Contents if isinstance(page.obj.Contents, pikepdf.Array) else [page.obj.Contents]:
-                assert not EXP.search(c.read_bytes())
+                # Resource names are random and may look like an exponent.
+                assert not EXP.search(re.sub(rb"/\S+", b"", c.read_bytes()))

@@ -15,6 +15,8 @@ from reportlab.lib.colors import Color
 from reportlab.lib.units import mm
 from reportlab.pdfgen import canvas
 
+from app.services.marks_overlay import without_unused_fonts
+
 from app.core.config import settings
 
 logger = logging.getLogger(__name__)
@@ -2788,8 +2790,7 @@ class PdfOps:
             c.showPage()
             c.save()
 
-            overlay_buf.seek(0)
-            overlay_pdf = PdfReader(overlay_buf)
+            overlay_pdf = PdfReader(without_unused_fonts(overlay_buf))
             sheet.merge_page(overlay_pdf.pages[0])
 
         with open(out_pdf, "wb") as f:
@@ -3231,8 +3232,7 @@ class PdfOps:
 
                 c.showPage()
                 c.save()
-                ov_buf.seek(0)
-                with pikepdf.open(ov_buf) as ov_pdf:
+                with pikepdf.open(without_unused_fonts(ov_buf)) as ov_pdf:
                     sheet.add_overlay(
                         ov_pdf.pages[0],
                         pikepdf.Rectangle(0, 0, sheet_w, sheet_h),
@@ -3443,8 +3443,7 @@ class PdfOps:
                         c.setDash()
                     c.showPage()
                     c.save()
-                    ov.seek(0)
-                    with pikepdf.open(ov) as ov_pdf:
+                    with pikepdf.open(without_unused_fonts(ov)) as ov_pdf:
                         front.add_overlay(
                             ov_pdf.pages[0],
                             pikepdf.Rectangle(0, 0, sheet_w, sheet_h),

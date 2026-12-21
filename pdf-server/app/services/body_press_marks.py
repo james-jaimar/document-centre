@@ -13,6 +13,8 @@ from pypdf.generic import RectangleObject
 from reportlab.lib.units import mm
 from reportlab.pdfgen import canvas
 
+from app.services.marks_overlay import without_unused_fonts
+
 from app.services.perfect_bound_assembly import (
     WRAP_MARK_GAP_MM, WRAP_MARK_LENGTH_MM, WRAP_MARK_MARGIN_MM, _clip_page,
 )
@@ -49,7 +51,7 @@ def _marks(media_w, media_h, left, bottom, right, top, bleed_mm):
         c.line(left - offset - length, y, left - offset, y)
         c.line(right + offset, y, right + offset + length, y)
     c.showPage(); c.save()
-    return PdfReader(buf).pages[0]
+    return PdfReader(without_unused_fonts(buf)).pages[0]
 
 
 def add_body_press_marks(src: Path, out: Path, width_mm: float, height_mm: float, bleed_mm: float = 3.0) -> dict:

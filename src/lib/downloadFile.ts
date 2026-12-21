@@ -106,6 +106,34 @@ export async function downloadObject(objectPath: string, filename: string): Prom
   downloadBlob(blob, filename);
 }
 
+/**
+ * Show an S3 object (a PDF) in a new browser tab instead of saving it.
+ *
+ * The tab is opened synchronously, inside the click, because browsers block
+ * a `window.open` that happens after an await; it is then pointed at a
+ * short-lived signed link, so large print files are never buffered here.
+ *
+ * @returns false when the browser refused the new tab (pop-up blocker), so
+ *          the caller can fall back to a normal download.
+ */
+export async function openObjectInTab(
+  objectPath: string,
+  signUrl: (path: string) => Promise<string | null | undefined>,
+): Promise<boolean> {
+  const tab = window.open("", "_blank");
+  if (!tab) return false;
+  try {
+    tab.opener = null;
+    const url = await signUrl(objectPath);
+    if (!url) throw new Error("Could not open the file. Please try again.");
+    tab.location.href = url;
+    return true;
+  } catch (err) {
+    tab.close();
+    throw err;
+  }
+}
+
 /** Download an already-fetched Response body under a given filename. */
 export async function downloadResponse(res: Response, filename: string): Promise<void> {
   const blob = await res.blob();

@@ -1,0 +1,2 @@
+# pdf-server rules
+- Build marks-only ReportLab overlays through `marks_overlay.without_unused_fonts` (ReportLab seeds an unembedded Helvetica that the production font check refuses); in the perfect-bound wrap, convert picked sRGB colours through the press ICC profile with neutrals kept black-only, and mirror placed artwork only across gaps within reach of the cut line so placement maths still matches the preview.

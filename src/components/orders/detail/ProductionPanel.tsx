@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
-import { Download, FileCog, Layers, Ticket, Loader2, AlertTriangle, RefreshCw } from "lucide-react";
+import { Download, ExternalLink, FileCog, Layers, Ticket, Loader2, AlertTriangle, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 import { useProductionArtefacts } from "@/hooks/useProductionArtefacts";
-import { getObjectSizes } from "@/lib/s3Storage";
-import { downloadObject } from "@/lib/downloadFile";
+import { getDownloadUrls, getObjectSizes } from "@/lib/s3Storage";
+import { downloadObject, openObjectInTab } from "@/lib/downloadFile";
 
 
 import { useToast } from "@/hooks/use-toast";
@@ -191,6 +191,33 @@ export function ProductionPanel({ jobId, jobStatus, productFamilyId, jobNumber, 
 
 
 
+  /**
+   * "Open" shows the PDF in a new tab for a quick look; "Download" saves it.
+   * If the browser blocks the new tab, the file is downloaded instead.
+   */
+  const view = async (path: string | null, suffix: string) => {
+    if (!path) return;
+    setOpeningPath(path);
+    try {
+      const opened = await openObjectInTab(path, async (p) => (await getDownloadUrls([p]))[p]);
+      if (!opened) {
+        toast({
+          title: "Your browser blocked the new tab",
+          description: "Downloading the file instead.",
+        });
+        await downloadObject(path, filenameFor(suffix));
+      }
+    } catch (e) {
+      toast({
+        title: "Could not open the file",
+        description: (e as Error)?.message ?? "Unknown error",
+        variant: "destructive",
+      });
+    } finally {
+      setOpeningPath(null);
+    }
+  };
+
   const selectedTemplate = templates.find((t) => t.id === selectedTemplateId) ?? null;
   const noTemplatesAssigned = !loadingTemplates && templates.length === 0;
 
@@ -293,6 +320,7 @@ export function ProductionPanel({ jobId, jobStatus, productFamilyId, jobNumber, 
           opening={openingPath === artefacts?.print_ready_pdf_path}
           onGenerate={() => generatePrintReady()}
           onOpen={() => download(artefacts?.print_ready_pdf_path ?? null, "print-ready")}
+          onView={() => view(artefacts?.print_ready_pdf_path ?? null, "print-ready")}
           generateLabel={artefacts?.print_ready_pdf_path ? "Re-assemble" : "Assemble"}
         />
         {artefacts?.print_ready_pdf_path && (
@@ -343,19 +371,32 @@ export function ProductionPanel({ jobId, jobStatus, productFamilyId, jobNumber, 
                     {c.steps?.length ? ` · ${c.steps.join(" → ")}` : ""}
                   </div>
                 </div>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="h-7 text-[11px]"
-                  disabled={openingPath === c.storage_path}
-                  onClick={() => download(c.storage_path, c.label ?? c.component)}
-                >
-                  {openingPath === c.storage_path ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  ) : (
-                    "Open"
-                  )}
-                </Button>
+                <div className="flex gap-1.5 shrink-0">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="h-7 text-[11px]"
+                    disabled={openingPath === c.storage_path}
+                    onClick={() => view(c.storage_path, c.label ?? c.component)}
+                  >
+                    {openingPath === c.storage_path ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      "Open"
+                    )}
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="h-7 px-2"
+                    aria-label={`Download ${c.label ?? c.component}`}
+                    title="Download"
+                    disabled={openingPath === c.storage_path}
+                    onClick={() => download(c.storage_path, c.label ?? c.component)}
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
               </div>
             ))}
           </div>
@@ -498,6 +539,9 @@ export function ProductionPanel({ jobId, jobStatus, productFamilyId, jobNumber, 
                       onOpen={() =>
                         download(imposed?.storage_path ?? null, `imposed-${c.label ?? c.component}`)
                       }
+                      onView={() =>
+                        view(imposed?.storage_path ?? null, `imposed-${c.label ?? c.component}`)
+                      }
                       generateLabel="Impose"
                       disabledReason={!c.storage_path ? "Assemble print-ready first" : !tpl ? "Pick a template above" : undefined}
                     />
@@ -548,6 +592,7 @@ export function ProductionPanel({ jobId, jobStatus, productFamilyId, jobNumber, 
                 opening={openingPath === artefacts?.imposed_pdf_path}
                 onGenerate={() => generateImposition(selectedTemplateId)}
                 onOpen={() => download(artefacts?.imposed_pdf_path ?? null, "imposed")}
+                onView={() => view(artefacts?.imposed_pdf_path ?? null, "imposed")}
                 generateLabel="Impose"
                 disabledReason={
                   !artefacts?.print_ready_pdf_path
@@ -582,6 +627,7 @@ export function ProductionPanel({ jobId, jobStatus, productFamilyId, jobNumber, 
           opening={openingPath === artefacts?.job_ticket_pdf_path}
           onGenerate={() => generateJobTicket({ force: !!artefacts?.job_ticket_pdf_path })}
           onOpen={() => download(artefacts?.job_ticket_pdf_path ?? null, "ticket")}
+          onView={() => view(artefacts?.job_ticket_pdf_path ?? null, "ticket")}
           generateLabel="Print ticket"
         />
       </div>
@@ -598,11 +644,14 @@ interface RowProps {
   opening: boolean;
   generateLabel: string;
   onGenerate: () => void;
+  /** Saves the file to disk. */
   onOpen: () => void;
+  /** Shows the file in a new browser tab. */
+  onView: () => void;
   disabledReason?: string;
 }
 
-function Row({ tone, icon, label, path, loading, opening, generateLabel, onGenerate, onOpen, disabledReason }: RowProps) {
+function Row({ tone, icon, label, path, loading, opening, generateLabel, onGenerate, onOpen, onView, disabledReason }: RowProps) {
   return (
     <div className="flex items-start justify-between gap-3">
       <div className="flex gap-3 min-w-0">
@@ -616,7 +665,19 @@ function Row({ tone, icon, label, path, loading, opening, generateLabel, onGener
           </code>
         </div>
       </div>
-      <div className="flex gap-2 shrink-0">
+      <div className="flex flex-wrap justify-end gap-2 shrink-0">
+        {path && (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={onView}
+            disabled={opening}
+            className="h-9 px-3 font-bold border-2"
+          >
+            <ExternalLink className="h-4 w-4 mr-1.5" />
+            Open
+          </Button>
+        )}
         {path && (
           <Button
             size="sm"
