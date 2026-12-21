@@ -1089,6 +1089,10 @@ export type Database = {
           metadata: NonNullable<Json>
           override_reason: string | null
           plan_slug: string | null
+          price_guaranteed_until: string | null
+          price_locked_amount: number | null
+          price_locked_at: string | null
+          price_locked_currency: string | null
           promo_code_id: string | null
           region_id: string | null
           status: string | null
@@ -1121,6 +1125,10 @@ export type Database = {
           metadata?: NonNullable<Json>
           override_reason?: string | null
           plan_slug?: string | null
+          price_guaranteed_until?: string | null
+          price_locked_amount?: number | null
+          price_locked_at?: string | null
+          price_locked_currency?: string | null
           promo_code_id?: string | null
           region_id?: string | null
           status?: string | null
@@ -1152,6 +1160,10 @@ export type Database = {
           metadata?: NonNullable<Json>
           override_reason?: string | null
           plan_slug?: string | null
+          price_guaranteed_until?: string | null
+          price_locked_amount?: number | null
+          price_locked_at?: string | null
+          price_locked_currency?: string | null
           promo_code_id?: string | null
           region_id?: string | null
           status?: string | null
@@ -8455,6 +8467,10 @@ export type Database = {
           id: string
           metadata: NonNullable<Json>
           plan_slug: string
+          price_guaranteed_until: string | null
+          price_locked_amount: number | null
+          price_locked_at: string | null
+          price_locked_currency: string | null
           promo_code_id: string | null
           region_id: string | null
           status: string
@@ -8480,6 +8496,10 @@ export type Database = {
           id?: string
           metadata?: NonNullable<Json>
           plan_slug?: string
+          price_guaranteed_until?: string | null
+          price_locked_amount?: number | null
+          price_locked_at?: string | null
+          price_locked_currency?: string | null
           promo_code_id?: string | null
           region_id?: string | null
           status?: string
@@ -8504,6 +8524,10 @@ export type Database = {
           id?: string
           metadata?: NonNullable<Json>
           plan_slug?: string
+          price_guaranteed_until?: string | null
+          price_locked_amount?: number | null
+          price_locked_at?: string | null
+          price_locked_currency?: string | null
           promo_code_id?: string | null
           region_id?: string | null
           status?: string
@@ -9339,6 +9363,10 @@ export type Database = {
           grace_until: string
           override_reason: string
           plan_slug: string
+          price_guaranteed_until: string
+          price_locked_amount: number
+          price_locked_at: string
+          price_locked_currency: string
           status: string
           storefront_closed_at: string
           stripe_customer_id: string
@@ -9352,6 +9380,10 @@ export type Database = {
           trial_ends_at: string
           updated_at: string
         }[]
+      }
+      platform_renew_subscription_price: {
+        Args: { p_scope: string; p_subscription_id: string }
+        Returns: string
       }
       presence_heartbeat: {
         Args: { _path: string; _tenant_id: string; _user_agent?: string }
@@ -9518,6 +9550,10 @@ export type Database = {
           metadata: NonNullable<Json>
           override_reason: string | null
           plan_slug: string | null
+          price_guaranteed_until: string | null
+          price_locked_amount: number | null
+          price_locked_at: string | null
+          price_locked_currency: string | null
           promo_code_id: string | null
           region_id: string | null
           status: string | null
@@ -9537,6 +9573,13 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      subscription_catalogue_price: {
+        Args: { p_plan_slug: string; p_region_id: string; p_scope: string }
+        Returns: {
+          amount: number
+          currency: string
+        }[]
       }
       supplier_catalogue: {
         Args: { p_link_id: string }
