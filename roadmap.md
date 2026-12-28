@@ -235,6 +235,7 @@
 - [ ] Artwork design templates and shop pictures need their own file copies (not copied; pictures still use the demo's files)
 
 ## Build a Pack (28 Dec 2026)
+- [x] Customer experience refresh: welcoming programme cards, guided workspace and live pack summary; 13 tests passed and shared workspace checked on desktop/phone with illustrative data; real signed-in flow remains under the Stage 1 release check
 - [x] Save the full programme plan and owner decisions to memory: four admin-priced packing options; no size-only forced quote gate
 - [x] Stage 1 foundation: saved programmes, pack recipes, copy roll-up, delivery allocations and admin packing-price controls
 - [x] Stage 1 paperwork: submitted programme reference, frozen specification summary, production / kitting / per-location checking sheets

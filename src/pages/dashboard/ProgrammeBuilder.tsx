@@ -24,12 +24,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
+import { ProgrammeWorkspace, PROGRAMME_STEPS, type ProgrammeStepKey } from "@/components/programmes/ProgrammeWorkspace";
 
-const STEPS = [
-  { key: "programme", label: "Programme" }, { key: "documents", label: "Documents" }, { key: "packs", label: "Packs" },
-  { key: "quantities", label: "Quantities" }, { key: "locations", label: "Delivery locations" }, { key: "review", label: "Review" },
-] as const;
-type StepKey = (typeof STEPS)[number]["key"];
+const STEPS = PROGRAMME_STEPS;
+type StepKey = ProgrammeStepKey;
 interface Draft { name: string; reference: string; needed_by: string; plan: ProgrammePlan }
 
 /** Whole-number field: empty reads as 0; anything else is kept as typed so mistakes are reported, not hidden. */
@@ -144,7 +142,6 @@ export default function ProgrammeBuilder() {
   const addLocation = (from?: ProgrammeLocation) => setPlan((p) => ({ ...p, locations: [...p.locations, from
     ? { ...from, id: crypto.randomUUID(), name: `${from.name} (copy)`.slice(0, 120), packs: {}, loose: {} }
     : { id: crypto.randomUUID(), name: "", contact_name: "", phone: "", line1: "", line2: "", suburb: "", city: "", province: "", postal_code: "", needed_by: "", notes: "", packs: {}, loose: {} }] }));
-  const stepIssues = (key: StepKey) => issues.filter((i) => i.step === key);
   const index = STEPS.findIndex((s) => s.key === step);
   const pricesLoading = plan.documents.some((d) => shelfById.has(d.bookshelf_item_id) && estimates[d.id]?.loading !== false);
   const printTotal = plan.documents.every((d) => estimates[d.id]?.estimate) ? plan.documents.reduce((sum, d) => sum + (estimates[d.id]!.estimate as PriceEstimate).total, 0) : null;
@@ -165,18 +162,14 @@ export default function ProgrammeBuilder() {
 
   return <div className="min-w-0 space-y-6">
     <Link to={tenantPath("programmes")} className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="mr-1 h-4 w-4" />Build a Pack</Link>
-    <header className="flex flex-wrap items-end justify-between gap-3">
-      <div className="min-w-0"><h1 className="break-words text-2xl font-bold">{draft.name || "New programme"}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">{plan.documents.length} documents · {roll.totals.packs} packs · {roll.totals.items} printed items · {plan.locations.length} delivery locations</p></div>
-      <p className="text-xs text-muted-foreground" role="status">{saveState === "saving" ? "Saving…" : saveState === "error" ? "Not saved — check your connection" : "Draft saved"}</p>
-    </header>
-    <nav aria-label="Programme steps" className="flex gap-1 overflow-x-auto border-b border-border pb-2">
-      {STEPS.map((s, i) => { const bad = s.key !== "review" && s.key !== "programme" && stepIssues(s.key).length > 0; return <button key={s.key} type="button" onClick={() => goTo(s.key)} aria-current={s.key === step ? "step" : undefined}
-        className={cn("flex shrink-0 items-center gap-2 rounded-md px-3 py-2 text-sm", s.key === step ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground")}>
-        <span className="tabular-nums">{i + 1}</span>{s.label}{bad && s.key !== step && <AlertTriangle className="h-3.5 w-3.5 text-amber-600" aria-label="Needs attention" />}</button>; })}
-    </nav>
+    <ProgrammeWorkspace name={draft.name} step={step} onStep={goTo} plan={plan} totals={roll.totals} packSummaries={roll.packs}
+      saveStatus={saveState === "saving" ? "Saving…" : saveState === "error" ? "Not saved — check your connection" : "Draft saved"}
+      footer={<div className="flex items-center justify-between gap-3">
+        <Button variant="outline" disabled={index === 0} onClick={() => goTo(STEPS[index - 1].key)}><ArrowLeft className="mr-2 h-4 w-4" />Back</Button>
+        {index < STEPS.length - 1 && <Button onClick={() => goTo(STEPS[index + 1].key)}>Next: {STEPS[index + 1].label}<ArrowRight className="ml-2 h-4 w-4" /></Button>}
+      </div>}>
 
-    {step === "programme" && <section className="max-w-xl space-y-5">
+    {step === "programme" && <section className="max-w-xl space-y-6">
       <div className="space-y-2"><Label htmlFor="programme-name">Programme name</Label><Input id="programme-name" maxLength={160} value={draft.name} placeholder="Health & Safety Training – March" onChange={(e) => change({ name: e.target.value })} />{!draft.name.trim() && <p className="text-sm text-destructive">Give your programme a name so it can be saved.</p>}</div>
       <div className="space-y-2"><Label htmlFor="programme-reference">Your reference <span className="font-normal text-muted-foreground">(optional)</span></Label><Input id="programme-reference" maxLength={120} value={draft.reference} placeholder="Purchase order or cost centre" onChange={(e) => change({ reference: e.target.value })} /></div>
       <div className="space-y-2"><Label htmlFor="programme-date">Needed by <span className="font-normal text-muted-foreground">(optional)</span></Label><Input id="programme-date" type="date" className="w-48" value={draft.needed_by} onChange={(e) => change({ needed_by: e.target.value })} /></div>
@@ -189,23 +182,23 @@ export default function ProgrammeBuilder() {
         : <>
           {plan.documents.length > 0 && <ul className="divide-y divide-border border-y border-border">{plan.documents.map((d) => { const item = shelfById.get(d.bookshelf_item_id); const stale = item && item.revision !== d.revision; return <li key={d.id} className="flex flex-wrap items-center gap-4 py-3">
             <div className="min-w-0 flex-1"><p className="break-words font-medium">{d.name}</p><p className="text-sm text-muted-foreground">{item ? `${item.snapshot.product_name} · ${item.snapshot.spec.page_count} pages${specLine(item) ? ` · ${specLine(item)}` : ""}` : "No longer on your bookshelf — remove it"}</p>
-              {stale && <p className="mt-1 text-sm text-amber-700">This document was updated after you added it. <button type="button" className="underline" onClick={() => setPlan((p) => ({ ...p, documents: p.documents.map((x) => (x.id === d.id ? { ...x, revision: item.revision, name: item.name } : x)) }))}>Use the latest version</button></p>}</div>
+              {stale && <p className="mt-1 text-sm text-muted-foreground">This document was updated after you added it. <button type="button" className="underline" onClick={() => setPlan((p) => ({ ...p, documents: p.documents.map((x) => (x.id === d.id ? { ...x, revision: item.revision, name: item.name } : x)) }))}>Use the latest version</button></p>}</div>
             <Button variant="ghost" size="sm" onClick={() => removeDocument(d.id)}><Trash2 className="mr-2 h-4 w-4" />Remove</Button></li>; })}</ul>}
           <h2 className="pt-2 text-base font-semibold">Your saved documents</h2>
           {(shelf.data ?? []).filter((i) => !plan.documents.some((d) => d.bookshelf_item_id === i.id)).length === 0
             ? <p className="text-sm text-muted-foreground">{shelf.data?.length ? "Every saved document is already in this programme." : "You have no saved documents yet."}</p>
-            : <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{(shelf.data ?? []).filter((i) => !plan.documents.some((d) => d.bookshelf_item_id === i.id)).map((item) => <li key={item.id} className="flex gap-4 rounded-lg border border-border p-3">
+            : <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{(shelf.data ?? []).filter((i) => !plan.documents.some((d) => d.bookshelf_item_id === i.id)).map((item) => <li key={item.id} className="programme-document-tile">
               <div className="flex w-20 shrink-0 justify-center overflow-hidden"><div className="origin-top scale-50"><BookshelfCover item={item} /></div></div>
               <div className="min-w-0 flex-1 space-y-2"><p className="break-words text-sm font-medium">{item.name}</p><p className="text-xs text-muted-foreground">{item.snapshot.product_name} · {item.snapshot.spec.page_count} pages</p>
                 <Button size="sm" variant="outline" onClick={() => setPlan((p) => ({ ...p, documents: [...p.documents, { id: crypto.randomUUID(), bookshelf_item_id: item.id, revision: item.revision, name: item.name }] }))}><Plus className="mr-1 h-4 w-4" />Add</Button></div></li>)}</ul>}
-          <div className="rounded-lg bg-muted/50 p-4 text-sm"><p className="font-medium">Need a document that isn't saved yet?</p><p className="mt-1 text-muted-foreground">Build it as usual, choose “Save to bookshelf”, then come back here. This programme is saved as a draft.</p><Button asChild variant="outline" size="sm" className="mt-3"><Link to={tenantPath("orders/new")}>Build a new document</Link></Button></div>
+          <div className="rounded-2xl border border-dashed border-primary/25 bg-primary/5 p-5 text-sm"><p className="font-medium">Need a document that isn't saved yet?</p><p className="mt-1 text-muted-foreground">Build it as usual, choose “Save to bookshelf”, then come back here. This programme is saved as a draft.</p><Button asChild variant="outline" size="sm" className="mt-3"><Link to={tenantPath("orders/new")}>Build a new document</Link></Button></div>
         </>}
     </section>}
 
     {step === "packs" && <section className="space-y-5">
       <p className="max-w-2xl text-sm text-muted-foreground">A pack is a recipe: which documents one person receives, and how many of each. Quantities and delivery come next.</p>
-      {!plan.documents.length && <p className="text-sm text-amber-700">Add your documents first, then build packs from them.</p>}
-      {prices.data && !offered.length && <p className="text-sm text-amber-700">This shop has not set up its packing options yet, so packs cannot be finalised.</p>}
+      {!plan.documents.length && <p className="text-sm text-muted-foreground">Add your documents first, then build packs from them.</p>}
+      {prices.data && !offered.length && <p className="text-sm text-muted-foreground">This shop has not set up its packing options yet, so packs cannot be finalised.</p>}
       {plan.packs.map((pack) => <article key={pack.id} className="space-y-4 rounded-lg border border-border p-4">
         <div className="flex flex-wrap items-end gap-3">
           <div className="min-w-[12rem] flex-1 space-y-1"><Label htmlFor={`pack-name-${pack.id}`}>Pack name</Label><Input id={`pack-name-${pack.id}`} maxLength={120} placeholder="Facilitator pack" value={pack.name} onChange={(e) => updatePack(pack.id, { name: e.target.value })} /></div>
@@ -223,7 +216,7 @@ export default function ProgrammeBuilder() {
 
     {step === "quantities" && <section className="space-y-6">
       <p className="max-w-2xl text-sm text-muted-foreground">Enter how many of each pack you need. The copies to print are worked out for you.</p>
-      {!plan.packs.length ? <p className="text-sm text-amber-700">Create a pack first.</p> : <ul className="max-w-xl divide-y divide-border border-y border-border">{plan.packs.map((p) => <li key={p.id} className="flex items-center justify-between gap-3 py-3"><div className="min-w-0"><p className="break-words font-medium">{p.name || "Unnamed pack"}</p><p className="text-xs text-muted-foreground">{roll.packs.find((r) => r.id === p.id)?.items_per_pack ?? 0} items per pack</p></div><Qty label={`Number of ${p.name || "packs"}`} className="w-24" value={p.quantity} onChange={(n) => updatePack(p.id, { quantity: n })} /></li>)}</ul>}
+      {!plan.packs.length ? <p className="text-sm text-muted-foreground">Create a pack first.</p> : <ul className="max-w-xl divide-y divide-border border-y border-border">{plan.packs.map((p) => <li key={p.id} className="flex items-center justify-between gap-3 py-3"><div className="min-w-0"><p className="break-words font-medium">{p.name || "Unnamed pack"}</p><p className="text-xs text-muted-foreground">{roll.packs.find((r) => r.id === p.id)?.items_per_pack ?? 0} items per pack</p></div><Qty label={`Number of ${p.name || "packs"}`} className="w-24" value={p.quantity} onChange={(n) => updatePack(p.id, { quantity: n })} /></li>)}</ul>}
       <div><h2 className="mb-2 text-base font-semibold">Copies to print</h2>
         <div className="overflow-x-auto"><table className="w-full min-w-[26rem] text-sm"><thead><tr className="border-b border-border text-left text-muted-foreground"><th className="py-2 font-medium">Document</th><th className="py-2 text-right font-medium">In packs</th><th className="py-2 text-right font-medium">Loose</th><th className="py-2 text-right font-medium">Total</th></tr></thead>
           <tbody>{roll.documents.map((d) => <tr key={d.id} className="border-b border-border"><td className="py-2 pr-3">{docName(d.id)}</td><td className="py-2 text-right tabular-nums">{d.from_packs}</td><td className="py-2 text-right tabular-nums">{d.loose}</td><td className="py-2 text-right font-semibold tabular-nums">{d.total}</td></tr>)}
@@ -275,9 +268,6 @@ export default function ProgrammeBuilder() {
         <Button size="lg" disabled={blockers.length > 0 || pricesLoading || prices.isLoading || prices.isError || shelf.isError || submit.isPending || saveState === "saving"} onClick={finish}>{submit.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Submit programme</Button></div>
     </section>}
 
-    <footer className="flex items-center justify-between gap-3 border-t border-border pt-4">
-      <Button variant="outline" disabled={index === 0} onClick={() => goTo(STEPS[index - 1].key)}><ArrowLeft className="mr-2 h-4 w-4" />Back</Button>
-      {index < STEPS.length - 1 && <Button onClick={() => goTo(STEPS[index + 1].key)}>Next: {STEPS[index + 1].label}<ArrowRight className="ml-2 h-4 w-4" /></Button>}
-    </footer>
+    </ProgrammeWorkspace>
   </div>;
 }

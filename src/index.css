@@ -177,6 +177,33 @@
     @apply rounded-3xl border border-white/60 bg-white/80 shadow-[0_10px_30px_rgba(16,24,40,0.08)] backdrop-blur;
   }
 
+  .programme-intro {
+    @apply relative flex items-center gap-8 overflow-hidden rounded-3xl border border-card/80 p-6 sm:p-9;
+    background: radial-gradient(ellipse at 95% 10%, hsl(var(--accent) / 0.24), transparent 55%), linear-gradient(120deg, hsl(var(--card) / 0.95), hsl(var(--card) / 0.65));
+    box-shadow: 0 12px 40px -20px hsl(var(--foreground) / 0.15);
+  }
+  .programme-intro-compact { @apply py-6 sm:py-7; }
+  .programme-pack-art { @apply relative h-48 w-56 shrink-0 items-center justify-center; }
+  .programme-art-sheet { @apply absolute flex h-40 w-32 flex-col gap-4 rounded-xl border border-border bg-card p-5 text-primary shadow-lg; }
+  .programme-art-sheet span { @apply block h-1.5 w-3/4 rounded-full bg-primary/15; }
+  .programme-art-sheet-back { transform: translate(-30px, -8px) rotate(-12deg); }
+  .programme-art-sheet-front { transform: translate(25px, 8px) rotate(7deg); background: linear-gradient(150deg, hsl(var(--card)), hsl(var(--primary) / 0.08)); }
+  .programme-art-sheet-front strong { @apply text-sm leading-snug tracking-tight text-foreground; }
+  .programme-art-seal { @apply absolute bottom-0 right-3 flex h-12 w-12 items-center justify-center rounded-full border-4 border-card bg-accent text-accent-foreground shadow-sm; }
+  .programme-step-grid { @apply grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6; }
+  .programme-step { @apply flex min-w-0 items-center gap-2.5 rounded-2xl border border-border/70 bg-card/60 px-3 py-3 text-muted-foreground transition-colors hover:border-primary/30 hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2; }
+  .programme-step-icon { @apply flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-muted; }
+  .programme-step-active { @apply border-primary/30 bg-primary/10 text-foreground; }
+  .programme-step-active .programme-step-icon { @apply bg-primary text-primary-foreground shadow-sm; }
+  .programme-panel { @apply rounded-3xl border border-border/70 bg-card/90 shadow-sm; }
+  .programme-fields input, .programme-fields textarea { @apply rounded-xl bg-card; }
+  .programme-fields article { @apply rounded-2xl border-border/70 bg-muted/20 p-5; }
+  .programme-fields table th { @apply bg-muted/40; }
+  .programme-fields table th, .programme-fields table td { @apply px-3 py-3; }
+  .programme-fields table { @apply overflow-hidden rounded-xl; }
+  .programme-document-tile { @apply flex gap-4 rounded-2xl border border-border/70 bg-card p-4 transition-colors hover:border-primary/40 hover:bg-primary/5; }
+  .programme-list-card { @apply rounded-2xl border border-border/70 bg-card/90 p-5 shadow-sm transition-colors hover:border-primary/40; }
+
   .section-card {
     @apply rounded-2xl border border-border bg-white shadow-sm;
   }
