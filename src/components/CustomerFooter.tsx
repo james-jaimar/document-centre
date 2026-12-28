@@ -14,7 +14,7 @@ export default function CustomerFooter() {
   const { tenant } = useTenantFromSlug();
   const { data: branding } = useTenantBranding(tenant?.id ?? null);
   const { activeBranch } = useBranch();
-  const { homePath, shopPath, shopEnabled } = useStorefrontNav();
+  const { homePath, shopPath, shopEnabled, showHomeLink } = useStorefrontNav();
 
   const { data: support } = useQuery({
     queryKey: ["tenant_support", tenant?.id],
@@ -42,7 +42,7 @@ export default function CustomerFooter() {
   const isDemo = slug === "demo" || tenantName.toLowerCase().includes("document centre");
 
   const navItems = [
-    { to: homePath, label: "Home" },
+    ...(showHomeLink ? [{ to: homePath, label: "Home" }] : []),
     ...(shopEnabled ? [{ to: shopPath, label: "Shop" }] : []),
     ...(shopEnabled ? [] : [{ to: tenantPath("orders/new"), label: "Create an Order" }]),
     { to: tenantPath("orders"), label: "My Orders" },

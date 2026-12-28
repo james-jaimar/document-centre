@@ -1,6 +1,6 @@
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { withAuthRedirect } from "@/lib/auth/authReturnPath";
-import { ShoppingCart, User, LogOut, Settings as SettingsIcon, ClipboardList, LogIn, MapPin, ChevronDown, BookOpen, Menu } from "lucide-react";
+import { ArrowLeft, ShoppingCart, User, LogOut, Settings as SettingsIcon, ClipboardList, LogIn, MapPin, ChevronDown, BookOpen, Menu } from "lucide-react";
 import { useBookshelfEnabled } from "@/hooks/useBookshelf";
 import { useAuth } from "@/hooks/useAuth";
 import { useTenantFromSlug } from "@/hooks/useTenantFromSlug";
@@ -8,7 +8,7 @@ import { useTenantBranding } from "@/hooks/useTenantBranding";
 import { useCartItemCount } from "@/hooks/useCart";
 import { useTenantSlug } from "@/hooks/useTenantSlug";
 import { useStorefrontNav } from "@/hooks/useStorefrontNav";
-import { setTenantSignOutFlag, isAnonymousUser, resolvePostSignOutPath } from "@/lib/tenantSignOut";
+import { setTenantSignOutFlag, isAnonymousUser, resolvePostSignOutPath, normaliseExternalUrl } from "@/lib/tenantSignOut";
 import { useQueryClient } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
 import { useBranch, clearSavedBranch } from "@/contexts/BranchContext";
@@ -37,7 +37,7 @@ export default function CustomerHeader() {
   const isAnon = isAnonymousUser(user);
   const { activeBranch, isMultiBranch, openPicker, loading: branchesLoading } = useBranch();
   const { multiCurrency } = useRegionalPricing();
-  const { homePath, shopPath, shopEnabled } = useStorefrontNav();
+  const { homePath, shopPath, shopEnabled, showHomeLink } = useStorefrontNav();
   const { data: bookshelfEnabled } = useBookshelfEnabled();
 
 
@@ -62,17 +62,18 @@ export default function CustomerHeader() {
     if (match?.[1]) logoUrl = match[1];
   }
   const initial = (user?.email?.[0] || "U").toUpperCase();
-  const originUrl = branding?.origin_url;
+  const mainSiteUrl = normaliseExternalUrl(branding?.origin_url);
+  const showBackToWebsite = !showHomeLink && !!mainSiteUrl;
 
   // Build nav items based on auth state
   const publicNavItems = [
-    { to: homePath, label: "Home", end: true },
+    ...(showHomeLink ? [{ to: homePath, label: "Home", end: true }] : []),
     ...(shopEnabled ? [{ to: shopPath, label: "Shop", end: false }] : []),
     ...(shopEnabled ? [] : [{ to: tenantPath("orders/new"), label: "Create", end: false }]),
     { to: tenantPath("cart"), label: "Cart", end: false },
   ];
   const authNavItems = [
-    { to: homePath, label: "Home", end: true },
+    ...(showHomeLink ? [{ to: homePath, label: "Home", end: true }] : []),
     ...(shopEnabled ? [{ to: shopPath, label: "Shop", end: false }] : []),
     ...(shopEnabled ? [] : [{ to: tenantPath("orders/new"), label: "Create", end: false }]),
     { to: tenantPath("orders"), label: "Orders", end: false },
@@ -250,6 +251,15 @@ export default function CustomerHeader() {
       </nav>
 
       <div className="ml-auto xl:ml-0 flex shrink-0 items-center gap-1 sm:gap-2">
+        {showBackToWebsite && mainSiteUrl && (
+          <a
+            href={mainSiteUrl}
+            className="hidden md:inline-flex items-center gap-1.5 rounded-lg border border-border/70 px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground whitespace-nowrap"
+          >
+            <ArrowLeft className="h-3.5 w-3.5 shrink-0" />
+            Back to website
+          </a>
+        )}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" size="icon" className="xl:hidden" aria-label="Navigation menu">
@@ -257,6 +267,17 @@ export default function CustomerHeader() {
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-48 xl:hidden">
+            {showBackToWebsite && mainSiteUrl && (
+              <>
+                <DropdownMenuItem asChild className="md:hidden">
+                  <a href={mainSiteUrl} className="flex items-center gap-2">
+                    <ArrowLeft className="h-3.5 w-3.5" />
+                    Back to website
+                  </a>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator className="md:hidden" />
+              </>
+            )}
             {navItems.map((item) => (
               <DropdownMenuItem key={item.to} asChild>
                 <Link to={item.to}>{item.label}</Link>
