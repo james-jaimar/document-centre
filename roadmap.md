@@ -220,3 +220,9 @@
 - [x] Production panel: Open shows the PDF in a new tab, Download saves it; 3 checks passed
 - [ ] Re-impose and re-assemble INV-01012 after the print-server deployment (needs the Cloud Run build and signed-in access)
 - [x] Inspect the owner's downloaded INV-01012 cover: front clips about 2.2 mm short of the bleed boundary; reproduce and fix the extra source CropBox clipping, with a rendered regression check
+
+## Document Centre → PrintShop Software search move (2026-12-28)
+- [x] Document Centre sitemap lists only its own pages (home, contact, privacy, terms); software pages and guides live only in the software sitemap
+- [x] Crawler rules now keep cart, checkout, order and sign-in pages out of search on every shop address; Document Centre gets a plain-text sitemap
+- [ ] Permanent redirects for /pricing, /try, /guides and each guide from document-centre.com to printshopsoftware.net; waits on the owner adding the Cloudflare rule (Amplify cannot limit a path redirect to one domain)
+- [ ] Submit sitemap-document-centre.txt in Search Console after the next Amplify deployment; waits on the owner

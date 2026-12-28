@@ -47,10 +47,10 @@
 - Serve public marketing media (logo, favicon) as files bundled by Vite from src/assets or public; Lovable Asset pointers resolve through a /__l5e/ preview proxy that AWS Amplify does not serve, so they 404 on custom domains.
 
 - Keep public tenant plan defaults and display fallbacks in subscriptionPlans; Stripe sync and tenant checkout share _shared/subscription-pricing validation, replacing catalogue prices only and never repricing existing subscriptions.
-- Keep public marketing guides as typed data in src/content/guides.ts rendered by /guides and /guides/:slug, with per-page meta via GuideMetadata; add each new slug to public/sitemap.xml so articles stay crawlable without a CMS.
+- Keep public marketing guides as typed data in src/content/guides.ts rendered by /guides and /guides/:slug, with per-page meta via GuideMetadata; add each new slug to the software sitemaps only (see sitemap rule).
 - Select the software GA4 destination in index.html only for the exact software apex/www hosts; use enhanced-measurement navigation there and preserve legacy tracking elsewhere, avoiding duplicate direct/GTM installs.
 
-- Keep the shared static head brand-neutral and free of homepage canonicals; marketingSeo normalises software page URLs to its HTTPS apex while preserving other origins. Maintain Document Centre’s XML sitemap and the software XML/text sitemaps together; advertise the software text sitemap in robots.txt because its live XML URL returns app HTML. Amplify serves one shared artifact, so client metadata is not server-rendered.
+- Keep the shared static head brand-neutral and free of homepage canonicals; marketingSeo normalises software page URLs to its HTTPS apex while preserving other origins. Keep each brand's sitemap to its own pages (software owns pricing, try, guides) and advertise the text versions in robots.txt; live XML URLs return app HTML. Amplify serves one shared artifact, so client metadata is not server-rendered.
 
 - Select public contact links through marketingBrand and fixed enquiry recipients through submit-contact/contact-site using exact origin hosts; preserve the authenticated platform sender and never accept recipient addresses from form input.
 

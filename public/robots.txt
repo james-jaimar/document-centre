@@ -9,6 +9,14 @@ Disallow: /reset-password
 Disallow: /impersonation
 Disallow: /upload
 Disallow: /pay
+Disallow: /cart
+Disallow: /checkout
+Disallow: /orders
+Disallow: /*/cart
+Disallow: /*/checkout
+Disallow: /*/orders
+Disallow: /*/auth
+Disallow: /*/reset-password
 
 User-agent: Bingbot
 Allow: /
@@ -21,6 +29,14 @@ Disallow: /reset-password
 Disallow: /impersonation
 Disallow: /upload
 Disallow: /pay
+Disallow: /cart
+Disallow: /checkout
+Disallow: /orders
+Disallow: /*/cart
+Disallow: /*/checkout
+Disallow: /*/orders
+Disallow: /*/auth
+Disallow: /*/reset-password
 
 User-agent: Twitterbot
 Allow: /
@@ -33,6 +49,14 @@ Disallow: /reset-password
 Disallow: /impersonation
 Disallow: /upload
 Disallow: /pay
+Disallow: /cart
+Disallow: /checkout
+Disallow: /orders
+Disallow: /*/cart
+Disallow: /*/checkout
+Disallow: /*/orders
+Disallow: /*/auth
+Disallow: /*/reset-password
 
 User-agent: facebookexternalhit
 Allow: /
@@ -45,6 +69,14 @@ Disallow: /reset-password
 Disallow: /impersonation
 Disallow: /upload
 Disallow: /pay
+Disallow: /cart
+Disallow: /checkout
+Disallow: /orders
+Disallow: /*/cart
+Disallow: /*/checkout
+Disallow: /*/orders
+Disallow: /*/auth
+Disallow: /*/reset-password
 
 User-agent: *
 Allow: /
@@ -57,7 +89,15 @@ Disallow: /reset-password
 Disallow: /impersonation
 Disallow: /upload
 Disallow: /pay
+Disallow: /cart
+Disallow: /checkout
+Disallow: /orders
+Disallow: /*/cart
+Disallow: /*/checkout
+Disallow: /*/orders
+Disallow: /*/auth
+Disallow: /*/reset-password
 
-Sitemap: https://document-centre.com/sitemap.xml
+Sitemap: https://document-centre.com/sitemap-document-centre.txt
 
 Sitemap: https://printshopsoftware.net/sitemap-printshopsoftware.txt
