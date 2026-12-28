@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
+import { changePasswordAndSignOutOthers } from "@/lib/auth/changePassword";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -82,7 +83,9 @@ const ResetPassword = () => {
     }
     setLoading(true);
     try {
-      const { error } = await supabase.auth.updateUser({ password });
+      // Also ends every other session for the account; this browser stays
+      // signed in for the welcome flow and is signed out below otherwise.
+      const { error } = await changePasswordAndSignOutOthers(password);
       if (error) throw error;
 
       // Clear the "must change password" flag set by a welcome email so the

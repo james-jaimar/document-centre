@@ -1,4 +1,5 @@
 import { useTenantSlug } from "@/hooks/useTenantSlug";
+import { changePasswordAndSignOutOthers } from "@/lib/auth/changePassword";
 import { useEffect, useState } from "react";
 // (navigate removed — order history tab gone)
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -114,12 +115,16 @@ export default function CustomerAccount() {
       return;
     }
     setPwdSaving(true);
-    const { error } = await supabase.auth.updateUser({ password: pwd.next });
+    const { error, othersSignedOut } = await changePasswordAndSignOutOthers(pwd.next);
     setPwdSaving(false);
     if (error) {
       toast.error(error.message);
     } else {
-      toast.success("Password changed");
+      if (othersSignedOut) {
+        toast.success("Password changed. Your other devices have been signed out.");
+      } else {
+        toast.warning("Password changed, but we couldn't sign out your other devices. Please try again.");
+      }
       setPwd({ next: "", confirm: "" });
     }
   };
