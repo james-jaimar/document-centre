@@ -126,6 +126,7 @@ const ADMIN_SECTIONS: NavSection[] = [
       { to: "/admin", icon: <LayoutDashboard size={20} />, label: "Dashboard" },
       { to: "/admin/orders", icon: <ClipboardList size={20} />, label: "Order Manager" },
       { to: "/admin/quotes", icon: <FileText size={20} />, label: "Quotes" },
+      { to: "/admin/programmes", icon: <Package size={20} />, label: "Programmes" },
       { to: "/admin/production", icon: <Factory size={20} />, label: "Production Queue" },
     ],
   },

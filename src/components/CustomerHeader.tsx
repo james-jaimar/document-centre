@@ -2,6 +2,7 @@ import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { withAuthRedirect } from "@/lib/auth/authReturnPath";
 import { ArrowLeft, ShoppingCart, User, LogOut, Settings as SettingsIcon, ClipboardList, LogIn, MapPin, ChevronDown, BookOpen, Menu } from "lucide-react";
 import { useBookshelfEnabled } from "@/hooks/useBookshelf";
+import { useBuildAPackEnabled } from "@/hooks/useProgrammes";
 import { useAuth } from "@/hooks/useAuth";
 import { useTenantFromSlug } from "@/hooks/useTenantFromSlug";
 import { useTenantBranding } from "@/hooks/useTenantBranding";
@@ -39,6 +40,7 @@ export default function CustomerHeader() {
   const { multiCurrency } = useRegionalPricing();
   const { homePath, shopPath, shopEnabled, showHomeLink } = useStorefrontNav();
   const { data: bookshelfEnabled } = useBookshelfEnabled();
+  const { data: buildAPackEnabled } = useBuildAPackEnabled();
 
 
   const handleSignOut = async () => {
@@ -78,6 +80,7 @@ export default function CustomerHeader() {
     ...(shopEnabled ? [] : [{ to: tenantPath("orders/new"), label: "Create", end: false }]),
     { to: tenantPath("orders"), label: "Orders", end: false },
     ...(bookshelfEnabled === true ? [{ to: tenantPath("bookshelf"), label: "Bookshelf", end: false }] : []),
+    ...(buildAPackEnabled === true ? [{ to: tenantPath("programmes"), label: "Build a Pack", end: false }] : []),
     { to: tenantPath("quotes"), label: "Quotes", end: false },
     { to: tenantPath("cart"), label: "Cart", end: false },
     { to: tenantPath("account"), label: "My Account", end: false },

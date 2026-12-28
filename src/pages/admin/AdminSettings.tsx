@@ -16,6 +16,7 @@ import { LegalTab } from "./settings/LegalTab";
 import { PhotoLibraryTab } from "./settings/PhotoLibraryTab";
 import { SamplePackTab } from "./settings/SamplePackTab";
 import { BookshelfTab } from "./settings/BookshelfTab";
+import { BuildAPackTab } from "./settings/BuildAPackTab";
 import { PrintFloorTab } from "./settings/PrintFloorTab";
 import { useTenantContext } from "@/hooks/useTenantContext";
 import { Building2, Palette, Workflow, Receipt, Upload, Bell, FileText, Truck, Mail, CreditCard, Globe, ScrollText, Gavel, Images, PackageOpen, Factory } from "lucide-react";
@@ -44,6 +45,7 @@ const AdminSettings = () => {
             { value: "quotes", label: "Quotes", icon: ScrollText },
             { value: "sample-pack", label: "Sample Pack", icon: PackageOpen },
             ...(isOwnerOrAdmin ? [{ value: "bookshelf", label: "Bookshelf", icon: FileText }] : []),
+            ...(isOwnerOrAdmin ? [{ value: "build-a-pack", label: "Build a Pack", icon: PackageOpen }] : []),
             { value: "uploads", label: "Uploads & Proofs", icon: Upload },
             { value: "photo-library", label: "Photo Library", icon: Images },
             { value: "notifications", label: "Notifications", icon: Bell },
@@ -73,6 +75,7 @@ const AdminSettings = () => {
         <TabsContent value="quotes"><QuotesTab /></TabsContent>
         <TabsContent value="sample-pack"><SamplePackTab /></TabsContent>
         {isOwnerOrAdmin && <TabsContent value="bookshelf"><BookshelfTab /></TabsContent>}
+        {isOwnerOrAdmin && <TabsContent value="build-a-pack"><BuildAPackTab /></TabsContent>}
         <TabsContent value="uploads"><UploadsTab /></TabsContent>
         <TabsContent value="photo-library"><PhotoLibraryTab /></TabsContent>
         <TabsContent value="notifications"><NotificationsTab /></TabsContent>

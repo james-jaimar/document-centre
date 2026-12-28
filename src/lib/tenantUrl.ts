@@ -13,6 +13,8 @@ const RESERVED_BRANCH_SEGMENTS = new Set([
   "print-centre",
   "orders",
   "bookshelf",
+  "programmes",
+  "quotes",
   "cart",
   "checkout",
   "account",

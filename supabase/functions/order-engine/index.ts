@@ -5,6 +5,7 @@ import { activateHeldOrder as activateHeldOrderShared } from "../_shared/activat
 import { mirrorSupplierOrders } from "../_shared/supplier-mirror.ts";
 import { artworkRevision } from "./artwork-revision.ts";
 import { bookshelfOperation } from "./bookshelf.ts";
+import { programmeOperation } from "./programmes.ts";
 import { fontBlocker, type FontGateDoc } from "./font-gate.ts";
 
 const corsHeaders = {
@@ -3362,6 +3363,9 @@ Deno.serve(async (req) => {
     switch (action) {
       case "bookshelf":
         response = json(await bookshelfOperation(admin, authedUser, authHeader, payload));
+        break;
+      case "programme":
+        response = json(await programmeOperation(admin, authedUser, payload));
         break;
       case "prepareArtworkRevision":
       case "applyArtworkRevision":
