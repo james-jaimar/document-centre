@@ -233,3 +233,11 @@
 - [x] Website's Start printing, Upload your files, Sign in, bookshelf, what-else-we-print and legal links now open the Document Centre shop in the same tab; the "for print businesses" pages keep using the Print Shop Software demo
 - [ ] Payment connection, real bank details and company details; waits on the owner
 - [ ] Artwork design templates and shop pictures need their own file copies (not copied; pictures still use the demo's files)
+
+## Build a Pack (28 Dec 2026)
+- [x] Save the full programme plan and owner decisions to memory: four admin-priced packing options; no size-only forced quote gate
+- [x] Stage 1 foundation: saved programmes, pack recipes, copy roll-up, delivery allocations and admin packing-price controls
+- [x] Stage 1 paperwork: submitted programme reference, frozen specification summary, production / kitting / per-location checking sheets
+- [ ] Stage 1 signed-in end-to-end check and release; waits on the owner's external Supabase sign-in and approval to deploy the order service and enable Document Centre
+- [ ] Stage 2 order/payment and live shipping hand-off; not enabled until priced, serviceable checkout and PSP paperwork pass the release gate
+- [ ] Stage 3 repeated cohorts, saved templates and CSV allocations; follows Stage 2 approval

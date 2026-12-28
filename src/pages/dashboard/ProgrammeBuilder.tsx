@@ -61,22 +61,34 @@ export default function ProgrammeBuilder() {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [saveState, setSaveState] = useState<"saved" | "saving" | "error">("saved");
   const dirty = useRef(false);
+  const generation = useRef(0);
+  const updatedAt = useRef("");
+  const saveQueue = useRef<Promise<unknown>>(Promise.resolve());
   const sheetRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (programme.data && !draft) setDraft({ name: programme.data.name, reference: programme.data.reference ?? "", needed_by: programme.data.needed_by ?? "", plan: programme.data.plan });
+    if (programme.data && !draft) { updatedAt.current = programme.data.updated_at; setDraft({ name: programme.data.name, reference: programme.data.reference ?? "", needed_by: programme.data.needed_by ?? "", plan: programme.data.plan }); }
   }, [programme.data, draft]);
-  const change = (patch: Partial<Draft>) => { dirty.current = true; setDraft((d) => (d ? { ...d, ...patch } : d)); };
+  const change = (patch: Partial<Draft>) => { dirty.current = true; generation.current += 1; setDraft((d) => (d ? { ...d, ...patch } : d)); };
   const plan = draft?.plan;
-  const setPlan = (fn: (p: ProgrammePlan) => ProgrammePlan) => { dirty.current = true; setDraft((d) => (d ? { ...d, plan: fn(d.plan) } : d)); };
+  const setPlan = (fn: (p: ProgrammePlan) => ProgrammePlan) => { dirty.current = true; generation.current += 1; setDraft((d) => (d ? { ...d, plan: fn(d.plan) } : d)); };
 
-  const persist = useCallback(async (d: Draft) => {
-    if (!id || !d.name.trim()) return false;
-    setSaveState("saving");
-    try { await save.mutateAsync({ id, name: d.name.trim(), reference: d.reference.trim() || null, needed_by: d.needed_by || null, plan: d.plan }); dirty.current = false; setSaveState("saved"); return true; }
-    catch { setSaveState("error"); return false; }
+  const persist = useCallback((d: Draft): Promise<boolean> => {
+    const version = generation.current;
+    const run = async () => {
+      if (!id || !d.name.trim()) return false;
+      setSaveState("saving");
+      try {
+        updatedAt.current = await save.mutateAsync({ id, name: d.name.trim(), reference: d.reference.trim() || null, needed_by: d.needed_by || null, plan: d.plan, expectedUpdatedAt: updatedAt.current });
+        if (version === generation.current) dirty.current = false;
+        setSaveState("saved"); return true;
+      } catch { setSaveState("error"); return false; }
+    };
+    const result = saveQueue.current.then(run, run);
+    saveQueue.current = result;
+    return result;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
-  // Autosave shortly after the last change so a refresh or sign-in never loses the draft.
+  // Debounced, serial autosave; stale edits in another tab are rejected.
   useEffect(() => {
     if (!draft || !dirty.current || programme.data?.status !== "draft") return;
     const timer = window.setTimeout(() => { void persist(draft); }, 800);
@@ -134,11 +146,12 @@ export default function ProgrammeBuilder() {
     : { id: crypto.randomUUID(), name: "", contact_name: "", phone: "", line1: "", line2: "", suburb: "", city: "", province: "", postal_code: "", needed_by: "", notes: "", packs: {}, loose: {} }] }));
   const stepIssues = (key: StepKey) => issues.filter((i) => i.step === key);
   const index = STEPS.findIndex((s) => s.key === step);
-  const pricesLoading = plan.documents.some((d) => estimates[d.id]?.loading !== false);
+  const pricesLoading = plan.documents.some((d) => shelfById.has(d.bookshelf_item_id) && estimates[d.id]?.loading !== false);
   const printTotal = plan.documents.every((d) => estimates[d.id]?.estimate) ? plan.documents.reduce((sum, d) => sum + (estimates[d.id]!.estimate as PriceEstimate).total, 0) : null;
   const beforeDelivery = printTotal !== null && packing && packing.total !== null ? printTotal + packing.total : null;
   const money = (n: number | null) => (n === null ? "To be confirmed" : formatPrice(toGross(n), currency));
-  const blockers = [...issues.map((i) => i.message), ...(packing?.issues ?? [])];
+  const staleIssues = plan.documents.flatMap(d => { const item = shelfById.get(d.bookshelf_item_id); return !item ? [`"${d.name}" is no longer on your bookshelf.`] : item.revision !== d.revision ? [`"${d.name}" has changed. Use its latest version in Documents.`] : []; });
+  const blockers = [...staleIssues, ...issues.map((i) => i.message), ...(packing?.issues ?? [])];
 
   const finish = async () => {
     if (blockers.length || !id) return;
@@ -259,7 +272,7 @@ export default function ProgrammeBuilder() {
         <ul className="divide-y divide-border border-y border-border text-sm">{plan.locations.map((l) => { const r = roll.locations.find((x) => x.id === l.id); return <li key={l.id} className="flex items-center justify-between gap-3 py-2"><span className="min-w-0 break-words">{l.name || "Unnamed location"} — {r?.packs ?? 0} packs, {r?.items ?? 0} items{l.city ? ` · ${l.city}` : ""}</span><span>To be confirmed</span></li>; })}</ul>
         <p className="mt-2 text-xs text-muted-foreground">Delivery is quoted for each location after you submit, before anything is printed.</p></div>
       <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border pt-4"><div><p className="text-sm text-muted-foreground">Total before delivery{inclSuffix ? ` (${inclSuffix})` : ""}</p><p className="text-2xl font-bold tabular-nums">{pricesLoading ? "Calculating…" : money(beforeDelivery)}</p>{!pricesLoading && beforeDelivery === null && <p className="text-xs text-muted-foreground">Some items will be priced for you after you submit.</p>}</div>
-        <Button size="lg" disabled={blockers.length > 0 || pricesLoading || submit.isPending || saveState === "saving"} onClick={finish}>{submit.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Submit programme</Button></div>
+        <Button size="lg" disabled={blockers.length > 0 || pricesLoading || prices.isLoading || prices.isError || shelf.isError || submit.isPending || saveState === "saving"} onClick={finish}>{submit.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Submit programme</Button></div>
     </section>}
 
     <footer className="flex items-center justify-between gap-3 border-t border-border pt-4">

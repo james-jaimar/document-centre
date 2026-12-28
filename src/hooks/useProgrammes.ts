@@ -90,11 +90,12 @@ export function useProgrammeActions() {
     onSuccess: refresh,
   });
   const save = useMutation({
-    mutationFn: async (input: { id: string; name: string; reference: string | null; needed_by: string | null; plan: ProgrammePlan }) => {
+    mutationFn: async (input: { id: string; name: string; reference: string | null; needed_by: string | null; plan: ProgrammePlan; expectedUpdatedAt: string }) => {
       const { data, error } = await table().update({ name: input.name, reference: input.reference, needed_by: input.needed_by, plan: input.plan })
-        .eq("id", input.id).eq("status", "draft").select("id");
+        .eq("id", input.id).eq("status", "draft").eq("updated_at", input.expectedUpdatedAt).select("id,updated_at");
       if (error) throw error;
-      if (!data?.length) throw new Error("This programme can no longer be changed");
+      if (!data?.length) throw new Error("This programme changed in another window. Reload before editing.");
+      return data[0].updated_at as string;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["programmes", tenantId] }),
   });

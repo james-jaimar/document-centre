@@ -105,6 +105,7 @@ export function validatePlan(plan: ProgrammePlan): PlanIssue[] {
   const issues: PlanIssue[] = [];
   const add = (step: PlanIssue["step"], message: string) => issues.push({ step, message });
   const docIds = new Set(plan.documents.map((d) => d.id));
+  if (plan.documents.some(d => !Number.isSafeInteger(d.revision) || d.revision < 1)) add("documents", "A document has an invalid saved version.");
   if (!plan.documents.length) add("documents", "Add at least one document.");
   if (plan.documents.length > LIMITS.documents) add("documents", `A programme can hold up to ${LIMITS.documents} documents.`);
   if (plan.packs.length > LIMITS.packs) add("packs", `A programme can hold up to ${LIMITS.packs} packs.`);
@@ -114,6 +115,8 @@ export function validatePlan(plan: ProgrammePlan): PlanIssue[] {
   if (new Set(plan.packs.map((p) => p.id)).size !== plan.packs.length || new Set(plan.locations.map((l) => l.id)).size !== plan.locations.length) add("packs", "Two packs or locations share the same identity. Remove one and add it again.");
   for (const p of plan.packs) {
     const label = p.name || "A pack";
+    if (!p.id) add("packs", "A pack has no identity. Remove it and add it again.");
+    if (new Set(p.items.map(i => i.document_id)).size !== p.items.length) add("packs", `${label} contains a document twice.`);
     if (!p.name) add("packs", "Give every pack a name.");
     if (!p.items.length) add("packs", `${label} is empty. Add at least one document to it.`);
     if (p.items.some((i) => !docIds.has(i.document_id))) add("packs", `${label} contains a document that is no longer in this programme.`);
@@ -123,6 +126,7 @@ export function validatePlan(plan: ProgrammePlan): PlanIssue[] {
   if (!plan.locations.length) add("locations", "Add at least one delivery location.");
   for (const l of plan.locations) {
     const label = l.name || "A delivery location";
+    if (!l.id) add("locations", "A location has no identity. Remove it and add it again.");
     if (!l.name) add("locations", "Give every delivery location a name.");
     if (!l.contact_name || !l.phone || !l.line1 || !l.city || !l.postal_code) add("locations", `${label}: add the contact person, phone number, street address, city and postal code.`);
     const numbers = [...Object.entries(l.packs), ...Object.entries(l.loose)];
@@ -139,6 +143,7 @@ export function validatePlan(plan: ProgrammePlan): PlanIssue[] {
     if (d.total === 0) add("documents", `"${plan.documents.find((x) => x.id === d.id)?.name || "A document"}" is not used. Add it to a pack, send loose copies, or remove it.`);
   }
   if (!plan.packs.length && roll.totals.items === 0 && plan.documents.length) add("packs", "Create a pack or add loose copies.");
+  if (!Number.isSafeInteger(roll.totals.items)) add("quantities", "The programme quantity is too large to calculate safely.");
   return issues;
 }
 

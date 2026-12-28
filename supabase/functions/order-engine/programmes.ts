@@ -1,3 +1,5 @@
+import { z } from "npm:zod@3.25.76";
+import { assertBookshelfPdf } from "./bookshelf-rules.ts";
 import { buildSnapshot, normalisePackingPrices, normalisePlan, type ShelfFacts } from "../_shared/programme-rules.ts";
 
 /**
@@ -6,6 +8,13 @@ import { buildSnapshot, normalisePackingPrices, normalisePlan, type ShelfFacts }
  * are the customer's on-screen estimate and are stored as such.
  */
 export async function programmeOperation(admin: any, actor: { id: string; is_anonymous?: boolean }, payload: any) {
+  const parsed = z.object({
+    tenant_id: z.string().uuid(), id: z.string().uuid(), operation: z.literal("submit"),
+    currency: z.string().regex(/^[A-Z]{3}$/).optional(),
+    estimates: z.record(z.unknown()).optional(),
+  }).safeParse(payload);
+  if (!parsed.success) throw new Error("Invalid programme submission");
+  payload = parsed.data;
   const tenantId = payload.tenant_id;
   if (typeof tenantId !== "string" || typeof payload.id !== "string") throw new Error("Missing programme");
   if (payload.operation !== "submit") throw new Error("Unknown programme operation");
@@ -36,6 +45,7 @@ export async function programmeOperation(admin: any, actor: { id: string; is_ano
   if (shelfRows.error || setting.error) throw new Error("Could not load this programme's documents");
   const shelf: Record<string, ShelfFacts & { revision: number }> = {};
   for (const item of shelfRows.data ?? []) {
+    assertBookshelfPdf(item.snapshot);
     const options = item.snapshot?.spec?.selected_options ?? {};
     shelf[item.id] = {
       revision: item.revision, sku: item.sku || null, product_name: String(item.snapshot?.product_name ?? ""),
@@ -51,14 +61,20 @@ export async function programmeOperation(admin: any, actor: { id: string; is_ano
     plan, shelf, prices: normalisePackingPrices(setting.data?.setting_value),
     estimates: payload.estimates && typeof payload.estimates === "object" ? payload.estimates : {},
   });
+  // Freeze each selected print specification and file version beside the summary.
+  // This is a submission, not a placed order; production still uses existing order gates.
+  for (const doc of snapshot.documents) {
+    const source = (shelfRows.data ?? []).find((item: any) => item.id === doc.bookshelf_item_id);
+    (doc as any).source_snapshot = source.snapshot;
+  }
   // Only a draft can flip; the database trigger issues the number and freezes the row.
   const { data: saved, error: saveError } = await admin.from("print_programmes")
-    .update({ status: "submitted", snapshot, plan }).eq("id", row.id).eq("status", "draft").select("id,programme_number");
+    .update({ status: "submitted", snapshot, plan }).eq("id", row.id).eq("status", "draft").eq("updated_at", row.updated_at).select("id,programme_number");
   if (saveError) throw new Error("Could not submit this programme");
   if (!saved?.length) {
     const { data: again } = await admin.from("print_programmes").select("id,programme_number,status").eq("id", row.id).single();
     if (again?.status === "submitted") return { id: again.id, programme_number: again.programme_number };
-    throw new Error("Could not submit this programme");
+    throw new Error("This programme changed in another window. Reload it before submitting.");
   }
   return saved[0];
 }
