@@ -6069,6 +6069,76 @@ export type Database = {
           },
         ]
       }
+      print_programmes: {
+        Row: {
+          app_id: string
+          branch_id: string | null
+          created_at: string
+          id: string
+          name: string
+          needed_by: string | null
+          plan: NonNullable<Json>
+          profile_id: string
+          programme_number: string | null
+          reference: string | null
+          snapshot: Json | null
+          status: string
+          submitted_at: string | null
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          app_id: string
+          branch_id?: string | null
+          created_at?: string
+          id?: string
+          name: string
+          needed_by?: string | null
+          plan?: NonNullable<Json>
+          profile_id: string
+          programme_number?: string | null
+          reference?: string | null
+          snapshot?: Json | null
+          status?: string
+          submitted_at?: string | null
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          app_id?: string
+          branch_id?: string | null
+          created_at?: string
+          id?: string
+          name?: string
+          needed_by?: string | null
+          plan?: NonNullable<Json>
+          profile_id?: string
+          programme_number?: string | null
+          reference?: string | null
+          snapshot?: Json | null
+          status?: string
+          submitted_at?: string | null
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "print_programmes_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "print_programmes_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       printfloor_connections: {
         Row: {
           auto_send: boolean
@@ -9056,6 +9126,7 @@ export type Database = {
         Args: { p_branch_id: string }
         Returns: boolean
       }
+      build_a_pack_enabled: { Args: { p_tenant_id: string }; Returns: boolean }
       caller_can_impersonate: { Args: { _target: string }; Returns: boolean }
       caller_has_branch_access: {
         Args: { _branch_id: string }
