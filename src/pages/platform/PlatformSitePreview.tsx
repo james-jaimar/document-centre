@@ -18,7 +18,7 @@ export default function PlatformSitePreview() {
         <div className="flex-1 min-w-[200px]">
           <h1 className="text-xl font-semibold">New website preview</h1>
           <p className="text-sm text-muted-foreground">
-            Staged Document Centre print-service site. Not public — hidden from search engines and not linked from the live site.
+            Live Document Centre print-service site (served on document-centre.com). Preview desktop and phone layouts here.
           </p>
         </div>
         <div className="flex gap-2">

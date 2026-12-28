@@ -1,16 +1,5 @@
-import { createRoot } from "react-dom/client";
-import App from "./App.tsx";
-import "@fontsource/manrope/400.css";
-import "@fontsource/manrope/500.css";
-import "@fontsource/manrope/600.css";
-import "@fontsource/manrope/700.css";
-import "@fontsource/sora/600.css";
-import "@fontsource/sora/700.css";
-import "@fontsource/sora/800.css";
-import "./index.css";
-import { installStorefrontTenantHeader } from "./lib/storefrontTenantHeader";
-
-installStorefrontTenantHeader();
+import sitePreviewHtml from "../public/site-preview/index.html?raw";
+import { mountDocumentCentreSite, shouldServeDocumentCentreSite } from "./lib/documentCentreSite";
 
 // Safety net for stale chunks after a redeploy. When Vite fails to fetch a
 // dynamically imported module (typical after a new build while a tab is open),
@@ -54,4 +43,11 @@ if (typeof window !== "undefined") {
   });
 }
 
-createRoot(document.getElementById("root")!).render(<App />);
+if (
+  typeof window !== "undefined" &&
+  shouldServeDocumentCentreSite(window.location.hostname, window.location.pathname)
+) {
+  mountDocumentCentreSite(sitePreviewHtml);
+} else {
+  void import("./bootstrapApp");
+}
