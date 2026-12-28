@@ -11,7 +11,7 @@ export function HomeVisualHero(){return <section className="home-visual-hero" ar
     <div className="home-visual-top">
       <h1 id="home-visual-title">Manuals, workbooks &amp; business documents. <em>Printed to order across South Africa.</em></h1>
       <div className="home-visual-actions">
-        <a className="button home-visual-upload" href={engine.documents} target="_blank" rel="noreferrer"><Upload size={16}/>Upload your files</a>
+        <a className="button home-visual-upload" href={engine.documents}><Upload size={16}/>Upload your files</a>
         <Link className="button secondary" to="/printing">Browse all</Link>
       </div>
     </div>

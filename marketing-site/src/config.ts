@@ -1,12 +1,20 @@
-// All live-engine handoffs live here. Demo destinations must be replaced before launch.
+// Live Document Centre shop destinations: tenant `document-centre`, branch `main`.
+// Relative paths so the links resolve on whichever host serves the site, and open
+// in the same tab as a full page load rather than a client-side route.
 export const engine = {
-  home: 'https://www.document-centre.com/t/demo/demo',
-  documents: 'https://www.document-centre.com/t/demo/demo/shop/c/document-printing',
-  shop: 'https://www.document-centre.com/t/demo/demo/shop',
-  bookshelf: 'https://www.document-centre.com/t/demo/demo/bookshelf',
-  account: 'https://www.document-centre.com/t/demo/demo/account',
-  terms: 'https://www.document-centre.com/t/demo/demo/terms',
-  privacy: 'https://www.document-centre.com/t/demo/demo/privacy',
+  home: '/t/document-centre/main',
+  documents: '/t/document-centre/main/shop/c/document-printing',
+  shop: '/t/document-centre/main/shop',
+  bookshelf: '/t/document-centre/main/bookshelf',
+  account: '/t/document-centre/main/account',
+  terms: '/t/document-centre/main/terms',
+  privacy: '/t/document-centre/main/privacy',
 };
+
+// The Print Shop Software demo, used only by the "for print businesses" pages.
+export const softwareDemo = {
+  home: '/t/demo/demo',
+};
+
 export const SB_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxjdmRodGFxb3VteW9ranFhcWZ3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzM0ODE5NzgsImV4cCI6MjA4OTA1Nzk3OH0.RUTPHUm_hHpeB59pZXnEcaCFtr7PkfCAw0-lvXuG9WA"
 export const SB_URL="https://lcvdhtaqoumyokjqaqfw.supabase.co"
