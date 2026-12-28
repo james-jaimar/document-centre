@@ -226,3 +226,9 @@
 - [x] Crawler rules now keep cart, checkout, order and sign-in pages out of search on every shop address; Document Centre gets a plain-text sitemap
 - [ ] Permanent redirects for /pricing, /try, /guides and each guide from document-centre.com to printshopsoftware.net; waits on the owner adding the Cloudflare rule (Amplify cannot limit a path redirect to one domain)
 - [ ] Submit sitemap-document-centre.txt in Search Console after the next Amplify deployment; waits on the owner
+
+## Document Centre main shop (2026-12-28)
+- [x] Created the Document Centre shop (`document-centre`, branch `main`) as a ZAR-only copy of the demo: catalogue, prices, price breaks, product switches and settings match the demo row for row; shop page loads
+- [ ] Point the website's Start printing, Upload and Sign in buttons at the new shop in the same tab; waits on the owner's go-ahead
+- [ ] Shop owner login, payment connection, real bank details and company details; waits on the owner
+- [ ] Artwork design templates and shop pictures need their own file copies (not copied; pictures still use the demo's files)
