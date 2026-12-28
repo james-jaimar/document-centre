@@ -229,6 +229,7 @@
 
 ## Document Centre main shop (2026-12-28)
 - [x] Created the Document Centre shop (`document-centre`, branch `main`) as a ZAR-only copy of the demo: catalogue, prices, price breaks, product switches and settings match the demo row for row; shop page loads
+- [x] james@jaimar.dev made Owner of the Document Centre shop and its single branch, with access to all orders
 - [ ] Point the website's Start printing, Upload and Sign in buttons at the new shop in the same tab; waits on the owner's go-ahead
-- [ ] Shop owner login, payment connection, real bank details and company details; waits on the owner
+- [ ] Payment connection, real bank details and company details; waits on the owner
 - [ ] Artwork design templates and shop pictures need their own file copies (not copied; pictures still use the demo's files)
