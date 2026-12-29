@@ -155,7 +155,7 @@ export default function PerfectBoundCoverStudio({ orderItemId, documents, sectio
     void finishCoverCheck(stuckDoc.id);
   }, [stuckDoc?.id, finishing, isUploading]); // eslint-disable-line react-hooks/exhaustive-deps
   const dialog = <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-    <DialogContent className="sm:max-w-2xl">
+    <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
       <DialogHeader><DialogTitle>Upload cover artwork</DialogTitle><DialogDescription>Drop a PDF into each box. We check it and place it on your cover automatically.</DialogDescription></DialogHeader>
       <div className={slots.length > 1 ? "grid gap-4 sm:grid-cols-2" : "grid gap-4"}>
         {slots.map(({ side, label, hint }) => {
@@ -183,13 +183,14 @@ export default function PerfectBoundCoverStudio({ orderItemId, documents, sectio
   </Dialog>;
   if (part === "preview") return preview;
   return <section className={part === "controls" ? "space-y-4" : "border-t pt-6 space-y-4"}>
-    <div><h2 className="text-lg font-semibold">Cover Studio</h2><p className="text-sm text-muted-foreground">Spine {spine.spineMm} mm · {spine.sheets} sheets · {trim.widthMm} × {trim.heightMm} mm</p></div>
+    <div><h2 className="text-base font-semibold">Create your book cover</h2><p className="mt-1 text-xs text-muted-foreground">Add your cover PDFs — we build the spine. Your inner pages stay separate.</p><p className="mt-1 text-xs text-muted-foreground">Spine {spine.spineMm} mm · {spine.sheets} sheets · {trim.widthMm} × {trim.heightMm} mm</p></div>
+    <Button className="w-full" onClick={() => setDialogOpen(true)}><Upload className="mr-2 h-4 w-4" />Upload cover artwork</Button>
+    <p className="text-xs text-muted-foreground">{cover.mode === "guided" ? "Choose front and back artwork, or a blank back, then check the preview below." : "Upload one designer-made PDF containing back, spine and front. Download the template for the exact size."}</p>
     <div className="flex flex-wrap gap-2">
       <Button variant={cover.mode === "guided" ? "default" : "outline"} onClick={() => change({ mode: "guided" })}>Front & Back</Button>
       <Button variant={cover.mode === "wrap" ? "default" : "outline"} onClick={() => change({ mode: "wrap" })}>Designer Wrap</Button>
       <Button variant="outline" onClick={() => void template()}><Download className="mr-2 h-4 w-4" />Template</Button>
     </div>
-    <Button className="w-full" onClick={() => setDialogOpen(true)}><Upload className="mr-2 h-4 w-4" />Upload cover artwork</Button>
     {dialog}
     <input ref={input} className="hidden" type="file" accept="application/pdf,.pdf" onChange={async (e) => {
       const file = e.target.files?.[0]; e.target.value = ""; if (!file) return;

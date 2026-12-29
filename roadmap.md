@@ -242,3 +242,8 @@
 - [ ] Stage 1 signed-in end-to-end check; order service deployed 29 Dec 2026 and Build a Pack enabled for Document Centre (set-up fees blank); waits on the owner's own signed-in test programme
 - [ ] Stage 2 order/payment and live shipping hand-off; not enabled until priced, serviceable checkout and PSP paperwork pass the release gate
 - [ ] Stage 3 repeated cohorts, saved templates and CSV allocations; follows Stage 2 approval
+
+## Perfect-bound laptop experience (2026-12-29)
+- [x] Open Cover Studio by default, retain Paper & Printing navigation, and add separate-cover guidance without changing print specifications or pricing
+- [x] Fit the perfect-bound workspace to available laptop height with independently scrolling settings and visible ordering controls; 20 regression tests passed, real cover controls checked with sample data at 1043×676, 1366×768, 1280×1800 and phone width
+- [ ] Confirm the owner's saved book in the signed-in builder after Amplify deployment; user-managed authentication prevents access here

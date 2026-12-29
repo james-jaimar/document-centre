@@ -55,6 +55,7 @@ import { useBranch } from "@/contexts/BranchContext";
 import { formatPrice } from "@/lib/formatCurrency";
 import { selectedBindingArt } from "@/lib/orders/selectedBindingArt";
 import PerfectBoundCoverStudio from "@/components/order/PerfectBoundCoverStudio";
+import PerfectBoundBuilderFrame, { usePerfectBoundStage } from "@/components/order/PerfectBoundBuilderFrame";
 import { glueAllowanceFromRules } from "@/lib/perfectBinding/spine";
 import { isPerfectBoundFamily, bodySpine, sectionPageCount, coverValidation, perfectBoundProductionReady } from "@/lib/perfectBinding/workflow";
 import { perfectBodyLayout } from "@/lib/perfectBinding/bodyLayout";
@@ -1168,7 +1169,7 @@ export default function OrderBuild() {
   }, [orderItem, spec, updateSpec]);
 
   // ── Add to Cart confirmation dialog state ──
-  const [perfectStage, setPerfectStage] = useState<"paper" | "cover">("paper");
+  const [perfectStage, setPerfectStage] = usePerfectBoundStage();
   const [showCartDialog, setShowCartDialog] = useState(false);
   const [cartReference, setCartReference] = useState("");
   const [cartTotal, setCartTotal] = useState(0);
@@ -1696,7 +1697,7 @@ export default function OrderBuild() {
 
   const coverStageActive = productType === "perfect_bound" && perfectStage === "cover";
   return (
-    <div className="md:-m-6 xl:-m-8 md:p-3 xl:p-4 md:h-[calc(100%+3rem)] xl:h-[calc(100%+4rem)] flex flex-col space-y-3 md:space-y-2 min-h-0 overflow-auto">
+    <PerfectBoundBuilderFrame enabled={productType === "perfect_bound"}>
       {/* Header */}
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between shrink-0">
         <div>
@@ -1704,7 +1705,7 @@ export default function OrderBuild() {
             {productFamily?.name ? `${productFamily.name} — ` : ""}Configure Your Document
           </h1>
           <p className="text-muted-foreground text-xs">
-            Step 2 of 2 — Select your options and review the preview
+            {productType === "perfect_bound" ? "Finish your book — prepare the cover, check your paper, then review and order." : "Step 2 of 2 — Select your options and review the preview"}
           </p>
         </div>
         <Button
@@ -1720,14 +1721,14 @@ export default function OrderBuild() {
 
       {productType === "perfect_bound" && <div className="flex shrink-0 flex-wrap gap-2">
         <Button variant={perfectStage === "paper" ? "default" : "outline"} onClick={() => setPerfectStage("paper")}>2. Paper & Printing</Button>
-        <Button variant={perfectStage === "cover" ? "default" : "outline"} disabled={!pageLimit.ok || !bodyPaperGsm} onClick={() => setPerfectStage("cover")}>3. Cover Studio</Button>
+        <Button variant={perfectStage === "cover" ? "default" : "outline"} onClick={() => setPerfectStage("cover")}>3. Cover Studio</Button>
         <span className="self-center text-xs text-muted-foreground">{bodyPageCount} inner pages · {perfectBoundSpine.spineMm} mm spine</span>
       </div>}
       {/* Split panel */}
-      <div className={"flex-1 grid grid-cols-1 lg:grid-cols-[380px_1fr] xl:grid-cols-[420px_1fr] 2xl:grid-cols-[460px_1fr] gap-3 xl:gap-4 min-h-0"}>
+      <div className={"flex-1 grid grid-cols-1 lg:grid-cols-[380px_1fr] xl:grid-cols-[420px_1fr] 2xl:grid-cols-[460px_1fr] gap-3 xl:gap-4 min-h-0 perfect-book-panels"}>
 
         {/* Left: Options */}
-        <div className="flex flex-col overflow-auto border border-border rounded-lg bg-card">
+        <div className="perfect-book-options flex min-w-0 flex-col overflow-auto border border-border rounded-lg bg-card">
           <div className="p-3 border-b border-border shrink-0 space-y-2">
             <h2 className="font-semibold text-foreground text-sm">Options</h2>
             <Input
@@ -1737,7 +1738,8 @@ export default function OrderBuild() {
               className="text-xs h-8"
             />
           </div>
-          <div className="flex-1 overflow-auto p-3 space-y-3">
+          <div className="perfect-book-settings min-h-0 flex-1 overflow-auto p-3 space-y-3">
+            {productType === "perfect_bound" && !coverStageActive && <div className="rounded-lg border border-primary/20 bg-primary/5 p-3 text-xs"><p className="font-semibold">Your cover is a separate step</p><p className="mt-1 text-muted-foreground">Check your paper here, then upload and position your cover in Cover Studio. Changing paper updates the spine width.</p><Button size="sm" className="mt-2 w-full" onClick={() => setPerfectStage("cover")}>Continue to Cover Studio</Button></div>}
             {coverStageActive && orderItemId ? <PerfectBoundCoverStudio orderItemId={orderItemId} documents={documents} sections={sections} value={spec.perfect_bound_cover} trim={perfectTrim} spine={perfectBoundSpine} onChange={(cover) => setSpec((prev) => ({ ...prev, perfect_bound_cover: cover }))} part="controls" /> : <>
             <OptionsPanel
               options={productType === "perfect_bound" ? options.filter((o) => !/tab/i.test(o.name)) : options}
@@ -1816,7 +1818,7 @@ export default function OrderBuild() {
             )}
             </>}
           </div>
-          <div className="p-3 shrink-0">
+          <div className="perfect-book-actions p-3 shrink-0">
             {perfectCoverError && <p role="alert" className="text-sm text-destructive">{perfectCoverError}</p>}
             {perfectSetupError && <p role="alert" className="text-sm text-destructive">{perfectSetupError}</p>}
             {!pageLimit.ok && (
@@ -1850,7 +1852,7 @@ export default function OrderBuild() {
         </div>
 
         {/* Right: Preview */}
-        <div className="border border-border rounded-lg bg-card p-2 overflow-hidden flex flex-col gap-2">
+        <div className="perfect-book-preview min-w-0 border border-border rounded-lg bg-card p-2 overflow-hidden flex flex-col gap-2">
           {coverStageActive && orderItemId ? <div className="flex-1 min-h-0 flex"><PerfectBoundCoverStudio orderItemId={orderItemId} documents={documents} sections={sections} value={spec.perfect_bound_cover} trim={perfectTrim} spine={perfectBoundSpine} onChange={(cover) => setSpec((prev) => ({ ...prev, perfect_bound_cover: cover }))} part="preview" /></div> : <PreviewPanel
             key={`inside-${perfectStage}`}
             documents={productType === "perfect_bound" ? [...sizingDocuments, ...documents.filter((d) => !sizingDocuments.includes(d))] : documents}
@@ -1946,6 +1948,6 @@ export default function OrderBuild() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </PerfectBoundBuilderFrame>
   );
 }

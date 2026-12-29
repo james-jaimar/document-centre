@@ -548,3 +548,33 @@
     font-size: 3.75rem;
   }
 }
+
+/* A dedicated, screen-height book workspace on laptops. Phones scroll naturally. */
+@media (min-width: 1024px) and (min-height: 600px) {
+  .perfect-book-builder {
+    height: calc(100dvh - var(--book-builder-top, 112px) - 12px);
+    overflow: hidden;
+  }
+  .perfect-book-builder .perfect-book-panels {
+    grid-template-columns: minmax(300px, 340px) minmax(0, 1fr);
+    overflow: hidden;
+  }
+  .perfect-book-builder .perfect-book-options,
+  .perfect-book-builder .perfect-book-preview { min-height: 0; }
+  .perfect-book-builder .perfect-book-options { overflow: hidden; }
+  .perfect-book-builder .perfect-book-settings { overscroll-behavior: contain; }
+  .perfect-book-builder .perfect-book-actions {
+    max-height: 55%;
+    overflow-y: auto;
+    border-top: 1px solid hsl(var(--border));
+    padding: 8px 12px;
+  }
+  .perfect-book-builder .perfect-book-actions > div { padding-top: 8px; }
+  .perfect-book-builder .perfect-book-actions [role="alert"] { font-size: 11px; line-height: 1.35; }
+  .perfect-book-builder .perfect-book-preview .min-h-\[360px\],
+  .perfect-book-builder .perfect-book-preview .min-h-\[240px\] { min-height: 140px; }
+}
+@media (max-width: 1023px), (max-height: 599px) {
+  .perfect-book-builder { height: auto; overflow: visible; }
+  .perfect-book-builder .perfect-book-preview { height: 460px; }
+}
