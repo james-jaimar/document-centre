@@ -9614,10 +9614,6 @@ export type Database = {
         Args: { _branch_id: string; _done: boolean; _step: string }
         Returns: undefined
       }
-      set_company_order_approval: {
-        Args: { _company_id: string; _required: boolean }
-        Returns: undefined
-      }
       start_branch_trial: {
         Args: { _branch_id: string }
         Returns: {

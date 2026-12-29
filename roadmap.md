@@ -1,3 +1,10 @@
+## Company bookshelf Phase 2 (29 Dec 2026)
+- [x] Confirm scope: internal company library first; public bookstore later; approval for all standard team-member orders when enabled per company.
+- [x] Inspect current company memberships, shared address books, personal bookshelf, order placement and held-payment behaviour.
+- [x] Add inactive preparatory company bookshelf access and approval safeguard fields; no company enabled and no book shared.
+- [ ] Present the complete Phase 2 design for approval, including company library, approval/payment workflow, rollout checks and help/article content after launch.
+- [ ] Implement the reviewed design and publish the help series; waits on approval of the plan.
+
 ## Month-to-month terms and 12-month price hold (2026-12-21)
 - [x] Every subscription records the price it started on and holds it for 12 months from its first payment; later catalogue changes do not touch it
 - [x] Platform subscription lists show the held price and date, flag the last 60 days and offer "Move to today's price" once the hold has ended
