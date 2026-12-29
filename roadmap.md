@@ -239,6 +239,6 @@
 - [x] Save the full programme plan and owner decisions to memory: four admin-priced packing options; no size-only forced quote gate
 - [x] Stage 1 foundation: saved programmes, pack recipes, copy roll-up, delivery allocations and admin packing-price controls
 - [x] Stage 1 paperwork: submitted programme reference, frozen specification summary, production / kitting / per-location checking sheets
-- [ ] Stage 1 signed-in end-to-end check and release; waits on the owner's external Supabase sign-in and approval to deploy the order service and enable Document Centre
+- [ ] Stage 1 signed-in end-to-end check; order service deployed 29 Dec 2026 and Build a Pack enabled for Document Centre (set-up fees blank); waits on the owner's own signed-in test programme
 - [ ] Stage 2 order/payment and live shipping hand-off; not enabled until priced, serviceable checkout and PSP paperwork pass the release gate
 - [ ] Stage 3 repeated cohorts, saved templates and CSV allocations; follows Stage 2 approval
