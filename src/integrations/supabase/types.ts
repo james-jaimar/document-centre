@@ -1677,6 +1677,143 @@ export type Database = {
         }
         Relationships: []
       }
+      company_library_copies: {
+        Row: {
+          bookshelf_id: string
+          company_id: string
+          created_at: string
+          frozen_spec: NonNullable<Json>
+          item_id: string
+          profile_id: string
+          revision: number
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          bookshelf_id: string
+          company_id: string
+          created_at?: string
+          frozen_spec: NonNullable<Json>
+          item_id: string
+          profile_id: string
+          revision: number
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          bookshelf_id?: string
+          company_id?: string
+          created_at?: string
+          frozen_spec?: NonNullable<Json>
+          item_id?: string
+          profile_id?: string
+          revision?: number
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "company_library_copies_bookshelf_id_fkey"
+            columns: ["bookshelf_id"]
+            isOneToOne: false
+            referencedRelation: "bookshelf_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "company_library_copies_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "customer_companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "company_library_copies_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: true
+            referencedRelation: "order_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "company_library_copies_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      company_order_approvals: {
+        Row: {
+          cart_order_id: string
+          company_id: string
+          created_at: string
+          decision_at: string | null
+          decision_by: string | null
+          email_error: string | null
+          id: string
+          order_id: string
+          reason: string | null
+          requester_id: string
+          status: string
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          cart_order_id: string
+          company_id: string
+          created_at?: string
+          decision_at?: string | null
+          decision_by?: string | null
+          email_error?: string | null
+          id?: string
+          order_id: string
+          reason?: string | null
+          requester_id: string
+          status?: string
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          cart_order_id?: string
+          company_id?: string
+          created_at?: string
+          decision_at?: string | null
+          decision_by?: string | null
+          email_error?: string | null
+          id?: string
+          order_id?: string
+          reason?: string | null
+          requester_id?: string
+          status?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "company_order_approvals_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "customer_companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "company_order_approvals_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "company_order_approvals_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       contact_submissions: {
         Row: {
           company: string | null
@@ -4743,6 +4880,7 @@ export type Database = {
           amount_due: number
           amount_paid: number
           app_id: string | null
+          approval_company_id: string | null
           branch_id: string | null
           company_name: string | null
           completed_at: string | null
@@ -4807,6 +4945,7 @@ export type Database = {
           amount_due?: number
           amount_paid?: number
           app_id?: string | null
+          approval_company_id?: string | null
           branch_id?: string | null
           company_name?: string | null
           completed_at?: string | null
@@ -4870,6 +5009,7 @@ export type Database = {
           amount_due?: number
           amount_paid?: number
           app_id?: string | null
+          approval_company_id?: string | null
           branch_id?: string | null
           company_name?: string | null
           completed_at?: string | null
@@ -4934,6 +5074,13 @@ export type Database = {
             columns: ["app_id"]
             isOneToOne: false
             referencedRelation: "apps"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_approval_company_id_fkey"
+            columns: ["approval_company_id"]
+            isOneToOne: false
+            referencedRelation: "customer_companies"
             referencedColumns: ["id"]
           },
           {
@@ -9251,6 +9398,16 @@ export type Database = {
           total_spend: number
         }[]
       }
+      create_company_approval: {
+        Args: {
+          _actor: string
+          _cart: string
+          _company: string
+          _order: Json
+          _rows: Json
+        }
+        Returns: Json
+      }
       create_email_account_secret: {
         Args: { p_name: string; p_secret: string }
         Returns: string
@@ -9288,6 +9445,15 @@ export type Database = {
       current_storefront_tenant_id: {
         Args: Record<PropertyKey, never>
         Returns: string
+      }
+      decide_company_approval: {
+        Args: {
+          _actor: string
+          _decision: string
+          _order: string
+          _reason?: string
+        }
+        Returns: Json
       }
       delete_email_account_secret: {
         Args: { p_secret_id: string }
@@ -9378,6 +9544,10 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      insert_company_approval_row: {
+        Args: { _row: Json; _table: string }
+        Returns: string
       }
       is_company_admin: { Args: { _company_id: string }; Returns: boolean }
       is_company_member: { Args: { _company_id: string }; Returns: boolean }
