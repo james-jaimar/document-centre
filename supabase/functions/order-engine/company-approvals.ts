@@ -1,3 +1,4 @@
+import {buildJobSnapshot,buildPreviewSnapshot,resolvePreviewType} from "../_shared/order-snapshot.generated.js";
 import {copyBookshelfSnapshot, placedJobBookshelfSnapshot} from "./bookshelf-rules.ts";
 import { z } from 'npm:zod@3.25.76';
 import { actorCompany, requireCompanyAdmin, companyMemberships } from '../_shared/company-library-access.ts';
@@ -10,6 +11,29 @@ import { deleteS3Objects } from '../_shared/s3Delete.ts';
 
 export async function companyCheckout(admin:any, actor:string, tenant:string, payload:any) {
   const party = await actorCompany(admin,actor,tenant);
+  const cartId=payload.order?.metadata?.cart_order_id;
+  if(cartId){
+    const {data:cartItems,error:itemError}=await admin.from('order_items').select('*,product_families:product_family_id(name,slug)').eq('order_id',cartId);
+    if(itemError)throw new Error('Could not check the cart');
+    const {data:copies,error:copyError}=await admin.from('company_library_copies').select('*').in('item_id',(cartItems??[]).map((i:any)=>i.id));
+    if(copyError)throw new Error('Could not verify company books');
+    for(const copy of copies??[]){
+      if(copy.profile_id!==actor||copy.company_id!==party?.id)throw new Error('A company book is no longer available to your account');
+      const item=cartItems.find((i:any)=>i.id===copy.item_id);assertLibrarySpec(item.spec,copy.frozen_spec);
+      const {data:docs}=await admin.from('documents').select('*').eq('order_item_id',item.id).order('sort_order');
+      const expected=copy.frozen_snapshot?.documents??[];
+      if(docs?.length!==expected.length||expected.some((d:any)=>!docs.some((x:any)=>x.id===d.id&&x.file_path===d.file_path)))throw new Error('Company artwork changed. Open a fresh company bookshelf copy.');
+      const {data:sections,error:sectionError}=await admin.from('document_sections').select('*').eq('order_item_id',item.id).order('sort_order');
+      const {data:options,error:optionError}=await admin.from('product_options').select('id,name,option_type,values,sort_order').eq('product_family_id',item.product_family_id).order('sort_order');
+      const job=payload.jobs?.find((j:any)=>j.source_order_item_id===item.id);
+      if(sectionError||optionError||!job||job.quantity!==item.quantity)throw new Error('The company book changed. Reload checkout.');
+      const canonical=buildJobSnapshot({item,productOptions:options??[],sections:sections??[],documents:(docs??[]).map((d:any)=>({...d,asset_id:d.backend_asset_id,storage_path:d.backend_asset_id?null:d.file_path}))});
+      const preview=buildPreviewSnapshot({productType:resolvePreviewType({product_category:item.product_families?.slug,product_snapshot:canonical.product_snapshot}),selectedOptions:item.spec?.selected_options??{},productOptions:options??[],sections:sections??[],documents:docs??[],scaleMode:item.spec?.scale_mode});
+      job.configuration={...canonical.configuration,preview,company_library:{bookshelf_id:copy.bookshelf_id,company_id:copy.company_id,revision:copy.revision}};
+      job.product_snapshot=canonical.product_snapshot;
+
+    }
+  }
   if (!party?.requiresApproval) return null;
   const c = party.company;
   if (c.tenant_id !== tenant) throw new Error('Invalid company tenant');
@@ -17,7 +41,7 @@ export async function companyCheckout(admin:any, actor:string, tenant:string, pa
   if (error || !admins?.some((a:any)=>a.profiles?.email)) throw new Error('Your company needs an administrator with an email address before ordering.');
   const { data: addresses, error: addressError } = await admin.from('customer_addresses').select('*').eq('company_id',party.id).eq('tenant_id',tenant);
   if (addressError || !addresses?.length) throw new Error('Ask your company administrator to add an approved company delivery address.');
-  const match = (a:any) => addresses.some((b:any)=>['line1','city','postal_code'].every(k=>String(a?.[k]??'').trim().toLowerCase()===String(b[k]??'').trim().toLowerCase()));
+  const match = (a:any) => addresses.some((b:any)=>['line1','line2','city','province','postal_code'].every(k=>String(a?.[k]??'').trim().toLowerCase()===String(b[k]??'').trim().toLowerCase()));
   if (payload.fulfillment_type !== 'delivery' || (payload.delivery_address && !match(payload.delivery_address))) throw new Error('Choose delivery to an approved company address.');
   for (const dest of payload.consignments??[]) if (!match(dest.address)) throw new Error('Every delivery must use an approved company address.');
   if (payload.programme) {
@@ -45,13 +69,15 @@ export async function companyCheckout(admin:any, actor:string, tenant:string, pa
 async function freezeJobs(admin:any,auth:string,actor:string,tenant:string,cart:string,order:string,jobs:any[],attempted:string[]) {
   const {data: cartRow} = await admin.from('orders').select('id').eq('id',cart).eq('user_id',actor).eq('tenant_id',tenant).single();
   if(!cartRow) throw new Error('Cart not found');
-  const {data: items} = await admin.from('order_items').select('id').eq('order_id',cart);
+  const {data: items} = await admin.from('order_items').select('id,spec').eq('order_id',cart);
   const {data: docs,error} = await admin.from('documents').select('backend_asset_id,file_path,thumbnail_urls').in('order_item_id',(items??[]).map((i:any)=>i.id));
   if(error) throw new Error('Could not verify print files');
   const allowedIds=new Set((docs??[]).map((d:any)=>d.backend_asset_id).filter(Boolean));
   const allowedPaths=new Set<string>((docs??[]).flatMap((d:any)=>[d.file_path,...(d.thumbnail_urls??[])].filter((v:any)=>typeof v==='string')));
   const ids=new Set<string>(),paths=new Set<string>();
   const scan=(v:any,k='')=>{ if(typeof v==='string'){ if(['asset_id','backend_asset_id'].includes(k)&&v) ids.add(v); if(/^(tenants|order-items)\//.test(v)) paths.add(v); } else if(Array.isArray(v))v.forEach(x=>scan(x));else if(v&&typeof v==='object') Object.entries(v).forEach(([key,x])=>scan(x,key)); };
+  const ownReferences=(v:any,k='')=>{if(typeof v==='string'){if(/^(tenants|order-items)\//.test(v))allowedPaths.add(v);if(['asset_id','backend_asset_id'].includes(k))allowedIds.add(v);}else if(Array.isArray(v))v.forEach(x=>ownReferences(x));else if(v&&typeof v==='object')Object.entries(v).forEach(([key,x])=>ownReferences(x,key));};
+  (items??[]).forEach((i:any)=>ownReferences(i.spec));
   jobs.forEach(j=>scan(j));
   const pathMap=new Map<string,string>(),idMap=new Map<string,string>(),assets:any[]=[];
   const copy=async(from:string)=>{
@@ -83,7 +109,22 @@ export async function createApprovalOrder(admin:any,auth:string,actor:string,par
   if(previous)return {order_id:previous.order_id,awaiting_approval:true};
   const paths:string[]=[];let committed=false;
   try{
-    const own=await freezeJobs(admin,auth,actor,order.tenant_id,cart,order.id,jobs,paths);
+    const {data:cartItems,error:cartError}=await admin.from('order_items').select('*,product_families:product_family_id(name,slug)').eq('order_id',cart);
+    if(cartError||!cartItems||cartItems.length!==jobs.length)throw new Error('The cart changed. Reload checkout.');
+    const rebuilt:any[]=[];
+    for(const job of jobs){
+      const item=cartItems.find((i:any)=>i.id===job.source_order_item_id);if(!item||item.quantity!==job.quantity)throw new Error('The cart quantities changed. Reload checkout.');
+      const [{data:sections,error:sectionError},{data:docs,error:docError},{data:options,error:optionError}]=await Promise.all([admin.from('document_sections').select('*').eq('order_item_id',item.id).order('sort_order'),admin.from('documents').select('*').eq('order_item_id',item.id).order('sort_order'),admin.from('product_options').select('id,name,option_type,values,sort_order').eq('product_family_id',item.product_family_id).order('sort_order')]);
+      if(sectionError||docError||optionError)throw new Error('Could not verify print specifications');
+      const authoritative=buildJobSnapshot({item,productOptions:options??[],sections:sections??[],documents:(docs??[]).map((d:any)=>({...d,asset_id:d.backend_asset_id,storage_path:d.backend_asset_id?null:d.file_path}))});
+      const preview=buildPreviewSnapshot({productType:resolvePreviewType({product_category:item.product_families?.slug,product_snapshot:authoritative.product_snapshot}),selectedOptions:item.spec?.selected_options??{},productOptions:options??[],sections:sections??[],documents:docs??[],scaleMode:item.spec?.scale_mode});
+      const {data:library}=await admin.from('company_library_copies').select('bookshelf_id,company_id,revision').eq('item_id',item.id).maybeSingle();
+      rebuilt.push({...job,quantity:item.quantity,net_price:Number(item.unit_price)*item.quantity,gross_price:Number(item.unit_price)*item.quantity,configuration:{...authoritative.configuration,preview,company_library:library?{bookshelf_id:library.bookshelf_id,company_id:library.company_id,revision:library.revision}:undefined},product_snapshot:authoritative.product_snapshot});
+    }
+    if(programmeRef){const {data:programmeRow}=await admin.from('print_programmes').select('needed_by').eq('id',programmeRef.programme_id).eq('tenant_id',order.tenant_id).single();order.date_required=programmeRow?.needed_by||null;}
+    const expectedSubtotal=rebuilt.reduce((n:number,j:any)=>n+j.net_price,0)+(programme?programme.packingLines.reduce((n:number,l:any)=>n+Number(l.total||0),0):0);
+    if(Math.abs(expectedSubtotal-Number(pricing.subtotal))>0.01)throw new Error('The cart price changed. Reload checkout before requesting approval.');
+    const own=await freezeJobs(admin,auth,actor,order.tenant_id,cart,order.id,rebuilt,paths);
     const jobRows=own.jobs.map((j:any,i:number)=>({id:crypto.randomUUID(),order_id:order.id,app_id:order.app_id,tenant_id:order.tenant_id,branch_id:order.branch_id,job_number:`${order.order_number}-${i+1}`,sequence_no:i+1,product_name:j.product_name,product_category:j.product_category,job_name:j.job_name,quantity:j.quantity,unit_label:j.unit_label,net_price:j.net_price,gross_price:j.gross_price,cost_price:j.cost_price,vat_rate:j.vat_rate,product_snapshot:j.product_snapshot,configuration:j.configuration,production_specs:j.production_specs,integration_payload:j.integration_payload??{}}));
     const rows:any={assets:own.assets,order_jobs:jobRows,order_addresses:[{order_id:order.id,address_type:'billing',...party.billing_address},{order_id:order.id,address_type:'delivery',...party.delivery_address}],order_pricing_snapshots:[{order_id:order.id,version_no:1,currency:pricing.currency,subtotal:pricing.subtotal,delivery_amount:pricing.delivery_amount,vat_amount:pricing.vat_amount,total_amount:pricing.total_amount,amount_due:pricing.total_amount,pricing_snapshot:pricing}],order_consignments:consignments?consignmentRows(consignments,{orderId:order.id,tenantId:order.tenant_id,orderNumber:order.order_number,jobs:jobRows}):[],order_adjustments:programme?packingAdjustmentRows(order.id,actor,programmeRef.programme_id,programme.packingLines):[],timeline_events:[{order_id:order.id,app_id:order.app_id,tenant_id:order.tenant_id,event_type:'company_approval_requested',visibility:'both',actor_type:'customer',actor_profile_id:actor,description:'Sent for company approval'}]};
     const {data,error}=await admin.rpc('create_company_approval',{_actor:actor,_company:party.id,_cart:cart,_order:order,_rows:rows});
@@ -149,10 +190,13 @@ export async function companyOperation(admin:any,actor:string,payload:any,auth:s
   return {...data,warning:await approvalEmail(admin,input.order_id,input.decision)};
 }
 
-async function copyRequest(admin:any,auth:string,actor:string,source:string,tenant:string){
+export async function copyRequest(admin:any,auth:string,actor:string,source:string,tenant:string,overrides:any[]=[]){
   const {data:a}=await admin.from('company_order_approvals').select('*').eq('order_id',source).eq('requester_id',actor).eq('tenant_id',tenant).single();
-  if(!a||a.status==='pending')throw new Error('Only your decided requests can be copied.');
-  const membership=await companyMemberships(admin,actor,tenant);if(!membership.some((m:any)=>m.company_id===a.company_id&&m.company?.is_active))throw new Error('Your company membership is not active.');
+  if(a?.status==='pending')throw new Error('Wait for a decision before copying this request.');
+  const {data:sourceOrder}=await admin.from('orders').select('user_id').eq('id',source).eq('tenant_id',tenant).single();if(sourceOrder?.user_id!==actor)throw new Error('Only your own orders can be copied.');
+  const party=await actorCompany(admin,actor,tenant);if(!party)throw new Error('Company account not found');
+  const ownerCompany=a?.company_id??party.id;
+  const membership=await companyMemberships(admin,actor,tenant);if(!membership.some((m:any)=>m.company_id===ownerCompany&&m.company?.is_active))throw new Error('Your company membership is not active.');
   const {data:o}=await admin.from('orders').select('*').eq('id',source).single();
   if(o.metadata?.programme_id){
     const {data:p}=await admin.from('print_programmes').select('*').eq('id',o.metadata.programme_id).eq('profile_id',actor).single();if(!p)throw new Error('Programme not found');
@@ -163,7 +207,10 @@ async function copyRequest(admin:any,auth:string,actor:string,source:string,tena
   const {data:jobs,error}=await admin.from('order_jobs').select('*').eq('order_id',source).order('sequence_no');if(error||!jobs?.length)throw new Error('No documents to copy');
   const cart=crypto.randomUUID(),rows:any={order_items:[],documents:[],document_sections:[]},locks:any[]=[],paths:string[]=[];
   try{
-    for(const job of jobs){
+    for(const original of jobs){
+      const change=overrides.find((x:any)=>x.sequence_no===original.sequence_no);if(change?.remove)continue;
+      const quantity=change?.quantity??original.quantity;if(!Number.isSafeInteger(quantity)||quantity<1)throw new Error('Enter a whole number of copies');
+      const job={...original,quantity,net_price:Number(original.net_price)/Number(original.quantity)*quantity};
       const ids=[...new Set([...(job.configuration?.merge_directives??[]).map((d:any)=>d.asset_id),...['front','back','wrap'].map(s=>job.configuration?.perfect_bound_cover?.[s]?.asset_id)].filter(Boolean))];
       const {data:assets}=await admin.from('assets').select('*').in('id',ids);
       const snap=placedJobBookshelfSnapshot(job,assets??[],[]);const item=crypto.randomUUID();
@@ -172,8 +219,9 @@ async function copyRequest(admin:any,auth:string,actor:string,source:string,tena
       for(const d of copied.documents)rows.documents.push({id:d.id,order_item_id:item,file_name:d.file_name,file_path:d.file_path,mime_type:'application/pdf',page_count:d.page_count,page_width_mm:d.page_width_mm,page_height_mm:d.page_height_mm,document_status:'ready',preflight_data:d.preflight_data,thumbnail_urls:d.thumbnail_urls,sort_order:d.sort_order});
       for(const s of copied.sections)rows.document_sections.push({id:crypto.randomUUID(),order_item_id:item,document_id:s.document_id,section_type:s.section_type,page_range_start:s.page_range_start,page_range_end:s.page_range_end,paper_stock:s.paper_stock,paper_weight_gsm:s.paper_weight_gsm,is_color:s.is_color,is_duplex:s.is_duplex,sort_order:s.sort_order,start_on_right:s.start_on_right,label:s.label,color:s.color});
       const library=job.configuration?.company_library;
-      if(library){const {data:b}=await admin.from('bookshelf_items').select('revision,company_id').eq('id',library.bookshelf_id).is('archived_at',null).single();if(!b||b.company_id!==a.company_id||b.revision!==library.revision)throw new Error('A company title changed. Start a fresh request from the company bookshelf.');locks.push({item_id:item,bookshelf_id:library.bookshelf_id,revision:library.revision,frozen_spec:rows.order_items.at(-1).spec,frozen_snapshot:copied});}
+      if(library){const {data:b}=await admin.from('bookshelf_items').select('revision,company_id').eq('id',library.bookshelf_id).is('archived_at',null).single();if(!b||b.company_id!==ownerCompany||b.revision!==library.revision)throw new Error('A company title changed. Start a fresh request from the company bookshelf.');locks.push({item_id:item,bookshelf_id:library.bookshelf_id,revision:library.revision,frozen_spec:rows.order_items.at(-1).spec,frozen_snapshot:copied});}
     }
+    if(!rows.order_items.length)throw new Error('Choose at least one document');
     const order={id:cart,user_id:actor,ordered_by_profile_id:actor,tenant_id:tenant,app_id:o.app_id,branch_id:o.branch_id,order_status:'cart',currency:o.currency,total_price:rows.order_items.reduce((n:number,i:any)=>n+i.unit_price*i.quantity,0),metadata:{copied_company_request:source}};
     const {data,error:copyError}=await admin.rpc('copy_company_approval_cart',{_actor:actor,_source:source,_order:order,_rows:rows,_locks:locks});if(copyError)throw copyError;return {cart_id:data};
   }catch(e){if(paths.length)await deleteS3Objects(paths).catch(()=>{});throw e;}

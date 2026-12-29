@@ -1,0 +1,23 @@
+import {describe,it,expect,vi,beforeEach} from 'vitest';
+import {render,screen,fireEvent} from '@testing-library/react';
+import {MemoryRouter,Routes,Route} from 'react-router-dom';
+import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
+import CompanyApprovals from '@/pages/dashboard/CompanyApprovals';
+const state=vi.hoisted(()=>({admin:false,status:'pending',mutate:vi.fn()}));
+vi.mock('@/hooks/useCompanyApprovals',()=>({useCompanyApprovals:()=>({data:[{id:'r',order_id:'order',company_id:'company',tenant_id:'tenant',status:state.status,created_at:'2026-12-29T10:00:00Z',order:{order_number:'REQ-1',customer_name:'Learner',customer_email:'learner@example.test',subtotal:100,delivery_amount:20,vat_amount:18,total_amount:138,currency:'ZAR',payment_status:'unpaid',order_jobs:[],order_addresses:[]}}],isLoading:false,operation:{mutate:state.mutate,isPending:false}})}));
+vi.mock('@/hooks/useMyCompany',()=>({useMyCompany:()=>({data:{companyId:'company',companyName:'Training company',isAdmin:state.admin}})}));
+vi.mock('@/hooks/useTenantSlug',()=>({useTenantSlug:()=>({tenantPath:(p:string)=>'/'+p})}));
+vi.mock('@/lib/payments/redirectToHostedPayment',()=>({listOrderOnlineProviders:async()=>[],startHostedPayment:vi.fn()}));
+vi.mock('@/components/orders/OrderInvoicesList',()=>({OrderInvoicesList:()=>null}));
+vi.mock('@/components/order/PreviewLightbox',()=>({default:()=>null}));
+vi.mock('@/components/orders/detail/PlacedPerfectBoundPreview',()=>({default:()=>null}));
+vi.mock('@/integrations/supabase/client',()=>({supabase:{functions:{invoke:vi.fn()}}}));
+const show=()=>render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}><MemoryRouter initialEntries={['/account/approvals/order']}><Routes><Route path="/account/approvals/:id" element={<CompanyApprovals/>}/></Routes></MemoryRouter></QueryClientProvider>);
+beforeEach(()=>{state.admin=false;state.status='pending';state.mutate.mockClear();});
+describe('Company approval customer actions',()=>{
+ it('members cannot self-approve or pay a pending request',()=>{show();expect(screen.getByText(/No payment has been taken/)).toBeInTheDocument();expect(screen.queryByRole('button',{name:'Approve & pay'})).not.toBeInTheDocument();expect(screen.queryByRole('button',{name:'Get pro forma for EFT'})).not.toBeInTheDocument();});
+ it('administrators can approve the exact request',()=>{state.admin=true;show();fireEvent.click(screen.getByRole('button',{name:'Approve & pay'}));expect(state.mutate).toHaveBeenCalledWith({operation:'decide',order_id:'order',decision:'approved'});});
+ it('decline requires a reason',()=>{state.admin=true;show();expect(screen.getByRole('button',{name:'Decline request'})).toBeDisabled();fireEvent.change(screen.getByLabelText('Reason if declining'),{target:{value:'Wrong venue'}});fireEvent.click(screen.getByRole('button',{name:'Decline request'}));expect(state.mutate).toHaveBeenCalledWith({operation:'decide',order_id:'order',decision:'declined',reason:'Wrong venue'});});
+ it('approved members still do not arrange company payment',()=>{state.status='approved';show();expect(screen.getByText('Your company administrator arranges payment.')).toBeInTheDocument();expect(screen.queryByRole('button',{name:'Get pro forma for EFT'})).not.toBeInTheDocument();});
+ it('approved administrators have the EFT option',()=>{state.admin=true;state.status='approved';show();expect(screen.getByRole('button',{name:'Get pro forma for EFT'})).toBeInTheDocument();});
+});

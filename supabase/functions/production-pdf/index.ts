@@ -1,3 +1,4 @@
+import {requireCompanyProduction} from "../_shared/company-library-access.ts";
 // Production PDF orchestrator (thin proxy).
 //
 // All real PDF work happens on the pdf-server (VPS) where Ghostscript,
@@ -68,6 +69,7 @@ Deno.serve(async (req) => {
       .eq("id", job_id)
       .single();
     if (jobErr || !job) return json({ error: "Job not found" }, 404);
+    if(!isStatus){try{await requireCompanyProduction(admin,job.order_id);}catch(e){return json({error:e instanceof Error?e.message:"Company production is not approved"},403);}}
 
     if (!isInternal) {
       // User-initiated call (operator clicking a button) — verify staff role.

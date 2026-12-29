@@ -19,7 +19,7 @@ function adminMock(options: { enabled?: boolean; owner?: string; revision?: numb
   const calls: any[] = [];
   const from = (table: string) => {
     const filter: Record<string, any> = { table }; filters.push(filter);
-    const result = () => ({ data: table === "bookshelf_items" && filter.profile_id !== rows[table].profile_id ? null : rows[table], error: null });
+    const result = () => ({ data: table === "bookshelf_items" && filter.profile_id && filter.profile_id !== rows[table].profile_id ? null : rows[table], error: null });
     const chain: any = {
       select: () => chain, eq: (key: string, value: any) => { filter[key] = value; return chain; },
       is: () => chain, limit: () => chain, order: () => chain,
@@ -45,7 +45,8 @@ Deno.test("bookshelf restore uses chosen tenant, owner, copies and quantity", as
     assertEquals(call[1].p_data.expected_revision, 2);
     assertEquals(call[1].p_data.snapshot.spec.selected_options, { Paper: "80gsm", Binding: "wire" });
     assertMatch(call[1].p_data.snapshot.documents[0].file_path, /^order-items\//);
-    assertEquals(admin.filters.find(f => f.table === "bookshelf_items")?.profile_id, "customer");
+    assertEquals(admin.filters.find(f => f.table === "bookshelf_items")?.id, "shelf");
+    assertEquals(admin.filters.find(f => f.table === "bookshelf_items")?.tenant_id, "tenant");
   } finally { globalThis.fetch = originalFetch; }
 });
 Deno.test("bookshelf rejects another customer's product", async () => {

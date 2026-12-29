@@ -612,7 +612,6 @@ export default function Checkout() {
         programme: programmeMode && programmeId ? { id: programmeId, packingAmount } : undefined,
       });
 
-      if(approvalRequired){ navigate(tenantPath(`account/approvals/${newOrderId}`)); return; }
       // Record immutable Terms / Privacy acceptance against the new order.
       if (tenantId && legalAccept) {
         try {
@@ -630,6 +629,8 @@ export default function Checkout() {
         }
       }
 
+
+      if(approvalRequired){ navigate(tenantPath(`account/approvals/${newOrderId}`)); return; }
 
       // Persist PO / cost centre on the new order (best-effort).
       if (paymentMethod === "account") {

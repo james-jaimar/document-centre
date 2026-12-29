@@ -1,3 +1,5 @@
+import {useNavigate} from "react-router-dom";
+import {useTenantSlug} from "@/hooks/useTenantSlug";
 import { useEffect, useMemo, useState } from "react";
 import {
   Dialog,
@@ -31,6 +33,7 @@ type ItemState = {
 };
 
 export default function ReorderReviewDialog({ sourceOrderId, onCancel, onPlaced }: Props) {
+  const navigate=useNavigate();const {tenantPath}=useTenantSlug();
   const [preview, setPreview] = useState<ReorderPreview | null>(null);
   const [loading, setLoading] = useState(false);
   const [placing, setPlacing] = useState(false);
@@ -136,6 +139,7 @@ export default function ReorderReviewDialog({ sourceOrderId, onCancel, onPlaced 
         po_number: poNumber || null,
         cost_centre: costCentre || null,
       });
+      if(res.cart_id||res.programme_id){onCancel();navigate(tenantPath(res.programme_id?`programmes/${res.programme_id}`:"cart"));toast.success("Copy prepared — complete checkout for company approval");return;}
       toast.success(`Order ${res.order_number} placed`);
       onPlaced({ id: res.order_id, number: res.order_number, currency: res.currency ?? preview.currency });
     } catch (e: any) {

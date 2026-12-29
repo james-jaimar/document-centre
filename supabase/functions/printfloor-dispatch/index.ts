@@ -1,3 +1,4 @@
+import {requireCompanyProduction} from "../_shared/company-library-access.ts";
 // Sends one job to the print shop's PrintFloor.
 //
 // Two callers:
@@ -55,6 +56,7 @@ async function sendDispatch(admin: Admin, dispatchId: string, claimFrom: string[
     return { status: "failed" as const, error: "Job no longer exists" };
   }
 
+  try{await requireCompanyProduction(admin,job.order_id);}catch(e){const error=e instanceof Error?e.message:"Company production is not approved";await finish({status:"failed",last_error:error});return {status:"failed" as const,error};}
   const { data: conn } = await admin.from("printfloor_connections")
     .select("id, endpoint_url, secret_id, is_enabled")
     .eq("tenant_id", dispatch.tenant_id).maybeSingle();

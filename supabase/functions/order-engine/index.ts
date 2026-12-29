@@ -1,5 +1,5 @@
-import { companyCheckout, createApprovalOrder, companyOperation, approvalEmail } from "./company-approvals.ts";
-import { checkCompanyPayment } from "../_shared/company-library-access.ts";
+import { companyCheckout, createApprovalOrder, companyOperation, approvalEmail, copyRequest } from "./company-approvals.ts";
+import { checkCompanyPayment, actorCompany } from "../_shared/company-library-access.ts";
 import { validateConsignments, consignmentRows, type ConsignmentInput } from "./consignments.ts";
 import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { processAutoRefund } from "../_shared/refunds.ts";
@@ -820,7 +820,7 @@ async function createOrderWithJobs(
     };
   if (needsApproval) {
     const {data:libraryLocks}=await admin.from("company_library_copies").select("item_id,bookshelf_id,revision,company_id").in("item_id",jobs.map((j:any)=>j.source_order_item_id).filter(Boolean));
-    for(const job of jobs){const lock=libraryLocks?.find((l:any)=>l.item_id===job.source_order_item_id);if(lock)job.configuration={...job.configuration,company_library:{bookshelf_id:lock.bookshelf_id,revision:lock.revision,company_id:lock.company_id}};}
+    for(const job of jobs){const lock=libraryLocks?.find((l:any)=>l.item_id===job.source_order_item_id);job.configuration={...job.configuration,company_library:lock?{bookshelf_id:lock.bookshelf_id,revision:lock.revision,company_id:lock.company_id}:undefined};}
     const result = await createApprovalOrder(admin,authHeader,userId,{...party,billing_address,delivery_address},orderInsert,jobs,consignments,programmeOrder,programmeRef,pricing);
     return json(result,201);
   }
@@ -2042,7 +2042,8 @@ async function sendMessage(
 async function reorderOrder(
   admin: SupabaseClient<any>,
   userId: string,
-  payload: any
+  payload: any,
+  authHeader: string
 ) {
   const {
     order_id,
@@ -2085,6 +2086,8 @@ async function reorderOrder(
   ]);
 
   if (!jobsRaw?.length) return err("No items to reorder");
+  const company=await actorCompany(admin,userId,source.tenant_id);
+  if(company?.requiresApproval && !dry_run)return json(await copyRequest(admin,authHeader,userId,order_id,source.tenant_id,job_overrides??[]));
 
   // Apply customer overrides (qty change, removal). Re-price by scaling the
   // snapshot unit price by the new quantity so totals stay consistent.
@@ -3588,7 +3591,7 @@ Deno.serve(async (req) => {
         break;
       }
       case "reorderOrder": {
-        response = await reorderOrder(admin, userId, payload);
+        response = await reorderOrder(admin, userId, payload,authHeader);
         if (response.status === 201) {
           const data = await response.clone().json();
           if (data?.order_id) {

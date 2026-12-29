@@ -333,6 +333,8 @@ export async function reorderOrder(payload: {
     order_number: string;
     jobs: Array<{ id: string; job_number: string; sequence_no: number }>;
     currency?: string;
+    cart_id?: string;
+    programme_id?: string;
   }>("reorderOrder", payload);
 }
 

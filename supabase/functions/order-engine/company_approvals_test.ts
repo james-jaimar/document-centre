@@ -1,0 +1,16 @@
+import {assertEquals,assertRejects} from 'https://deno.land/std@0.224.0/assert/mod.ts';
+import {companyCheckout} from './company-approvals.ts';
+const actor='member',tenant='tenant';
+function fixture(options:{primary?:boolean;administrator?:boolean;addresses?:boolean;required?:boolean}={}){
+ const company={id:'company',tenant_id:tenant,name:'Training company',is_active:true,require_order_approval:options.required!==false,billing_line1:'Company street',billing_city:'Cape Town'};
+ const address={company_id:'company',tenant_id:tenant,line1:'Venue street',line2:'',city:'Cape Town',province:'Western Cape',postal_code:'8001'};
+ const rows:any={tenant_memberships:[{profile_id:actor,tenant_id:tenant,company_id:'company',is_active:true,is_primary_contact:options.primary===true,company},...(options.administrator===false?[]:[{profile_id:'admin',tenant_id:tenant,company_id:'company',is_active:true,is_primary_contact:true,company,profiles:{email:'admin@example.test'}}])],customer_addresses:options.addresses===false?[]:[address],order_items:[],company_library_copies:[],documents:[]};
+ const admin={from:(table:string)=>{let filters:any[]=[];const result=()=>({data:(rows[table]??[]).filter((r:any)=>filters.every(([k,v,op])=>op==='in'?v.includes(r[k]):r[k]===v)),error:null});const chain:any={select:()=>chain,eq:(k:string,v:any)=>{filters.push([k,v]);return chain;},in:(k:string,v:any)=>{filters.push([k,v,'in']);return chain;},order:()=>chain,limit:()=>chain,maybeSingle:()=>Promise.resolve({...result(),data:result().data[0]??null}),single:()=>Promise.resolve({...result(),data:result().data[0]??null}),then:(resolve:any)=>Promise.resolve(result()).then(resolve)};return chain;}};
+ return {admin,payload:{billing_address:{} as any,order:{metadata:{cart_order_id:'cart'}},fulfillment_type:'delivery',delivery_address:address}};
+}
+Deno.test('every ordinary company member checkout requires approval',async()=>{const f=fixture();const result=await companyCheckout(f.admin,actor,tenant,f.payload);assertEquals(result?.needsApproval,true);assertEquals(f.payload.billing_address.company_name,'Training company');});
+Deno.test('company administrators order directly but still use company billing',async()=>{const f=fixture({primary:true});const result=await companyCheckout(f.admin,actor,tenant,f.payload);assertEquals(result?.needsApproval,false);});
+Deno.test('companies with approval off keep ordinary checkout',async()=>{const f=fixture({required:false});assertEquals(await companyCheckout(f.admin,actor,tenant,f.payload),null);});
+Deno.test('a company needs an administrator with email',async()=>{const f=fixture({administrator:false});await assertRejects(()=>companyCheckout(f.admin,actor,tenant,f.payload),Error,'administrator');});
+Deno.test('a company needs an approved delivery address',async()=>{const f=fixture({addresses:false});await assertRejects(()=>companyCheckout(f.admin,actor,tenant,f.payload),Error,'approved company delivery address');});
+Deno.test('company delivery cannot use an unapproved destination',async()=>{const f=fixture();f.payload.delivery_address={...f.payload.delivery_address,line1:'Different street'};await assertRejects(()=>companyCheckout(f.admin,actor,tenant,f.payload),Error,'approved company address');});

@@ -314,7 +314,7 @@ export default function CustomerAccount() {
               />
             )}
           </Card>
-          <div className="mt-6"><CompanyAddressBook /></div>
+          <div className="mt-6 space-y-4">{company&&<Button variant="outline" asChild><Link to={tenantPath("account/approvals")}>Company approvals</Link></Button>}<CompanyAddressBook /></div>
         </TabsContent>
 
 

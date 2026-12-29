@@ -1,3 +1,4 @@
+import {useMyCompany} from "@/hooks/useMyCompany";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { AlertTriangle, ArrowLeft, ArrowRight, Check, Copy, FileText, Loader2, Plus, ShoppingCart, Trash2 } from "lucide-react";
@@ -49,7 +50,8 @@ export default function ProgrammeBuilder() {
   const shelf = useBookshelf();
   const prices = usePackingPrices();
   const { user } = useAuth();
-  const addresses = useCustomerAddresses(user?.id);
+  const {data:company}=useMyCompany();
+  const addresses = useCustomerAddresses(user?.id,{companyId:company?.requiresApproval?company.companyId:undefined});
   const { branchId } = useTenantContext();
   const { activeBranch } = useBranch();
   const { tenantPath } = useTenantSlug();
@@ -260,16 +262,17 @@ export default function ProgrammeBuilder() {
     </section>}
 
     {step === "locations" && <section className="space-y-6">
+      {company?.requiresApproval&&<p className="rounded-lg border bg-primary/5 p-3 text-sm">Choose your company’s approved addresses below. Your administrator approves the full programme at checkout.</p>}
       <p className="max-w-2xl text-sm text-muted-foreground">Add each venue or branch, then share out your packs. Every pack must be allocated to a location.</p>
       {plan.locations.map((l) => <article key={l.id} className="space-y-4 rounded-lg border border-border p-4">
         <div className="flex flex-wrap items-end gap-3">
           <div className="min-w-[12rem] flex-1 space-y-1"><Label htmlFor={`loc-name-${l.id}`}>Location name</Label><Input id={`loc-name-${l.id}`} maxLength={120} placeholder="Durban training centre" value={l.name} onChange={(e) => updateLocation(l.id, { name: e.target.value })} /></div>
-          {(addresses.data?.length ?? 0) > 0 && <div className="w-full space-y-1 sm:w-64"><Label>Use a saved address</Label><Select value="" onValueChange={(addressId) => { const a = addresses.data?.find((x) => x.id === addressId); if (a) updateLocation(l.id, { name: l.name || a.label || a.company_name || a.city || "", contact_name: a.contact_name ?? "", phone: a.phone ?? "", line1: a.line1 ?? "", line2: a.line2 ?? "", suburb: a.suburb ?? "", city: a.city ?? "", province: a.province ?? "", postal_code: a.postal_code ?? "", notes: l.notes || a.instructions || "" }); }}><SelectTrigger aria-label="Use a saved address"><SelectValue placeholder="Choose…" /></SelectTrigger><SelectContent>{addresses.data!.map((a) => <SelectItem key={a.id} value={a.id}>{a.label || [a.line1, a.city].filter(Boolean).join(", ")}</SelectItem>)}</SelectContent></Select></div>}
+          {(addresses.data?.length ?? 0) > 0 && <div className="w-full space-y-1 sm:w-64"><Label>{company?.requiresApproval?"Use an approved company address":"Use a saved address"}</Label><Select value="" onValueChange={(addressId) => { const a = addresses.data?.find((x) => x.id === addressId); if (a) updateLocation(l.id, { name: l.name || a.label || a.company_name || a.city || "", contact_name: a.contact_name ?? "", phone: a.phone ?? "", line1: a.line1 ?? "", line2: a.line2 ?? "", suburb: a.suburb ?? "", city: a.city ?? "", province: a.province ?? "", postal_code: a.postal_code ?? "", notes: l.notes || a.instructions || "" }); }}><SelectTrigger aria-label="Use a saved address"><SelectValue placeholder="Choose…" /></SelectTrigger><SelectContent>{addresses.data!.map((a) => <SelectItem key={a.id} value={a.id}>{a.label || [a.line1, a.city].filter(Boolean).join(", ")}</SelectItem>)}</SelectContent></Select></div>}
           <div className="flex gap-1"><Button variant="ghost" size="icon" aria-label={`Duplicate ${l.name || "location"}`} title="Duplicate location" onClick={() => addLocation(l)}><Copy className="h-4 w-4" /></Button><Button variant="ghost" size="icon" aria-label={`Delete ${l.name || "location"}`} title="Delete location" onClick={() => setPlan((p) => ({ ...p, locations: p.locations.filter((x) => x.id !== l.id) }))}><Trash2 className="h-4 w-4 text-destructive" /></Button></div>
         </div>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {([["contact_name", "Contact person", 120], ["phone", "Phone number", 40], ["line1", "Street address", 200], ["line2", "Building or unit (optional)", 200], ["suburb", "Suburb (optional)", 120], ["city", "City", 120], ["province", "Province (optional)", 120], ["postal_code", "Postal code", 20]] as const).map(([field, label, max]) =>
-            <div key={field} className="space-y-1"><Label htmlFor={`loc-${field}-${l.id}`}>{label}</Label><Input id={`loc-${field}-${l.id}`} maxLength={max} value={l[field]} onChange={(e) => updateLocation(l.id, { [field]: e.target.value })} /></div>)}
+          {([["contact_name", "Contact person", 120], ["phone", "Phone number", 40], ["line1", "Street address", 200], ["line2", "Building or unit (optional)", 200], ["suburb", "Suburb (optional)", 120], ["city", "City", 120], ["province", "Province", 120], ["postal_code", "Postal code", 20]] as const).map(([field, label, max]) =>
+            <div key={field} className="space-y-1"><Label htmlFor={`loc-${field}-${l.id}`}>{label}</Label><Input disabled={company?.requiresApproval} id={`loc-${field}-${l.id}`} maxLength={max} value={l[field]} onChange={(e) => updateLocation(l.id, { [field]: e.target.value })} /></div>)}
           <div className="space-y-1"><Label htmlFor={`loc-date-${l.id}`}>Required by (optional)</Label><Input id={`loc-date-${l.id}`} type="date" value={l.needed_by} onChange={(e) => updateLocation(l.id, { needed_by: e.target.value })} /></div>
           <div className="space-y-1 sm:col-span-2 lg:col-span-3"><Label htmlFor={`loc-notes-${l.id}`}>Delivery notes (optional)</Label><Textarea id={`loc-notes-${l.id}`} rows={1} maxLength={500} value={l.notes} onChange={(e) => updateLocation(l.id, { notes: e.target.value })} /></div>
         </div>
