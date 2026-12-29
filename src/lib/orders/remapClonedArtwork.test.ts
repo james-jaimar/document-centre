@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { remapClonedArtwork } from "./remapClonedArtwork";
+import { matchClonedDocuments, remapClonedArtwork } from "./remapClonedArtwork";
 
 const documents = [
   { originalId: "header-doc", originalPath: "uploads/header.jpg", clonedId: "new-header", clonedPath: "order-items/edit/header.jpg" },
@@ -46,5 +46,21 @@ describe("cart-edit artwork references", () => {
     const spec = { metadata: { storage_path: "uploads/header.jpg" }, templated_artwork: { placeholders: [{ storage_path: "unrelated.jpg", document_id: "other" }] } };
     expect(remapClonedArtwork(spec, documents)).toEqual(spec);
     expect(remapClonedArtwork(null, documents)).toBeNull();
+  });
+});
+
+describe("matchClonedDocuments", () => {
+  it("keeps a quoted book's separate cover linked to its cart copy", () => {
+    const sources = [{ id: "quote-body", file_path: "q/body.pdf" }, { id: "quote-cover", file_path: "q/cover.pdf" }];
+    // Saved rows can come back in any order.
+    const saved = [{ id: "cart-cover", file_path: "c/cover.pdf" }, { id: "cart-body", file_path: "c/body.pdf" }];
+    const copies = matchClonedDocuments(sources, ["c/body.pdf", "c/cover.pdf"], saved);
+    const spec = { perfect_bound_cover: { front: { document_id: "quote-cover", page: 1 } } };
+    expect(remapClonedArtwork(spec, copies).perfect_bound_cover.front).toEqual({ document_id: "cart-cover", page: 1 });
+  });
+
+  it("refuses to continue when a copy is missing", () => {
+    expect(() => matchClonedDocuments([{ id: "a", file_path: "q/a.pdf" }], ["c/a.pdf"], [])).toThrow("Could not save all copied artwork documents.");
+    expect(() => matchClonedDocuments([{ id: "a", file_path: "q/a.pdf" }], ["c/a.pdf"], [{ id: "x", file_path: "c/other.pdf" }])).toThrow("Could not match copied artwork");
   });
 });

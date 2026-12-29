@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { matchClonedDocuments, remapClonedArtwork } from "@/lib/orders/remapClonedArtwork";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useTenantContext } from "@/hooks/useTenantContext";
@@ -382,13 +383,20 @@ export function useReactivateQuote() {
               backend_asset_id: d.backend_asset_id,
             });
           }
-          const { data: newDocs } = await supabase
+          const { data: newDocs, error: newDocsErr } = await supabase
             .from("documents")
             .insert(docInserts)
-            .select("id");
+            .select("id, file_path");
+          if (newDocsErr) throw newDocsErr;
 
-          const idMap = new Map<string, string>();
-          if (newDocs) docs.forEach((d, i) => newDocs[i] && idMap.set(d.id, newDocs[i].id));
+          // Covers and other artwork in the spec must follow the copies, like the inside pages do.
+          const clonedDocuments = matchClonedDocuments(docs, docInserts.map((d) => d.file_path ?? null), newDocs ?? []);
+          const idMap = new Map<string, string>(clonedDocuments.map((d) => [d.originalId, d.clonedId]));
+          const { error: specErr } = await supabase
+            .from("order_items")
+            .update({ spec: remapClonedArtwork(src.spec, clonedDocuments) })
+            .eq("id", cloned.id);
+          if (specErr) throw specErr;
 
           const { data: sections } = await supabase
             .from("document_sections")

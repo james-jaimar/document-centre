@@ -1450,7 +1450,7 @@ export default function Checkout() {
               extras={
                 deliveryMethod === "delivery" && splitDelivery ? (
                   <div className="text-[11px] text-muted-foreground">
-                    Delivery to {splitState?.consignments.length ?? 0} addresses
+                    Delivery to {splitState?.consignments.length ?? 0} {splitState?.consignments.length === 1 ? "address" : "addresses"}
                   </div>
                 ) : deliveryMethod === "delivery" && shippingQuote && (
                   <div className="text-[11px] text-muted-foreground">

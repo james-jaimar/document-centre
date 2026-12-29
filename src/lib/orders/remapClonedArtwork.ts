@@ -33,3 +33,24 @@ export function remapClonedArtwork<T>(spec: T, documents: ClonedArtworkDocument[
   }
   return result as T;
 }
+
+/**
+ * Pair each source document with its saved copy. Copies are matched by their
+ * new file path, falling back to insert order for documents without a file.
+ */
+export function matchClonedDocuments(
+  sources: { id: string; file_path: string | null }[],
+  insertedPaths: (string | null)[],
+  saved: { id: string; file_path: string | null }[],
+): ClonedArtworkDocument[] {
+  if (saved.length !== sources.length) throw new Error("Could not save all copied artwork documents.");
+  const unused = [...saved];
+  return sources.map((source, index) => {
+    const path = insertedPaths[index] ?? null;
+    let at = path ? unused.findIndex((doc) => doc.file_path === path) : -1;
+    if (at < 0 && !path) at = unused.findIndex((doc) => !doc.file_path);
+    if (at < 0) throw new Error("Could not match copied artwork to its document.");
+    const [copy] = unused.splice(at, 1);
+    return { originalId: source.id, originalPath: source.file_path, clonedId: copy.id, clonedPath: copy.file_path };
+  });
+}
