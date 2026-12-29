@@ -253,6 +253,8 @@ export function useEditCartItem() {
         .single();
       if (draftErr) throw draftErr;
 
+      const {data:libraryLock}=await supabase.from("company_library_copies").select("item_id").eq("item_id",orderItemId).maybeSingle();
+      if(libraryLock)throw new Error("Company books have approved print specifications. Remove this line and choose new copies from the company bookshelf.");
       // Clone the order item into the draft order
       const { data: clonedItem, error: cloneErr } = await supabase
         .from("order_items")
@@ -437,6 +439,8 @@ export function usePlaceOrder() {
       holdForPayment?: boolean;
       /** Payment method chosen at checkout: "account" | "offline" | "stripe" | "payfast". */
       paymentMethod?: string;
+      poNumber?: string;
+      costCentre?: string;
       deliveryMethod: "collection" | "delivery";
       notes?: string;
       branchId?: string;
@@ -664,6 +668,7 @@ export function usePlaceOrder() {
         const stampedGrams = Number(item.spec?.weight?.grams);
 
         return {
+          source_order_item_id: item.id,
           product_name: item.product_families?.name || item.title || "Document",
           product_category,
           job_name: item.title || null,
@@ -868,6 +873,8 @@ export function usePlaceOrder() {
           },
           order: {
             source_channel: isDemo ? "demo" : "storefront",
+            po_number: input.poNumber ?? null,
+            cost_centre: input.costCentre ?? null,
             notes_customer: input.notes || null,
             date_required: null,
             metadata: {

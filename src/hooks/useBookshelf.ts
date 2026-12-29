@@ -9,6 +9,8 @@ import type { PerfectBoundCover } from "@/lib/perfectBinding/workflow";
 export interface BookshelfItem {
   id: string;
   tenant_id?: string;
+  company_id?: string | null;
+  profile_id?: string;
   name: string;
   sku: string | null;
   branch_id: string | null;
@@ -54,15 +56,15 @@ export function useBookshelf() {
     queryFn: async () => {
       if (!tenantId || !user) return [];
       const { data, error } = await supabase.from("bookshelf_items")
-        .select("id,tenant_id,name,sku,branch_id,revision,updated_at,snapshot")
-        .eq("tenant_id", tenantId).eq("profile_id", user.id).is("archived_at", null)
+        .select("id,tenant_id,company_id,profile_id,name,sku,branch_id,revision,updated_at,snapshot")
+        .eq("tenant_id", tenantId).is("archived_at", null)
         .order("updated_at", { ascending: false });
       if (error) throw error;
       return (data ?? []) as unknown as BookshelfItem[];
     },
   });
   const operation = useMutation({
-    mutationFn: async (input: { operation: "create" | "revise" | "restore" | "rename" | "archive" | "reorder"; id?: string; ids?: string[]; order_item_id?: string; order_job_id?: string; name?: string; sku?: string; category?: string; quantity?: number }) => {
+    mutationFn: async (input: { operation: "create" | "revise" | "restore" | "rename" | "archive" | "reorder" | "share"; company_id?: string; for_revision?: boolean; id?: string; ids?: string[]; order_item_id?: string; order_job_id?: string; name?: string; sku?: string; category?: string; quantity?: number }) => {
       if (!tenantId || !user || isAnonymousUser(user) || feature.data !== true) throw new Error("Bookshelf is unavailable");
       const { data, error } = await supabase.functions.invoke("order-engine", { body: { action: "bookshelf", tenant_id: tenantId, ...input } });
       if (error) {

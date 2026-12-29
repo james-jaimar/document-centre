@@ -1,3 +1,4 @@
+import CompanyApprovals from "@/pages/dashboard/CompanyApprovals";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Route, Routes, Navigate } from "react-router-dom";
 import OAuthReturnRedirect from "@/components/auth/OAuthReturnRedirect";
@@ -222,6 +223,8 @@ function customerRoutes() {
       <Route path="programmes/:id" element={<ProtectedRoute><ProgrammeBuilder /></ProtectedRoute>} />
       <Route path="quotes" element={<ProtectedRoute><CustomerQuotes /></ProtectedRoute>} />
       <Route path="quotes/:id" element={<ProtectedRoute><CustomerQuoteDetail /></ProtectedRoute>} />
+      <Route path="account/approvals" element={<ProtectedRoute><CompanyApprovals /></ProtectedRoute>} />
+      <Route path="account/approvals/:id" element={<ProtectedRoute><CompanyApprovals /></ProtectedRoute>} />
       <Route path="account" element={<ProtectedRoute><CustomerAccount /></ProtectedRoute>} />
       <Route path="settings" element={<ProtectedRoute><CustomerAccount /></ProtectedRoute>} />
     </>

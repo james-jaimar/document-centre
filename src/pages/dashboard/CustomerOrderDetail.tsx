@@ -1,3 +1,4 @@
+import CompanyApprovals from "@/pages/dashboard/CompanyApprovals";
 import { useTenantSlug } from "@/hooks/useTenantSlug";
 import { useNavigate, useParams } from "react-router-dom";
 import { useOrderDetail } from "@/hooks/useOrders";
@@ -300,6 +301,7 @@ const CustomerOrderDetail = () => {
     );
   }
 
+  if ((order as any).approval_company_id && order.payment_status !== "paid") return <CompanyApprovals/>;
   const delivery = addresses.find((a: any) => a.address_type === "delivery");
   const billing = addresses.find((a: any) => a.address_type === "billing");
   const visibleDocs = documents.filter((d: any) => d.is_customer_visible);

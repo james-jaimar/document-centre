@@ -1,3 +1,4 @@
+import { companyParty } from "../../supabase/functions/_shared/company-library-rules";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -8,6 +9,8 @@ export interface MyCompany {
   companyName: string;
   /** Main contacts manage the shared address book. */
   isAdmin: boolean;
+  requiresApproval: boolean;
+  billing: Record<string, any>;
 }
 
 /** The signed-in customer's company in the current tenant, if any. */
@@ -20,21 +23,17 @@ export function useMyCompany() {
     queryFn: async (): Promise<MyCompany | null> => {
       const { data, error } = await (supabase as any)
         .from("tenant_memberships")
-        .select("company_id, is_primary_contact, company:company_id (name, trading_name)")
+        .select("company_id, is_primary_contact, company:company_id (name, trading_name, is_active, require_order_approval, billing_line1, billing_line2, billing_city, billing_province, billing_postal_code, billing_country, email, phone)")
         .eq("tenant_id", tenantId!)
         .eq("profile_id", user!.id)
         .eq("is_active", true)
         .not("company_id", "is", null)
         .order("is_primary_contact", { ascending: false })
-        .limit(1)
-        .maybeSingle();
+;
       if (error) throw error;
-      if (!data?.company_id) return null;
-      return {
-        companyId: data.company_id,
-        companyName: data.company?.trading_name || data.company?.name || "Your company",
-        isAdmin: !!data.is_primary_contact,
-      };
+      const party=companyParty(data??[]);
+      if(!party)return null;
+      return {companyId:party.id,companyName:party.name,isAdmin:party.isAdmin,requiresApproval:party.requiresApproval,billing:party.company};
     },
   });
 }

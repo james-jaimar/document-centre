@@ -1,3 +1,4 @@
+import {useMyCompany} from "@/hooks/useMyCompany";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   Home,
@@ -44,6 +45,7 @@ export default function CustomerSidebar() {
   const { homePath, shopPath, shopEnabled } = useStorefrontNav();
   const { eligible: samplePackEligible } = useSamplePack();
   const { data: bookshelfEnabled } = useBookshelfEnabled();
+  const {data:company}=useMyCompany();
 
   const handleSignOut = async () => {
     if (slug) setTenantSignOutFlag(slug);
@@ -70,6 +72,7 @@ export default function CustomerSidebar() {
     ...(bookshelfEnabled ? [{ to: tenantPath("bookshelf"), icon: BookOpen, label: "My Bookshelf", exact: false }] : []),
     { to: tenantPath("quotes"), icon: FileText, label: "Quotes", exact: false },
     { to: tenantPath("cart"), icon: ShoppingCart, label: "Cart", exact: false, badge: true },
+    ...(company ? [{to:tenantPath("account/approvals"),icon:BookOpen,label:"Company approvals",exact:false}]:[]),
     { to: tenantPath("account"), icon: Settings, label: "My Account", exact: false },
   ];
   const navItems = isAuthenticated ? authNavItems : publicNavItems;

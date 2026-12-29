@@ -10,6 +10,8 @@ import { CustomerAddressDialog } from "@/components/admin/CustomerAddressDialog"
 interface Props {
   /** Currently-entered address (free-form). Used to decide if a saved address is already chosen. */
   selectedId?: string | null;
+  companyId?: string;
+  readOnly?: boolean;
   onSelect: (addr: CustomerAddress) => void;
   /** Filter to "delivery" or "both" by default */
   addressType?: "delivery" | "billing" | "any";
@@ -19,9 +21,9 @@ interface Props {
  * Picker for the signed-in customer's saved addresses. Lists existing ones,
  * lets the user add a new one inline, and emits onSelect with the chosen row.
  */
-export default function AddressPicker({ selectedId, onSelect, addressType = "delivery" }: Props) {
+export default function AddressPicker({ selectedId, onSelect, addressType = "delivery", companyId, readOnly = false }: Props) {
   const { user } = useAuth();
-  const { data: addresses = [], isLoading } = useCustomerAddresses(user?.id);
+  const { data: addresses = [], isLoading } = useCustomerAddresses(user?.id, {companyId});
   const [openDialog, setOpenDialog] = useState(false);
   const pickerId = useId();
 
@@ -100,7 +102,7 @@ export default function AddressPicker({ selectedId, onSelect, addressType = "del
           ))}
         </RadioGroup>
       )}
-      <Button
+      {!readOnly && <Button
         variant="outline"
         size="sm"
         type="button"
@@ -109,7 +111,7 @@ export default function AddressPicker({ selectedId, onSelect, addressType = "del
       >
         <Plus className="h-3.5 w-3.5 mr-1" />
         {filtered.length === 0 ? "Add a saved address" : "Add another address"}
-      </Button>
+      </Button>}
 
       <CustomerAddressDialog
         open={openDialog}

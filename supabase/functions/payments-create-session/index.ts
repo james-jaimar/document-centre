@@ -1,3 +1,4 @@
+import { checkCompanyPayment } from "../_shared/company-library-access.ts";
 import Stripe from "https://esm.sh/stripe@14.21.0?target=deno";
 import { z } from "https://esm.sh/zod@3.23.8";
 import {
@@ -33,6 +34,7 @@ Deno.serve(async (req) => {
   // Confirm order is visible to this user via RLS.
   const { data: ownedOrder } = await sbUser.from("orders").select("id, branch_id, tenant_id").eq("id", order_id).maybeSingle();
   if (!ownedOrder) return json({ error: "Forbidden" }, 403);
+  try { await checkCompanyPayment(adminClient(),user.id,order_id); } catch(e) { return json({error:e instanceof Error?e.message:"Company approval required"},403); }
 
   // Branch subscription gate — block new payment sessions for read-only branches.
   if (ownedOrder.branch_id) {

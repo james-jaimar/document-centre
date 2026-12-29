@@ -60,7 +60,7 @@ export function useDeliveryAddressOptions() {
   return useMemo(() => {
     const own = (mine.data ?? []).filter((a) => a.address_type !== "billing");
     const comp = company ? shared.data ?? [] : [];
-    return [...comp, ...own];
+    return company?.requiresApproval ? comp : [...comp, ...own];
   }, [mine.data, shared.data, company]);
 }
 

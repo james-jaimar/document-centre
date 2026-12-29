@@ -118,12 +118,6 @@ export async function bookshelfOperation(admin: any, actor: { id: string; is_ano
       p_actor: actor.id, p_tenant: tenantId, p_action: mode, p_id: id, p_data: data,
     });
     if (error) throw new Error(error.message);
-    if (mode === "restore" && shelf.company_id) {
-      const { data: restored, error: readError } = await admin.from("order_items").select("id,spec").eq("order_id",result.order_id).single();
-      if (readError) throw new Error("Could not lock this company book");
-      const { error: lockError } = await admin.from("company_library_copies").insert({ item_id:restored.id,bookshelf_id:shelf.id,tenant_id:tenantId,company_id:shelf.company_id,profile_id:actor.id,revision:shelf.revision,frozen_spec:restored.spec,frozen_snapshot:data.snapshot });
-      if (lockError) throw new Error("Could not lock this company book");
-    }
     if (["create", "revise", "rename"].includes(mode) && typeof payload.category === "string") {
       const category = payload.category.trim().slice(0, 80);
       if (category) {

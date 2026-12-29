@@ -1,3 +1,4 @@
+import {useMyCompany} from "@/hooks/useMyCompany";
 import { useState } from "react";
 import { BookPlus, Loader2 } from "lucide-react";
 import { useBookshelf } from "@/hooks/useBookshelf";
@@ -20,6 +21,7 @@ export default function BookshelfSaveButton({ orderItemId, orderJobId, name, she
   const navigate = useNavigate();
   const { tenantPath } = useTenantSlug();
   const shelf = useBookshelf();
+  const {data:company}=useMyCompany();
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState(name);
   const [sku, setSku] = useState("");
@@ -27,6 +29,7 @@ export default function BookshelfSaveButton({ orderItemId, orderJobId, name, she
   const [saving, setSaving] = useState(false);
   if (shelf.feature.data !== true || !user || isAnonymousUser(user)) return null;
   const existing = shelf.data?.find(item => item.id === shelfId);
+  if(existing?.company_id && !company?.isAdmin)return null;
   const categoryNames = bookshelfCategoryNames(shelf.data ?? []);
   const save = async () => {
     setSaving(true);

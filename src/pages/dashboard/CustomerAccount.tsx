@@ -1,3 +1,5 @@
+import {Link} from "react-router-dom";
+import {useMyCompany} from "@/hooks/useMyCompany";
 import { useTenantSlug } from "@/hooks/useTenantSlug";
 import { changePasswordAndSignOutOthers } from "@/lib/auth/changePassword";
 import { useEffect, useState } from "react";
@@ -33,6 +35,7 @@ import { AccountLedgerPanel } from "@/components/customers/AccountLedgerPanel";
 
 export default function CustomerAccount() {
   const { user } = useAuth();
+  const {data:company}=useMyCompany();
   const { slug, tenantPath } = useTenantSlug();
   void slug;
   const qc = useQueryClient();

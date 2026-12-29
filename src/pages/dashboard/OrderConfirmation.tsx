@@ -58,6 +58,7 @@ export default function OrderConfirmation() {
   const jobs = (order?.order_jobs as any[]) ?? [];
   const total = Number(order?.total_amount ?? order?.total_price ?? 0);
   const held = (order as any).admin_status === "pending_payment";
+  if(order.admin_status === "pending_approval")return <div className="py-12 space-y-5 text-center"><h1 className="text-2xl font-bold">Sent for company approval</h1><p>Your company administrator reviews and arranges payment. Nothing has gone to production.</p><Button onClick={()=>navigate(tenantPath(`account/approvals/${orderId}`))}>View approval request</Button></div>;
 
   const retryPayment = async () => {
     if (!orderId) return;

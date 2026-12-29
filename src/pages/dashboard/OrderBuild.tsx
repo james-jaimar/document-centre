@@ -97,6 +97,8 @@ export default function OrderBuild() {
 
   const productFamilyId = orderItem?.product_family_id ?? null;
   const orderItemId = orderItem?.id ?? "";
+  const {data:companyLock} = useQuery({queryKey:["company-library-lock",orderItemId],enabled:!!orderItemId,queryFn:async()=>{const {data,error}=await supabase.from("company_library_copies").select("item_id,frozen_spec").eq("item_id",orderItemId).maybeSingle();if(error)throw error;return data;}});
+  const companyLocked=!!companyLock;
 
   // Compute effective branch up-front so it can feed both the resolved-options
   // hook and the pricing cascade further below.
@@ -1301,7 +1303,7 @@ export default function OrderBuild() {
       await addItemToCart.mutateAsync({
         orderItemId: orderItem.id,
         draftOrderId: order.id,
-        title: ref,
+        title: companyLocked ? orderItem.title : ref,
         unitPrice: breakdown.subtotal_per_unit,
         quantity: spec.quantity,
         totalPrice: breakdown.total,
@@ -1695,7 +1697,7 @@ export default function OrderBuild() {
     );
   }
 
-  const coverStageActive = productType === "perfect_bound" && perfectStage === "cover";
+  const coverStageActive = !companyLocked && productType === "perfect_bound" && perfectStage === "cover";
   const bookshelfSaveButton = (
     <BookshelfSaveButton
       orderItemId={orderItemId}
@@ -1718,7 +1720,7 @@ export default function OrderBuild() {
             {productType === "perfect_bound" ? "Finish your book — prepare the cover, check your paper, then review and order." : "Step 2 of 2 — Select your options and review the preview"}
           </p>
         </div>
-        <Button
+        <Button disabled={companyLocked}
           variant="ghost"
           size="sm"
           onClick={handleBackToFiles}
@@ -1741,14 +1743,15 @@ export default function OrderBuild() {
         <div className="perfect-book-options flex min-w-0 flex-col overflow-auto border border-border rounded-lg bg-card">
           <div className="perfect-book-options-header flex shrink-0 items-center gap-2 border-b border-border p-2">
             <h2 className="shrink-0 text-xs font-semibold text-foreground">Options</h2>
-            <Input
+            <Input disabled={companyLocked}
               placeholder="Order reference (e.g. Marketing Brochure Q2)"
               value={reference}
               onChange={(e) => setReference(e.target.value)}
               className="h-7 min-w-0 flex-1 text-[11px]"
             />
           </div>
-          <div className="perfect-book-settings min-h-0 flex-1 space-y-2 overflow-auto p-2">
+          {companyLocked&&<p className="p-3 text-xs bg-primary/5 text-primary">Company-approved document — artwork and print specifications are locked. Choose your copies below.</p>}
+          <fieldset disabled={companyLocked} className="perfect-book-settings min-h-0 flex-1 space-y-2 overflow-auto p-2">
             {productType === "perfect_bound" && !coverStageActive && <div className="perfect-book-cover-prompt flex items-center gap-2 rounded-md border border-primary/20 bg-primary/5 p-2 text-[11px]"><div className="min-w-0 flex-1 leading-snug"><p className="font-semibold">Next: add your cover</p><p className="text-muted-foreground">Paper changes update the spine.</p></div><Button size="sm" className="h-7 shrink-0 px-2 text-[11px]" onClick={() => setPerfectStage("cover")}>Open Cover Studio</Button></div>}
             {coverStageActive && orderItemId ? <PerfectBoundCoverStudio orderItemId={orderItemId} documents={documents} sections={sections} value={spec.perfect_bound_cover} trim={perfectTrim} spine={perfectBoundSpine} onChange={(cover) => setSpec((prev) => ({ ...prev, perfect_bound_cover: cover }))} part="controls" /> : <>
             <OptionsPanel
@@ -1827,7 +1830,7 @@ export default function OrderBuild() {
               </Button>
             )}
             </>}
-          </div>
+          </fieldset>
           <div className="perfect-book-actions p-3 shrink-0">
             {perfectCoverError && <p role="alert" className="text-sm text-destructive">{perfectCoverError}</p>}
             {perfectSetupError && <p role="alert" className="text-sm text-destructive">{perfectSetupError}</p>}

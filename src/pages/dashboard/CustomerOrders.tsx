@@ -21,6 +21,7 @@ import ReorderReviewDialog from "@/components/customer/ReorderReviewDialog";
 
 
 const CUSTOMER_STATUS_LABEL: Record<string, string> = {
+  pending_approval: "Awaiting company approval",
   awaiting_payment: "Awaiting Payment",
   proof_pending: "Proof Pending",
   in_production: "In Production",

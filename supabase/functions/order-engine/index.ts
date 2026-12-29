@@ -1,3 +1,5 @@
+import { companyCheckout, createApprovalOrder, companyOperation, approvalEmail } from "./company-approvals.ts";
+import { checkCompanyPayment } from "../_shared/company-library-access.ts";
 import { validateConsignments, consignmentRows, type ConsignmentInput } from "./consignments.ts";
 import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { processAutoRefund } from "../_shared/refunds.ts";
@@ -527,13 +529,17 @@ async function checkCartFonts(
 async function createOrderWithJobs(
   admin: SupabaseClient<any>,
   userId: string,
-  payload: any
+  payload: any,
+  authHeader: string
 ) {
+  const party = await companyCheckout(admin,userId,payload.tenant_id,payload);
+  if (party && payload.customer?.profile_id !== userId) return err("This company order must be requested by its signed-in member",403);
   const { app_slug, tenant_id, branch_id, customer, order, billing_address, delivery_address, fulfillment_type, pricing, jobs } = payload;
   // Online payments create the order in a HELD state: not submitted, not
   // announced, no proforma, no email, and the customer's cart is left intact
   // until the gateway confirms (or the customer falls back to EFT).
-  const holdForPayment = payload.hold_for_payment === true;
+  const needsApproval = party?.needsApproval === true;
+  const holdForPayment = !needsApproval && payload.hold_for_payment === true;
 
   if (!app_slug || !tenant_id || !customer?.profile_id || !customer?.email || !jobs?.length) {
     return err("Missing required fields: app_slug, tenant_id, customer (profile_id, email), jobs[]");
@@ -609,7 +615,7 @@ async function createOrderWithJobs(
       ? null
       : (membership as any)?.company?.payment_terms_mode ?? null;
     const mode = (membership as any)?.payment_terms_mode ?? companyMode ?? "account";
-    if (mode === "prepaid" && !holdForPayment) {
+    if (mode === "prepaid" && !holdForPayment && !needsApproval) {
       const { data: invoiceSetting } = await admin
         .from("tenant_settings")
         .select("setting_value")
@@ -664,6 +670,7 @@ async function createOrderWithJobs(
   // client can't claim account terms it doesn't have.
   const paymentMethod: string | null = payload.payment_method ?? null;
   let creditTerms: CreditFacility | null = null;
+  if (party && paymentMethod === "account") return err("Company orders must be paid upfront, not on account.",403);
   if (paymentMethod === "account") {
     creditTerms = await resolveCreditFacility(admin, tenant_id, customer.profile_id, branch_id || null);
     if (!creditTerms) {
@@ -754,10 +761,9 @@ async function createOrderWithJobs(
     if (supersedeErr) return err("Could not replace this programme's unpaid order. Please try again.");
   }
 
-  // Insert order
-  const { data: newOrder, error: orderErr } = await admin
-    .from("orders")
-    .insert({
+  const orderInsert: any = {
+      id: crypto.randomUUID(),
+      approval_company_id: party?.id ?? null,
       app_id,
       tenant_id,
       branch_id: branch_id || null,
@@ -770,8 +776,8 @@ async function createOrderWithJobs(
       customer_name: customer.name || null,
       company_name: customer.company_name || creditTerms?.company_name || null,
       user_id: customer.profile_id,
-      admin_status: holdForPayment ? "pending_payment" : (creditTerms ? "approved" : "new_order"),
-      customer_status: holdForPayment
+      admin_status: needsApproval ? "pending_approval" : holdForPayment ? "pending_payment" : (creditTerms ? "approved" : "new_order"),
+      customer_status: needsApproval ? "pending_approval" : holdForPayment
         ? "pending_payment"
         : (creditTerms ? "in_production" : "awaiting_payment"),
       payment_status: "unpaid",
@@ -807,13 +813,16 @@ async function createOrderWithJobs(
             }
           : {}),
       },
-      submitted_at: holdForPayment ? null : new Date().toISOString(),
+      submitted_at: (holdForPayment || needsApproval) ? null : new Date().toISOString(),
+      order_status: needsApproval ? "quoted" : "draft",
       is_demo: payload.is_demo === true,
       is_sample_pack: isSamplePack,
-    })
-
-    .select("id, order_number, is_demo")
-    .single();
+    };
+  if (needsApproval) {
+    const result = await createApprovalOrder(admin,authHeader,userId,{...party,billing_address,delivery_address},orderInsert,jobs,consignments,programmeOrder,programmeRef,pricing);
+    return json(result,201);
+  }
+  const { data: newOrder, error: orderErr } = await admin.from("orders").insert(orderInsert).select("id,order_number,is_demo").single();
 
   if (orderErr || !newOrder) {
     console.error("[order-engine] order_insert failed", orderErr);
@@ -1109,6 +1118,7 @@ async function activateHeldOrderAction(
     if (denied) return err(denied, 403);
   }
 
+  await checkCompanyPayment(admin,userId,order_id);
   const result = await activateHeldOrderShared(
     admin as any,
     order_id,
@@ -3413,6 +3423,9 @@ Deno.serve(async (req) => {
     let sideEffects: (() => Promise<void>) | null = null;
 
     switch (action) {
+      case "companyApproval":
+        response = json(await companyOperation(admin,userId,payload));
+        break;
       case "bookshelf":
         response = json(await bookshelfOperation(admin, authedUser, authHeader, payload));
         break;
@@ -3425,12 +3438,15 @@ Deno.serve(async (req) => {
           action === "prepareArtworkRevision" ? "prepare" : "apply", assertOrderStaffAccess));
         break;
       case "createOrderWithJobs": {
-        response = await createOrderWithJobs(admin, userId, payload);
+        response = await createOrderWithJobs(admin, userId, payload, authHeader);
         if (response.status === 201) {
           const data = await response.clone().json();
           // Held orders (online payment handoff) announce nothing until the
           // gateway confirms — no proforma, no confirmation email.
-          if (data?.order_id && !data?.held_for_payment) {
+          if (data?.order_id && data?.awaiting_approval) {
+            sideEffects = async () => { await approvalEmail(admin,data.order_id,"requested"); };
+          }
+          if (data?.order_id && !data?.held_for_payment && !data?.awaiting_approval) {
             sideEffects = async () => {
               // On-account orders get a real tax invoice due on terms; everyone
               // else gets a proforma until they pay.

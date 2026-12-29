@@ -1,3 +1,4 @@
+import {useMyCompany} from "@/hooks/useMyCompany";
 import { useTenantSlug } from "@/hooks/useTenantSlug";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
@@ -67,6 +68,10 @@ export default function Checkout() {
   const { activeBranch, branches: liveBranches } = useBranch();
   const { isSubdomain } = useTenantSlug();
   const placeOrder = usePlaceOrder();
+  const companyQuery=useMyCompany();
+  const company=companyQuery.data;
+  const companyMode=company?.requiresApproval===true;
+  const approvalRequired=companyMode&&!company?.isAdmin;
   const queryClient = useQueryClient();
   const invalidateCart = () => queryClient.invalidateQueries({ queryKey: ["cart"] });
   const { region, baseCurrency } = useRegionalPricing();
@@ -473,7 +478,7 @@ export default function Checkout() {
   const canPayOnAccount = !!credit?.is_active && withinCreditLimit;
   // A customer with a live credit facility that covers this order is a 30-day
   // account customer: they pay on account only — no card, no EFT.
-  const accountOnly = canPayOnAccount && !requiresPrepayment;
+  const accountOnly = !companyMode && canPayOnAccount && !requiresPrepayment;
 
   // Account customers can only pay on account; anyone who drops out of that
   // state (order over the limit) falls back to the normal options.
@@ -561,12 +566,12 @@ export default function Checkout() {
     }
 
 
-    if (paymentMethod === "account" && !canPayOnAccount) {
+    if (!approvalRequired && paymentMethod === "account" && !canPayOnAccount) {
       toast.error("This order can't be placed on account. Please choose another payment method.");
       return;
     }
 
-    if (requiresPrepayment && !allowPrepaidInvoice && paymentMethod !== "stripe" && paymentMethod !== "payfast") {
+    if (!companyMode && requiresPrepayment && !allowPrepaidInvoice && paymentMethod !== "stripe" && paymentMethod !== "payfast") {
       toast.error(
         "Your account must pay online at checkout (C.O.D.). Please select an online payment method.",
       );
@@ -574,9 +579,10 @@ export default function Checkout() {
     }
 
 
+    if(companyQuery.isError){toast.error("Could not verify your company. Please retry.");return;}
     setIsSubmitting(true);
     try {
-      const payingOnline = paymentMethod === "stripe" || paymentMethod === "payfast";
+      const payingOnline = !approvalRequired && (paymentMethod === "stripe" || paymentMethod === "payfast");
       if (payingOnline) setRedirecting(true);
 
       const cleanAddress = normalizeAddress(address);
@@ -585,8 +591,10 @@ export default function Checkout() {
       const newOrderId = await placeOrder.mutateAsync({
         cartOrderId: cart.id,
         holdForPayment: payingOnline,
-        paymentMethod,
+        paymentMethod: approvalRequired ? "company_approval" : paymentMethod,
         deliveryMethod,
+        poNumber: poNumber.trim() || undefined,
+        costCentre: costCentre.trim() || undefined,
         notes: notes.trim() || undefined,
         deliveryAddress: deliveryMethod === "delivery"
           ? (splitDelivery && splitState?.consignments[0] ? splitState.consignments[0].address : cleanAddress)
@@ -604,6 +612,7 @@ export default function Checkout() {
         programme: programmeMode && programmeId ? { id: programmeId, packingAmount } : undefined,
       });
 
+      if(approvalRequired){ navigate(tenantPath(`account/approvals/${newOrderId}`)); return; }
       // Record immutable Terms / Privacy acceptance against the new order.
       if (tenantId && legalAccept) {
         try {
@@ -941,7 +950,9 @@ export default function Checkout() {
               <>
               {user && (
                 <AddressPicker
-                  selectedId={selectedAddressId}
+                  companyId={companyMode ? company?.companyId : undefined}
+              readOnly={companyMode}
+              selectedId={selectedAddressId}
                   onSelect={(addr) => {
                     setSelectedAddressId(addr.id);
                     setAddress({
@@ -1302,7 +1313,7 @@ export default function Checkout() {
           {/* Payment Method */}
           <div className="border border-border rounded-lg p-4 space-y-3">
             <h3 className="font-semibold text-foreground">Payment Method</h3>
-            {providersLoading ? (
+            {approvalRequired ? <p className="text-sm text-muted-foreground">This request goes to {company?.companyName} for company approval. Your administrator arranges upfront payment afterwards; nothing goes to production yet.</p> : providersLoading ? (
               <div className="flex items-center gap-2 text-sm text-muted-foreground">
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
                 Loading payment options…
@@ -1324,7 +1335,7 @@ export default function Checkout() {
                     </Label>
                   </div>
                 ))}
-                {credit?.is_active && !requiresPrepayment && canPayOnAccount && (
+                {!companyMode && credit?.is_active && !requiresPrepayment && canPayOnAccount && (
                   <div className="flex items-start space-x-2">
                     <RadioGroupItem value="account" id="pm-account" className="mt-1" />
                     <Label htmlFor="pm-account" className="cursor-pointer">
@@ -1343,7 +1354,7 @@ export default function Checkout() {
                     payment options above.
                   </p>
                 )}
-                {(!requiresPrepayment || allowPrepaidInvoice) && !accountOnly && (
+                {(companyMode || !requiresPrepayment || allowPrepaidInvoice) && !accountOnly && (
                   <div className="flex items-center space-x-2">
                     <RadioGroupItem value="offline" id="pm-offline" />
                     <Label htmlFor="pm-offline" className="cursor-pointer">
@@ -1529,7 +1540,7 @@ export default function Checkout() {
             className="w-full"
             onClick={handlePlaceOrder}
             disabled={
-              isSubmitting || !user || storefrontGate.checkoutBlocked || !legalAccept || providersLoading || invoiceOptionLoading ||
+              isSubmitting || companyQuery.isLoading || companyQuery.isError || !user || storefrontGate.checkoutBlocked || !legalAccept || providersLoading || invoiceOptionLoading ||
               (deliveryMethod === "delivery" && !splitDelivery && (quotingShipping || !shippingQuote || shippingQuote.price == null)) ||
               (splitDelivery && !splitState?.complete)
             }
@@ -1541,7 +1552,7 @@ export default function Checkout() {
                 Placing Order…
               </>
             ) : (
-              paymentMethod === "offline" || paymentMethod === "account"
+              approvalRequired ? "Send for approval" : paymentMethod === "offline" || paymentMethod === "account"
                 ? "Place Order"
                 : "Place Order & Pay"
             )}

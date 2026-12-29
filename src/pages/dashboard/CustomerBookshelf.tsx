@@ -1,3 +1,6 @@
+import CompanyBookshelf from "@/components/customer/CompanyBookshelf";
+import { useMyCompany } from "@/hooks/useMyCompany";
+import { useSearchParams } from "react-router-dom";
 import { useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { BookOpen, Plus, Search, Pencil, Trash2, Loader2, ShoppingCart, RefreshCw } from "lucide-react";
@@ -15,7 +18,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { toast } from "sonner";
 
 export default function CustomerBookshelf() {
-  const shelf = useBookshelf();
+  const allShelf = useBookshelf();
+  const shelf = {...allShelf,data:allShelf.data?.filter(i=>!i.company_id)};
+  const [params,setParams] = useSearchParams();
+  const {data:company}=useMyCompany();
   const { tenantPath } = useTenantSlug();
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
@@ -85,11 +91,13 @@ export default function CustomerBookshelf() {
   if (shelf.feature.isLoading) return <Skeleton className="h-40 w-full" />;
   if (shelf.feature.isError) return <div className="space-y-3"><p className="text-destructive">Could not load your bookshelf.</p><Button variant="outline" onClick={() => shelf.feature.refetch()}>Retry</Button></div>;
   if (shelf.feature.data !== true) return <Navigate to={tenantPath("orders")} replace />;
+  if(params.get("shelf")==="company")return <div className="space-y-5"><Button variant="ghost" onClick={()=>setParams(prev=>{const next=new URLSearchParams(prev);next.delete("shelf");return next;})}>My bookshelf</Button><CompanyBookshelf/></div>;
   return <div className="min-w-0 space-y-8">
     <header className="flex flex-wrap items-center justify-between gap-4">
       <div><h1 className="text-2xl font-bold text-foreground flex items-center gap-3"><BookOpen className="h-6 w-6 text-primary" />My Bookshelf</h1><p className="text-sm text-muted-foreground mt-1">{shelf.data?.length ?? 0} saved products · {categories.length} {categories.length === 1 ? "category" : "categories"}</p></div>
       <Button onClick={() => navigate(tenantPath("orders/new"))}><Plus className="mr-2 h-4 w-4" />New product</Button>
     </header>
+    {company && <Button variant="outline" onClick={()=>setParams(prev=>{const next=new URLSearchParams(prev);next.set("shelf","company");return next;})}>Company bookshelf · {company.companyName}</Button>}
     <div className="flex flex-col gap-3 border-b border-border pb-5 sm:flex-row">
       <div className="relative w-full sm:max-w-md"><Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" /><Input className="pl-9" aria-label="Search bookshelf" placeholder="Search by name or SKU" value={search} onChange={e => setSearch(e.target.value)} /></div>
       <Select value={category} onValueChange={setCategory}><SelectTrigger className="w-full sm:w-56" aria-label="Bookshelf category"><SelectValue placeholder="All categories" /></SelectTrigger><SelectContent><SelectItem value="all">All categories</SelectItem>{categories.map(group => <SelectItem key={group.name} value={group.name}>{group.name}</SelectItem>)}</SelectContent></Select>
@@ -102,6 +110,7 @@ export default function CustomerBookshelf() {
           <div className="space-y-2"><Label htmlFor={`copies-${selected.id}`}>Copies</Label><Input id={`copies-${selected.id}`} type="number" min={1} step={1} value={quantities[selected.id] ?? String(selected.snapshot.spec.quantity || 1)} onChange={e => setQuantities(prev => ({ ...prev, [selected.id]: e.target.value }))} /></div>
           <Button className="w-full" disabled={shelf.operation.isPending} onClick={() => restore(selected, false)}>{busyId === selected.id ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <ShoppingCart className="h-4 w-4 mr-2" />}Order copies</Button>
         </div></div>
+        {company?.isAdmin && <Button variant="outline" disabled={shelf.operation.isPending} onClick={()=>shelf.operation.mutate({operation:"share",id:selected.id,company_id:company.companyId},{onSuccess:()=>toast.success("Independent copy added to the company bookshelf")})}>Share with company</Button>}
         <div className="flex flex-wrap items-end gap-2 border-t border-border pt-3"><div className="min-w-0 flex-1 space-y-1"><Label htmlFor="move-shelf">Move to shelf</Label><Input id="move-shelf" list="move-shelf-list" maxLength={80} placeholder={`Currently: ${selected.snapshot.shelf_category || selected.snapshot.product_name || ""}`} value={moveTo} onChange={e => setMoveTo(e.target.value)} /><datalist id="move-shelf-list">{bookshelfCategoryNames(shelf.data ?? []).map(n => <option key={n} value={n} />)}</datalist></div><Button variant="outline" disabled={!moveTo.trim() || shelf.operation.isPending} onClick={async () => { await moveItem(selected, moveTo); setMoveTo(""); }}>Move</Button></div>
         <div className="flex flex-wrap items-center gap-1 border-t border-border pt-3"><Button className="mr-auto" variant="ghost" size="sm" disabled={shelf.operation.isPending} onClick={() => restore(selected, true)}><RefreshCw className="mr-2 h-3.5 w-3.5" />Update artwork</Button><Button variant="ghost" size="icon" aria-label={`Rename ${selected.name}`} title="Rename product" disabled={shelf.operation.isPending} onClick={() => { setEditing(selected); setName(selected.name); setSku(selected.sku ?? ""); setShelfName(selected.snapshot.shelf_category || selected.snapshot.product_name || ""); setSelected(null); }}><Pencil className="h-4 w-4" /></Button><Button variant="ghost" size="icon" aria-label={`Remove ${selected.name}`} title="Remove from bookshelf" disabled={shelf.operation.isPending} onClick={async () => {
           if (!window.confirm(`Remove "${selected.name}" from your bookshelf? Existing orders will not change.`)) return;

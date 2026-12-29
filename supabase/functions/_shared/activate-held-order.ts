@@ -80,6 +80,8 @@ export async function activateHeldOrder(
     .maybeSingle();
 
   if (!order) return { activated: false, reason: "not_found" };
+  const {data: approval,error: approvalError} = await sb.from("company_order_approvals").select("status").eq("order_id",orderId).maybeSingle();
+  if(approvalError || (approval && approval.status !== "approved")) return {activated:false,reason:"company_approval_required"};
 
   const isHeld = order.admin_status === "pending_payment" || !order.submitted_at;
   if (!isHeld) return { activated: false, reason: "already_active" };

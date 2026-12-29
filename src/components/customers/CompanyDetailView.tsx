@@ -1,3 +1,6 @@
+import {useCompanyApprovals} from "@/hooks/useCompanyApprovals";
+import {Switch} from "@/components/ui/switch";
+import {Label} from "@/components/ui/label";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Card } from "@/components/ui/card";
@@ -47,6 +50,7 @@ export function CompanyDetailView({ companyId, backPath, customerPath, orderPath
   const [editOpen, setEditOpen] = useState(false);
   const [allowanceSaving, setAllowanceSaving] = useState(false);
   const qc = useQueryClient();
+  const approval=useCompanyApprovals();
 
   if (isLoading || !company) {
     return (
@@ -95,6 +99,7 @@ export function CompanyDetailView({ companyId, backPath, customerPath, orderPath
         </Button>
       </div>
 
+      <Card className="p-4 space-y-2"><div className="flex justify-between gap-4"><Label htmlFor="company-order-approval">Team orders need approval</Label><Switch id="company-order-approval" checked={(company as any).require_order_approval===true} disabled={approval.operation.isPending} onCheckedChange={required=>approval.operation.mutate({operation:"settings",company_id:companyId,required},{onSuccess:()=>qc.invalidateQueries({queryKey:["customer-companies"]})})}/></div><p className="text-xs text-muted-foreground">Every team-member order waits for its company administrator, then upfront payment. Confirm administrators, billing and approved delivery addresses first.</p></Card>
       <Tabs defaultValue="profile">
         <TabsList>
           <TabsTrigger value="profile">Business profile</TabsTrigger>

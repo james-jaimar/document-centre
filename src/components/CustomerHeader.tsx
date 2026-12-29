@@ -1,3 +1,4 @@
+import {useMyCompany} from "@/hooks/useMyCompany";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { withAuthRedirect } from "@/lib/auth/authReturnPath";
 import { ArrowLeft, ShoppingCart, User, LogOut, Settings as SettingsIcon, ClipboardList, LogIn, MapPin, ChevronDown, BookOpen, Menu } from "lucide-react";
@@ -40,6 +41,7 @@ export default function CustomerHeader() {
   const { multiCurrency } = useRegionalPricing();
   const { homePath, shopPath, shopEnabled, showHomeLink } = useStorefrontNav();
   const { data: bookshelfEnabled } = useBookshelfEnabled();
+  const {data:company}=useMyCompany();
   const { data: buildAPackEnabled } = useBuildAPackEnabled();
 
 
@@ -83,6 +85,7 @@ export default function CustomerHeader() {
     ...(buildAPackEnabled === true ? [{ to: tenantPath("programmes"), label: "Build a Pack", end: false }] : []),
     { to: tenantPath("quotes"), label: "Quotes", end: false },
     { to: tenantPath("cart"), label: "Cart", end: false },
+    ...(company ? [{to:tenantPath("account/approvals"),label:"Company approvals",end:false}]:[]),
     { to: tenantPath("account"), label: "My Account", end: false },
   ];
   const navItems = isAuthenticated ? authNavItems : publicNavItems;

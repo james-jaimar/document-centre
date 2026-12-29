@@ -335,6 +335,17 @@ export function useReactivateQuote() {
 
       // Clone each item + its docs/sections
       for (const src of srcItems) {
+        const {data:libraryCopy}=await supabase.from("company_library_copies").select("bookshelf_id,revision").eq("item_id",src.id).maybeSingle();
+        if(libraryCopy){
+          const {data:book}=await supabase.from("bookshelf_items").select("revision").eq("id",libraryCopy.bookshelf_id).maybeSingle();
+          if(!book||book.revision!==libraryCopy.revision)throw new Error("A company book changed after this quote. Create a fresh quote.");
+          const {data:restored,error:restoreError}=await supabase.functions.invoke("order-engine",{body:{action:"bookshelf",operation:"restore",tenant_id:tenantId,id:libraryCopy.bookshelf_id,quantity:src.quantity}});
+          if(restoreError||restored?.error)throw new Error(restored?.error||restoreError?.message);
+          const {data:item}=await supabase.from("order_items").select("id").eq("order_id",restored.order_id).single();
+          const {error:moveError}=await supabase.from("order_items").update({order_id:cartId,unit_price:src.unit_price,build_status:"ready"}).eq("id",item.id);if(moveError)throw moveError;
+          await supabase.from("orders").delete().eq("id",restored.order_id);continue;
+        }
+
         const { data: cloned, error: cErr } = await supabase
           .from("order_items")
           .insert({

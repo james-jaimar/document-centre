@@ -1,0 +1,31 @@
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { BookOpen, ClipboardCheck, Loader2, RefreshCw } from 'lucide-react';
+import { useBookshelf, type BookshelfItem } from '@/hooks/useBookshelf';
+import { useMyCompany } from '@/hooks/useMyCompany';
+import { useTenantSlug } from '@/hooks/useTenantSlug';
+import { useCompanyApprovals } from '@/hooks/useCompanyApprovals';
+import BookshelfRow, {BookshelfCover} from '@/components/customer/BookshelfRow';
+import {groupBookshelfItems} from '@/lib/bookshelfGroups';
+import {Button} from '@/components/ui/button';
+import {Input} from '@/components/ui/input';
+import {Label} from '@/components/ui/label';
+import {Switch} from '@/components/ui/switch';
+import {Dialog,DialogContent,DialogHeader,DialogTitle} from '@/components/ui/dialog';
+import {toast} from 'sonner';
+export default function CompanyBookshelf(){
+  const shelf=useBookshelf();const companyQuery=useMyCompany();const c=companyQuery.data;const {tenantPath}=useTenantSlug();const navigate=useNavigate();const approval=useCompanyApprovals();
+  const [search,setSearch]=useState('');const [selected,setSelected]=useState<BookshelfItem|null>(null);const [quantity,setQuantity]=useState('1');const [name,setName]=useState('');const [category,setCategory]=useState('');
+  if(companyQuery.isLoading)return <p>Loading your company…</p>;
+  if(companyQuery.error)return <p className="text-destructive">{companyQuery.error.message}</p>;
+  if(!c)return <div><h1 className="text-2xl font-bold">Company bookshelf</h1><p className="mt-3 text-muted-foreground">Ask the shop to link your account to your company.</p></div>;
+  const groups=groupBookshelfItems((shelf.data??[]).filter(i=>i.company_id===c.companyId&&`${i.name} ${i.sku??''}`.toLowerCase().includes(search.toLowerCase())));
+  const restore=async(revise=false)=>{if(!selected)return;try{const result=await shelf.operation.mutateAsync({operation:'restore',id:selected.id,quantity:Number(quantity),for_revision:revise});if(result.order_id)navigate(tenantPath(`orders/${result.order_id}/${revise?'files':'build?express=bookshelf'}`));}catch{}};
+  return <div className="min-w-0 space-y-6">
+    <header className="flex flex-wrap justify-between gap-4"><div><p className="text-sm text-primary">{c.companyName}</p><h1 className="text-2xl font-bold flex items-center gap-2"><BookOpen/>Company bookshelf</h1><p className="mt-2 text-sm text-muted-foreground">Approved documents for your team. Choose copies; the printing specifications stay protected.</p></div><Button variant="outline" onClick={()=>navigate(tenantPath('account/approvals'))}><ClipboardCheck className="mr-2 h-4 w-4"/>Company approvals</Button></header>
+    {c.isAdmin&&<div className="rounded-lg border bg-card p-4 space-y-2"><div className="flex items-center justify-between gap-4"><Label htmlFor="company-approval-switch">Team orders need approval</Label><Switch id="company-approval-switch" checked={c.requiresApproval} disabled={approval.operation.isPending} onCheckedChange={required=>approval.operation.mutate({operation:'settings',company_id:c.companyId,required})}/></div><p className="text-xs text-muted-foreground">When on, every team-member order waits for a company administrator, then upfront payment. Add approved company addresses in My Account first.</p><p className="text-xs text-muted-foreground">To add a title, open it in My bookshelf and choose Share with company.</p></div>}
+    <Input aria-label="Search company bookshelf" placeholder="Search by title or reference" value={search} onChange={e=>setSearch(e.target.value)}/>
+    {shelf.isError?<p className="text-destructive">Could not load company books. <Button onClick={()=>shelf.refetch()}>Retry</Button></p>:shelf.isLoading?<p>Loading books…</p>:!groups.length?<div className="rounded-lg border p-12 text-center text-muted-foreground">No approved titles yet. {c.isAdmin?'Share a saved title from My bookshelf.':'Your company administrator adds the approved titles here.'}</div>:groups.map(g=><BookshelfRow key={g.name} name={g.name} items={g.products} onSelect={i=>{setSelected(i);setName(i.name);setCategory(i.snapshot.shelf_category??i.snapshot.product_name);setQuantity('1');}}/>)}
+    <Dialog open={!!selected} onOpenChange={open=>{if(!open)setSelected(null);}}><DialogContent className="max-h-[90dvh] overflow-y-auto"><DialogHeader><DialogTitle>{selected?.name}</DialogTitle></DialogHeader>{selected&&<><div className="flex justify-center py-4"><BookshelfCover item={selected}/></div><p className="text-sm text-muted-foreground">{selected.snapshot.spec.page_count} pages · Revision {selected.revision} · {c.companyName}</p><Label htmlFor="company-book-copies">Copies</Label><Input id="company-book-copies" type="number" min="1" step="1" value={quantity} onChange={e=>setQuantity(e.target.value)}/><Button disabled={shelf.operation.isPending} onClick={()=>restore()}>{shelf.operation.isPending&&<Loader2 className="mr-2 h-4 w-4 animate-spin"/>}Order copies</Button>{c.requiresApproval&&!c.isAdmin&&<p className="text-xs text-muted-foreground">Your order will go to your company administrator for approval at checkout.</p>}{c.isAdmin&&<div className="border-t pt-4 space-y-3"><Button variant="outline" disabled={shelf.operation.isPending} onClick={()=>restore(true)}><RefreshCw className="mr-2 h-4 w-4"/>Update artwork</Button><Label htmlFor="company-title-name">Title</Label><Input id="company-title-name" value={name} onChange={e=>setName(e.target.value)}/><Label htmlFor="company-title-category">Shelf</Label><Input id="company-title-category" value={category} onChange={e=>setCategory(e.target.value)}/><div className="flex gap-2"><Button variant="outline" disabled={!name.trim()||shelf.operation.isPending} onClick={()=>shelf.operation.mutate({operation:'rename',id:selected.id,name,sku:selected.sku??'',category},{onSuccess:()=>{setSelected(null);toast.success('Company title updated');}})}>Save details</Button><Button variant="destructive" disabled={shelf.operation.isPending} onClick={()=>{if(window.confirm('Archive this company title? Existing orders will not change.'))shelf.operation.mutate({operation:'archive',id:selected.id},{onSuccess:()=>setSelected(null)});}}>Archive title</Button></div></div>}</>}</DialogContent></Dialog>
+  </div>;
+}
