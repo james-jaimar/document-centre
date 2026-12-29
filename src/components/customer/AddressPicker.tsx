@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { useCustomerAddresses, type CustomerAddress } from "@/hooks/useCustomerAddresses";
 import { Button } from "@/components/ui/button";
@@ -23,6 +23,7 @@ export default function AddressPicker({ selectedId, onSelect, addressType = "del
   const { user } = useAuth();
   const { data: addresses = [], isLoading } = useCustomerAddresses(user?.id);
   const [openDialog, setOpenDialog] = useState(false);
+  const pickerId = useId();
 
   const filtered = (addresses ?? []).filter((a) => {
     if (addressType === "any") return true;
@@ -73,10 +74,10 @@ export default function AddressPicker({ selectedId, onSelect, addressType = "del
           {filtered.map((a) => (
             <Label
               key={a.id}
-              htmlFor={`addr-${a.id}`}
+              htmlFor={`${pickerId}-addr-${a.id}`}
               className="flex items-start gap-3 rounded-md border p-3 hover:border-primary/40 cursor-pointer"
             >
-              <RadioGroupItem value={a.id} id={`addr-${a.id}`} className="mt-1" />
+              <RadioGroupItem value={a.id} id={`${pickerId}-addr-${a.id}`} className="mt-1" />
               <div className="flex-1 text-xs">
                 <div className="flex items-center gap-2">
                   <MapPin className="h-3.5 w-3.5 text-muted-foreground" />
@@ -114,6 +115,7 @@ export default function AddressPicker({ selectedId, onSelect, addressType = "del
         open={openDialog}
         onOpenChange={setOpenDialog}
         customerProfileId={user.id}
+        defaultAddressType={addressType === "any" ? "delivery" : addressType}
       />
     </div>
   );
