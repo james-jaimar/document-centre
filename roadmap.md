@@ -2,7 +2,8 @@
 - [x] Confirm scope: internal company library first; public bookstore later; approval for all standard team-member orders when enabled per company.
 - [x] Inspect current company memberships, shared address books, personal bookshelf, order placement and held-payment behaviour.
 - [x] Add inactive preparatory company bookshelf access and approval safeguard fields; no company enabled and no book shared.
-- [ ] Present the complete Phase 2 design for approval, including company library, approval/payment workflow, rollout checks and help/article content after launch.
+- [x] Prepare the complete Phase 2 design for approval, including company library, approval/payment workflow, rollout checks and help/article content after launch.
+- [x] Check inactive safeguards: eight temporary SQL assertions passed; 44 existing bookshelf/programme tests passed; independent review found no critical/high issues.
 - [ ] Implement the reviewed design and publish the help series; waits on approval of the plan.
 
 ## Month-to-month terms and 12-month price hold (2026-12-21)
