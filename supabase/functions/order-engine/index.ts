@@ -742,6 +742,18 @@ async function createOrderWithJobs(
     }
   }
 
+  // Build a Pack: one programme, one order. Any earlier order of this programme
+  // still held for an online payment is superseded, however this one is paid.
+  if (programmeRef) {
+    const { error: supersedeErr } = await admin
+      .from("orders")
+      .update({ admin_status: "cancelled", customer_status: "cancelled" })
+      .eq("admin_status", "pending_payment")
+      .eq("ordered_by_profile_id", customer.profile_id)
+      .contains("metadata", { programme_id: programmeRef.programme_id });
+    if (supersedeErr) return err("Could not replace this programme's unpaid order. Please try again.");
+  }
+
   // Insert order
   const { data: newOrder, error: orderErr } = await admin
     .from("orders")

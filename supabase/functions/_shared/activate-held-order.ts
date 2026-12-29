@@ -84,6 +84,22 @@ export async function activateHeldOrder(
   const isHeld = order.admin_status === "pending_payment" || !order.submitted_at;
   if (!isHeld) return { activated: false, reason: "already_active" };
 
+  // Build a Pack: a programme is ordered once. A held order must not come to
+  // life after the same programme was placed another way.
+  const programmeId = (order.metadata as Record<string, unknown> | null)?.programme_id;
+  if (typeof programmeId === "string" && programmeId) {
+    const { data: placed, error: placedError } = await sb
+      .from("orders")
+      .select("id")
+      .neq("id", orderId)
+      .contains("metadata", { programme_id: programmeId })
+      .not("submitted_at", "is", null)
+      .neq("admin_status", "cancelled")
+      .limit(1);
+    if (placedError) return { activated: false, reason: "update_failed" };
+    if (placed?.length) return { activated: false, reason: "already_active" };
+  }
+
   const metadata = { ...(order.metadata ?? {}) } as Record<string, unknown>;
   const cartOrderId = (metadata.cart_order_id as string | undefined) ?? null;
   metadata.payment_hold = false;
