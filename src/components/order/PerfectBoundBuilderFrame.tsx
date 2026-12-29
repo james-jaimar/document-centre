@@ -30,7 +30,7 @@ export default function PerfectBoundBuilderFrame({ enabled, children }: { enable
     window.addEventListener("resize", measure);
     return () => { observer.disconnect(); window.removeEventListener("resize", measure); };
   }, [enabled]);
-  return <div ref={ref} className={`md:-m-6 xl:-m-8 md:p-3 xl:p-4 flex flex-col space-y-3 md:space-y-2 min-h-0 overflow-auto ${enabled ? "perfect-book-builder" : "md:h-[calc(100%+3rem)] xl:h-[calc(100%+4rem)]"}`}>
+  return <div ref={ref} className={`md:-m-6 xl:-m-8 ${enabled ? "md:p-2 xl:p-3" : "md:p-3 xl:p-4"} flex flex-col space-y-3 md:space-y-2 min-h-0 overflow-auto ${enabled ? "perfect-book-builder" : "md:h-[calc(100%+3rem)] xl:h-[calc(100%+4rem)]"}`}>
     {children}
   </div>;
 }

@@ -1696,10 +1696,20 @@ export default function OrderBuild() {
   }
 
   const coverStageActive = productType === "perfect_bound" && perfectStage === "cover";
+  const bookshelfSaveButton = (
+    <BookshelfSaveButton
+      orderItemId={orderItemId}
+      name={reference.trim() || productFamily?.name || "Document"}
+      shelfId={(order?.metadata as { bookshelf_item_id?: string } | null)?.bookshelf_item_id}
+      disabled={!canAddToCart || isSubmitting}
+      beforeSave={() => updateSpec.mutateAsync({ id: orderItemId, spec })}
+      compact={productType === "perfect_bound"}
+    />
+  );
   return (
     <PerfectBoundBuilderFrame enabled={productType === "perfect_bound"}>
       {/* Header */}
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between shrink-0">
+      <div className={`${productType === "perfect_bound" ? "perfect-book-header " : ""}flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between shrink-0`}>
         <div>
           <h1 className="text-base md:text-lg font-bold text-foreground leading-tight">
             {productFamily?.name ? `${productFamily.name} — ` : ""}Configure Your Document
@@ -1712,34 +1722,34 @@ export default function OrderBuild() {
           variant="ghost"
           size="sm"
           onClick={handleBackToFiles}
-          className="self-start sm:self-auto"
+          className={`${productType === "perfect_bound" ? "perfect-book-back " : ""}self-start sm:self-auto`}
         >
           <ArrowLeft className="h-4 w-4 mr-1" />
           Back to Files
         </Button>
       </div>
 
-      {productType === "perfect_bound" && <div className="flex shrink-0 flex-wrap gap-2">
-        <Button variant={perfectStage === "paper" ? "default" : "outline"} onClick={() => setPerfectStage("paper")}>2. Paper & Printing</Button>
-        <Button variant={perfectStage === "cover" ? "default" : "outline"} onClick={() => setPerfectStage("cover")}>3. Cover Studio</Button>
-        <span className="self-center text-xs text-muted-foreground">{bodyPageCount} inner pages · {perfectBoundSpine.spineMm} mm spine</span>
+      {productType === "perfect_bound" && <div className="perfect-book-steps flex shrink-0 flex-wrap items-center gap-2">
+        <Button size="sm" className="h-8 px-3 text-xs" variant={perfectStage === "paper" ? "default" : "outline"} onClick={() => setPerfectStage("paper")}>2. Paper & Printing</Button>
+        <Button size="sm" className="h-8 px-3 text-xs" variant={perfectStage === "cover" ? "default" : "outline"} onClick={() => setPerfectStage("cover")}>3. Cover Studio</Button>
+        <span className="self-center text-[11px] text-muted-foreground">{bodyPageCount} inner pages · {perfectBoundSpine.spineMm} mm spine</span>
       </div>}
       {/* Split panel */}
-      <div className={"flex-1 grid grid-cols-1 lg:grid-cols-[380px_1fr] xl:grid-cols-[420px_1fr] 2xl:grid-cols-[460px_1fr] gap-3 xl:gap-4 min-h-0 perfect-book-panels"}>
+      <div className={"flex-1 grid grid-cols-1 lg:grid-cols-[380px_1fr] xl:grid-cols-[420px_1fr] 2xl:grid-cols-[460px_1fr] gap-2 xl:gap-3 min-h-0 perfect-book-panels"}>
 
         {/* Left: Options */}
         <div className="perfect-book-options flex min-w-0 flex-col overflow-auto border border-border rounded-lg bg-card">
-          <div className="p-3 border-b border-border shrink-0 space-y-2">
-            <h2 className="font-semibold text-foreground text-sm">Options</h2>
+          <div className={productType === "perfect_bound" ? "perfect-book-options-header flex shrink-0 items-center gap-2 border-b border-border p-2" : "p-3 border-b border-border shrink-0 space-y-2"}>
+            <h2 className={productType === "perfect_bound" ? "shrink-0 text-xs font-semibold text-foreground" : "font-semibold text-foreground text-sm"}>Options</h2>
             <Input
               placeholder="Order reference (e.g. Marketing Brochure Q2)"
               value={reference}
               onChange={(e) => setReference(e.target.value)}
-              className="text-xs h-8"
+              className={productType === "perfect_bound" ? "h-7 min-w-0 flex-1 text-[11px]" : "text-xs h-8"}
             />
           </div>
-          <div className="perfect-book-settings min-h-0 flex-1 overflow-auto p-3 space-y-3">
-            {productType === "perfect_bound" && !coverStageActive && <div className="rounded-lg border border-primary/20 bg-primary/5 p-3 text-xs"><p className="font-semibold">Your cover is a separate step</p><p className="mt-1 text-muted-foreground">Check your paper here, then upload and position your cover in Cover Studio. Changing paper updates the spine width.</p><Button size="sm" className="mt-2 w-full" onClick={() => setPerfectStage("cover")}>Continue to Cover Studio</Button></div>}
+          <div className={productType === "perfect_bound" ? "perfect-book-settings min-h-0 flex-1 space-y-2 overflow-auto p-2" : "perfect-book-settings min-h-0 flex-1 overflow-auto p-3 space-y-3"}>
+            {productType === "perfect_bound" && !coverStageActive && <div className="perfect-book-cover-prompt flex items-center gap-2 rounded-md border border-primary/20 bg-primary/5 p-2 text-[11px]"><div className="min-w-0 flex-1 leading-snug"><p className="font-semibold">Next: add your cover</p><p className="text-muted-foreground">Paper changes update the spine.</p></div><Button size="sm" className="h-7 shrink-0 px-2 text-[11px]" onClick={() => setPerfectStage("cover")}>Open Cover Studio</Button></div>}
             {coverStageActive && orderItemId ? <PerfectBoundCoverStudio orderItemId={orderItemId} documents={documents} sections={sections} value={spec.perfect_bound_cover} trim={perfectTrim} spine={perfectBoundSpine} onChange={(cover) => setSpec((prev) => ({ ...prev, perfect_bound_cover: cover }))} part="controls" /> : <>
             <OptionsPanel
               options={productType === "perfect_bound" ? options.filter((o) => !/tab/i.test(o.name)) : options}
@@ -1840,14 +1850,10 @@ export default function OrderBuild() {
               onAddToCart={handleAddToCartClick}
               disabled={!canAddToCart}
               isSubmitting={isSubmitting}
+              compact={productType === "perfect_bound"}
+              secondaryAction={productType === "perfect_bound" ? bookshelfSaveButton : undefined}
             />
-            <BookshelfSaveButton
-              orderItemId={orderItemId}
-              name={reference.trim() || productFamily?.name || "Document"}
-              shelfId={(order?.metadata as { bookshelf_item_id?: string } | null)?.bookshelf_item_id}
-              disabled={!canAddToCart || isSubmitting}
-              beforeSave={() => updateSpec.mutateAsync({ id: orderItemId, spec })}
-            />
+            {productType !== "perfect_bound" && bookshelfSaveButton}
           </div>
         </div>
 

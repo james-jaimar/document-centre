@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import type { Tables } from "@/integrations/supabase/types";
 import type { ItemSpec, PriceBreakdown, RateCardBundle } from "@/lib/calculatePrice";
 import { calculateItemPrice, calculatePriceFromRateCard } from "@/lib/calculatePrice";
@@ -51,6 +51,10 @@ interface PriceSummaryProps {
   onAddToCart: () => void;
   disabled?: boolean;
   isSubmitting?: boolean;
+  /** Compact laptop layout used by the perfect-bound workspace. */
+  compact?: boolean;
+  /** Optional secondary action displayed beside Add to Cart in compact mode. */
+  secondaryAction?: ReactNode;
 }
 
 export default function PriceSummary({
@@ -67,6 +71,8 @@ export default function PriceSummary({
   onAddToCart,
   disabled,
   isSubmitting,
+  compact = false,
+  secondaryAction,
 }: PriceSummaryProps) {
   const { region, baseCurrency } = useRegionalPricing();
   const currency = region?.currency_code ?? "ZAR";
@@ -161,135 +167,142 @@ export default function PriceSummary({
   }, [blocksActive, activeBlock, engineBreakdown, pricingTier, convert]);
 
   return (
-    <div className="border-t border-border pt-4 space-y-3">
-      {/* Quantity */}
-      <div className="flex items-center justify-between">
-        <span className="text-sm font-medium text-foreground">Quantity</span>
-        {blocksActive ? (
-          <Select
-            value={String(activeBlock?.qty ?? sortedBlocks[0].qty)}
-            onValueChange={(v) => onQuantityChange(parseInt(v, 10))}
-          >
-            <SelectTrigger className="h-8 w-40 text-xs">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {sortedBlocks.map((b) => (
-                <SelectItem key={b.qty} value={String(b.qty)} className="text-xs">
-                  {b.qty.toLocaleString()} — {formatPrice(toGross(rowPriceMinor(b, pricingTier) / 100), currency)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        ) : (
-          <div className="flex items-center gap-1">
-            <Button
-              variant="outline"
-              size="icon"
-              className="h-8 w-8"
-              onClick={() => onQuantityChange(Math.max(1, spec.quantity - 1))}
+    <div className={compact ? "perfect-book-price space-y-2" : "border-t border-border pt-4 space-y-3"}>
+      <div className={compact ? "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1" : "space-y-3"}>
+        {/* Quantity */}
+        <div className={compact ? "col-start-1 row-start-1 flex items-center gap-2" : "flex items-center justify-between"}>
+          <span className={compact ? "shrink-0 text-xs font-medium text-foreground" : "text-sm font-medium text-foreground"}>Quantity</span>
+          {blocksActive ? (
+            <Select
+              value={String(activeBlock?.qty ?? sortedBlocks[0].qty)}
+              onValueChange={(v) => onQuantityChange(parseInt(v, 10))}
             >
-              <Minus className="h-3 w-3" />
-            </Button>
-            <Input
-              type="number"
-              min={1}
-              value={spec.quantity}
-              onChange={(e) => {
-                const v = parseInt(e.target.value, 10);
-                if (v >= 1) onQuantityChange(v);
-              }}
-              className="w-16 h-8 text-center"
-            />
-            <Button
-              variant="outline"
-              size="icon"
-              className="h-8 w-8"
-              onClick={() => onQuantityChange(spec.quantity + 1)}
-            >
-              <Plus className="h-3 w-3" />
-            </Button>
-          </div>
+              <SelectTrigger className={compact ? "h-7 w-32 text-[11px]" : "h-8 w-40 text-xs"}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {sortedBlocks.map((b) => (
+                  <SelectItem key={b.qty} value={String(b.qty)} className="text-xs">
+                    {b.qty.toLocaleString()} — {formatPrice(toGross(rowPriceMinor(b, pricingTier) / 100), currency)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          ) : (
+            <div className="flex items-center gap-1">
+              <Button
+                variant="outline"
+                size="icon"
+                className={compact ? "h-7 w-7" : "h-8 w-8"}
+                onClick={() => onQuantityChange(Math.max(1, spec.quantity - 1))}
+                aria-label="Decrease quantity"
+              >
+                <Minus className="h-3 w-3" />
+              </Button>
+              <Input
+                type="number"
+                min={1}
+                aria-label="Quantity"
+                value={spec.quantity}
+                onChange={(e) => {
+                  const v = parseInt(e.target.value, 10);
+                  if (v >= 1) onQuantityChange(v);
+                }}
+                className={compact ? "h-7 w-12 text-center text-xs" : "w-16 h-8 text-center"}
+              />
+              <Button
+                variant="outline"
+                size="icon"
+                className={compact ? "h-7 w-7" : "h-8 w-8"}
+                onClick={() => onQuantityChange(spec.quantity + 1)}
+                aria-label="Increase quantity"
+              >
+                <Plus className="h-3 w-3" />
+              </Button>
+            </div>
+          )}
+        </div>
+
+        {blocksActive && activeBlock && (
+          <p className={compact ? "col-span-2 text-[10px] text-muted-foreground" : "text-[11px] text-muted-foreground -mt-1"}>
+            {formatPrice(toGross(rowPriceMinor(activeBlock, pricingTier) / activeBlock.qty / 100), currency)} each
+          </p>
         )}
-      </div>
 
-      {blocksActive && activeBlock && (
-        <p className="text-[11px] text-muted-foreground -mt-1">
-          {formatPrice(toGross(rowPriceMinor(activeBlock, pricingTier) / activeBlock.qty / 100), currency)} each
-        </p>
-      )}
+        {blocksConfiguredButNoMatch && (
+          <p className={compact ? "col-span-2 text-[11px] text-destructive" : "text-xs text-destructive -mt-1"}>
+            This size / paper / sides combination isn't offered. Pick a different option to see pack pricing.
+          </p>
+        )}
 
-      {blocksConfiguredButNoMatch && (
-        <p className="text-xs text-destructive -mt-1">
-          This size / paper / sides combination isn't offered. Pick a different option to see pack pricing.
-        </p>
-      )}
-
-      {/* Price */}
-      <div className="flex items-center justify-between">
-        <Popover>
-          <PopoverTrigger asChild>
-            <button className="text-sm text-muted-foreground hover:text-foreground underline-offset-2 hover:underline transition-colors">
-              Price breakdown
-            </button>
-          </PopoverTrigger>
-          <PopoverContent align="start" className="w-72 p-3">
-            <div className="space-y-1.5">
-              {breakdown.lines.map((line, i) => (
-                <div
-                  key={i}
-                  className="flex items-center justify-between text-xs"
-                >
-                  <span className="text-muted-foreground truncate pr-2">
-                    {line.label}
-                    {line.multiplier > 1 && (
-                      <span className="opacity-60"> ×{line.multiplier}</span>
-                    )}
-                  </span>
-                  <span className="font-mono text-foreground shrink-0">
-                    {formatPrice(line.total, currency)}
+        {/* Price */}
+        <div className={compact ? "col-start-2 row-start-1 flex flex-col items-end" : "flex items-center justify-between"}>
+          <Popover>
+            <PopoverTrigger asChild>
+              <button className={compact ? "order-2 text-[10px] text-muted-foreground underline-offset-2 transition-colors hover:text-foreground hover:underline" : "text-sm text-muted-foreground hover:text-foreground underline-offset-2 hover:underline transition-colors"}>
+                Price breakdown
+              </button>
+            </PopoverTrigger>
+            <PopoverContent align="start" className="w-72 p-3">
+              <div className="space-y-1.5">
+                {breakdown.lines.map((line, i) => (
+                  <div
+                    key={i}
+                    className="flex items-center justify-between text-xs"
+                  >
+                    <span className="text-muted-foreground truncate pr-2">
+                      {line.label}
+                      {line.multiplier > 1 && (
+                        <span className="opacity-60"> ×{line.multiplier}</span>
+                      )}
+                    </span>
+                    <span className="font-mono text-foreground shrink-0">
+                      {formatPrice(line.total, currency)}
+                    </span>
+                  </div>
+                ))}
+                {breakdown.lines.length === 0 && (
+                  <p className="text-xs text-muted-foreground">
+                    No pricing rules configured
+                  </p>
+                )}
+                <div className="border-t border-border pt-1.5 mt-1.5 flex justify-between text-xs font-medium">
+                  <span>Per unit</span>
+                  <span className="font-mono">
+                    {formatPrice(toGross(breakdown.subtotal_per_unit), currency)}
                   </span>
                 </div>
-              ))}
-              {breakdown.lines.length === 0 && (
-                <p className="text-xs text-muted-foreground">
-                  No pricing rules configured
-                </p>
-              )}
-              <div className="border-t border-border pt-1.5 mt-1.5 flex justify-between text-xs font-medium">
-                <span>Per unit</span>
-                <span className="font-mono">
-                  {formatPrice(toGross(breakdown.subtotal_per_unit), currency)}
-                </span>
+                {showVatBreakdown && (
+                  <p className="text-[10px] text-muted-foreground pt-1">
+                    Line prices above are ex VAT. Displayed price is {inclSuffix}.
+                  </p>
+                )}
               </div>
-              {showVatBreakdown && (
-                <p className="text-[10px] text-muted-foreground pt-1">
-                  Line prices above are ex VAT. Displayed price is {inclSuffix}.
-                </p>
-              )}
-            </div>
-          </PopoverContent>
-        </Popover>
-        <div className="text-right leading-tight">
-          <span className="text-xl font-bold text-foreground">
-            {formatPrice(toGross(breakdown.total), currency)}
-          </span>
-          {showVatBreakdown && (
-            <div className="text-[10px] text-muted-foreground">{inclSuffix}</div>
-          )}
+            </PopoverContent>
+          </Popover>
+          <div className="text-right leading-tight">
+            <span className={compact ? "text-lg font-bold text-foreground" : "text-xl font-bold text-foreground"}>
+              {formatPrice(toGross(breakdown.total), currency)}
+            </span>
+            {showVatBreakdown && (
+              <div className="text-[10px] text-muted-foreground">{inclSuffix}</div>
+            )}
+          </div>
         </div>
       </div>
 
-      {/* Add to Cart */}
-      <Button
-        className="w-full gap-2"
-        size="lg"
-        disabled={disabled || isSubmitting || blocksConfiguredButNoMatch}
-        onClick={onAddToCart}
-      >
-        <ShoppingCart className="h-4 w-4" />
-        {isSubmitting ? "Processing…" : "Add to Cart"}
-      </Button>
+      <div className={compact ? "flex items-center gap-2" : undefined}>
+        <Button
+          className={compact ? "h-9 min-w-0 flex-1 gap-1.5 whitespace-nowrap px-2 text-xs" : "w-full gap-2"}
+          size={compact ? "sm" : "lg"}
+          disabled={disabled || isSubmitting || blocksConfiguredButNoMatch}
+          onClick={onAddToCart}
+        >
+          <ShoppingCart className={compact ? "h-3.5 w-3.5 shrink-0" : "h-4 w-4"} />
+          {isSubmitting ? "Processing…" : "Add to Cart"}
+        </Button>
+        {compact && secondaryAction}
+      </div>
     </div>
   );
 }

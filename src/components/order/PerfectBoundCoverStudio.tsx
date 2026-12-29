@@ -33,6 +33,7 @@ interface Props {
   part?: "all" | "controls" | "preview";
 }
 export default function PerfectBoundCoverStudio({ orderItemId, documents, sections, value, trim, spine, onChange, part = "all" }: Props) {
+  const compact = part === "controls";
   const cover: PerfectBoundCover = { ...DEFAULT_COVER, ...value, trim, spine };
   const wrapSize = coverWrapSizeMm(trim, spine.spineMm, cover.bleed_mm);
   const customSizes = useMemo(() => [
@@ -97,11 +98,11 @@ export default function PerfectBoundCoverStudio({ orderItemId, documents, sectio
   const selector = (side: "front" | "back" | "wrap", label: string) => {
     const source = cover[side];
     const pages = documents.find((d) => d.id === source?.document_id)?.page_count ?? 1;
-    return <div className="space-y-2" key={side}>
+    return <div className={compact ? "space-y-1" : "space-y-2"} key={side}>
       <Label>{label}</Label>
       <div className="flex gap-2">
         <Select value={source?.document_id ?? ""} onValueChange={(id) => change({ [side]: { document_id: id, page: 0 } })}>
-          <SelectTrigger className="min-w-0 flex-1"><SelectValue placeholder="Choose PDF" /></SelectTrigger><SelectContent>
+          <SelectTrigger className={compact ? "h-8 min-w-0 flex-1 text-xs" : "min-w-0 flex-1"}><SelectValue placeholder="Choose PDF" /></SelectTrigger><SelectContent>
             {eligible.map((d) => <SelectItem key={d.id} value={d.id}>{d.file_name}</SelectItem>)}
           </SelectContent>
         </Select>
@@ -118,7 +119,7 @@ export default function PerfectBoundCoverStudio({ orderItemId, documents, sectio
     const source = cover[side];
     if (!source || (side === "back" && cover.back_blank)) return null;
     const p = clampPlacement(source.placement, trim, cover.bleed_mm);
-    return <div className="space-y-2 rounded-md border p-3" key={`${side}-placement`}>
+    return <div className={compact ? "space-y-1.5 rounded-md border p-2" : "space-y-2 rounded-md border p-3"} key={`${side}-placement`}>
       <div className="flex items-center justify-between"><Label>{label} position</Label><span className="text-xs text-muted-foreground">{Math.round(p.scale * 100)}%</span></div>
       <Slider aria-label={`${label} zoom`} min={PLACEMENT_SCALE.min * 100} max={PLACEMENT_SCALE.max * 100} step={1} value={[p.scale * 100]} onValueChange={([v]) => setPlacement(side, { ...p, scale: v / 100 })} />
       <div className="flex flex-wrap gap-2">
@@ -182,14 +183,14 @@ export default function PerfectBoundCoverStudio({ orderItemId, documents, sectio
     </DialogContent>
   </Dialog>;
   if (part === "preview") return preview;
-  return <section className={part === "controls" ? "space-y-4" : "border-t pt-6 space-y-4"}>
-    <div><h2 className="text-base font-semibold">Create your book cover</h2><p className="mt-1 text-xs text-muted-foreground">Add your cover PDFs — we build the spine. Your inner pages stay separate.</p><p className="mt-1 text-xs text-muted-foreground">Spine {spine.spineMm} mm · {spine.sheets} sheets · {trim.widthMm} × {trim.heightMm} mm</p></div>
-    <Button className="w-full" onClick={() => setDialogOpen(true)}><Upload className="mr-2 h-4 w-4" />Upload cover artwork</Button>
-    <p className="text-xs text-muted-foreground">{cover.mode === "guided" ? "Choose front and back artwork, or a blank back, then check the preview below." : "Upload one designer-made PDF containing back, spine and front. Download the template for the exact size."}</p>
+  return <section className={part === "controls" ? "perfect-cover-studio space-y-2" : "border-t pt-6 space-y-4"}>
+    <div className={compact ? "space-y-0.5" : ""}><h2 className={compact ? "text-sm font-semibold" : "text-base font-semibold"}>Create your book cover</h2><p className={compact ? "text-[11px] leading-snug text-muted-foreground" : "mt-1 text-xs text-muted-foreground"}>Add your cover PDFs — we build the spine. Your inner pages stay separate.</p><p className={compact ? "text-[11px] text-muted-foreground" : "mt-1 text-xs text-muted-foreground"}>Spine {spine.spineMm} mm · {spine.sheets} sheets · {trim.widthMm} × {trim.heightMm} mm</p></div>
+    <Button size={compact ? "sm" : "default"} className={compact ? "h-8 w-full text-xs" : "w-full"} onClick={() => setDialogOpen(true)}><Upload className={compact ? "mr-1.5 h-3.5 w-3.5" : "mr-2 h-4 w-4"} />Upload cover artwork</Button>
+    <p className={compact ? "text-[11px] leading-snug text-muted-foreground" : "text-xs text-muted-foreground"}>{cover.mode === "guided" ? "Choose front and back artwork, or a blank back, then check the preview." : "Upload one designer-made PDF containing back, spine and front. Download the template for the exact size."}</p>
     <div className="flex flex-wrap gap-2">
-      <Button variant={cover.mode === "guided" ? "default" : "outline"} onClick={() => change({ mode: "guided" })}>Front & Back</Button>
-      <Button variant={cover.mode === "wrap" ? "default" : "outline"} onClick={() => change({ mode: "wrap" })}>Designer Wrap</Button>
-      <Button variant="outline" onClick={() => void template()}><Download className="mr-2 h-4 w-4" />Template</Button>
+      <Button size="sm" className={compact ? "h-7 px-2 text-[11px]" : undefined} variant={cover.mode === "guided" ? "default" : "outline"} onClick={() => change({ mode: "guided" })}>Front & Back</Button>
+      <Button size="sm" className={compact ? "h-7 px-2 text-[11px]" : undefined} variant={cover.mode === "wrap" ? "default" : "outline"} onClick={() => change({ mode: "wrap" })}>Designer Wrap</Button>
+      <Button size="sm" className={compact ? "h-7 px-2 text-[11px]" : undefined} variant="outline" onClick={() => void template()}><Download className={compact ? "mr-1 h-3.5 w-3.5" : "mr-2 h-4 w-4"} />Template</Button>
     </div>
     {dialog}
     <input ref={input} className="hidden" type="file" accept="application/pdf,.pdf" onChange={async (e) => {
@@ -198,7 +199,7 @@ export default function PerfectBoundCoverStudio({ orderItemId, documents, sectio
       await uploadTo(target, file);
     }} />
     {cover.mode === "guided" ? <>
-      <div className={part === "controls" ? "grid gap-4" : "grid gap-4 sm:grid-cols-2"}>
+      <div className={part === "controls" ? "grid gap-2" : "grid gap-4 sm:grid-cols-2"}>
         {selector("front", "Front cover")}
         <div className="space-y-2">
           <div className="flex flex-wrap gap-2" role="group" aria-label="Back cover">
@@ -213,7 +214,7 @@ export default function PerfectBoundCoverStudio({ orderItemId, documents, sectio
       </div>
       {placementControls("front", "Front cover")}
       {placementControls("back", "Back cover")}
-      <div className={part === "controls" ? "grid gap-4" : "grid gap-4 sm:grid-cols-2"}>
+      <div className={part === "controls" ? "grid gap-2" : "grid gap-4 sm:grid-cols-2"}>
         <div className="flex gap-3 items-center"><Label htmlFor="spine-colour">Spine colour</Label><Input id="spine-colour" type="color" value={cover.spine_colour} onChange={(e) => change({ spine_colour: e.target.value })} className="w-12 h-10 p-1" /><Label htmlFor="spine-text-colour">Text colour</Label><Input id="spine-text-colour" type="color" value={cover.text_colour} onChange={(e) => change({ text_colour: e.target.value })} className="w-12 h-10 p-1" /></div>
         <div><Label htmlFor="spine-font">Spine font</Label>
           <Select value={cover.spine_font ?? "sans"} onValueChange={(v) => change({ spine_font: v as SpineFont })} disabled={!spine.textAllowed}>

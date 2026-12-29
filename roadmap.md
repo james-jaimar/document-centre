@@ -246,4 +246,5 @@
 ## Perfect-bound laptop experience (2026-12-29)
 - [x] Open Cover Studio by default, retain Paper & Printing navigation, and add separate-cover guidance without changing print specifications or pricing
 - [x] Fit the perfect-bound workspace to available laptop height with independently scrolling settings and visible ordering controls; 20 regression tests passed, real cover controls checked with sample data at 1043×676, 1366×768, 1280×1800 and phone width
+- [x] Compact the left-hand panel: inline reference field, slim cover guidance, combined quantity/price and side-by-side Add to Cart / Save to Bookshelf; 36 related tests passed, with 328px settings height and 104px ordering bar at 1043×676 in the browser harness
 - [ ] Confirm the owner's saved book in the signed-in builder after Amplify deployment; user-managed authentication prevents access here

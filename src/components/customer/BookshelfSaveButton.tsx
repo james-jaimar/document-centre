@@ -12,9 +12,9 @@ import { useNavigate } from "react-router-dom";
 import { useTenantSlug } from "@/hooks/useTenantSlug";
 import { bookshelfCategoryNames } from "@/lib/bookshelfGroups";
 
-export default function BookshelfSaveButton({ orderItemId, orderJobId, name, shelfId, disabled, beforeSave, className }: {
+export default function BookshelfSaveButton({ orderItemId, orderJobId, name, shelfId, disabled, beforeSave, className, compact = false }: {
   /** Draft item being built, or a placed order's job (create only). */
-  orderItemId?: string; orderJobId?: string; name: string; shelfId?: string; disabled?: boolean; beforeSave?: () => Promise<unknown>; className?: string;
+  orderItemId?: string; orderJobId?: string; name: string; shelfId?: string; disabled?: boolean; beforeSave?: () => Promise<unknown>; className?: string; compact?: boolean;
 }) {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -43,9 +43,9 @@ export default function BookshelfSaveButton({ orderItemId, orderJobId, name, she
     } finally { setSaving(false); }
   };
   return <>
-    <Button className={className ?? "w-full mt-2 gap-2"} variant="outline" disabled={disabled || saving} onClick={() => {
+    <Button className={className ?? (compact ? "mt-0 h-9 min-w-0 flex-1 gap-1.5 whitespace-nowrap px-2 text-xs" : "w-full mt-2 gap-2")} size={compact ? "sm" : "default"} variant="outline" disabled={disabled || saving} onClick={() => {
       setTitle(existing?.name || name); setSku(existing?.sku || ""); setCategory(existing?.snapshot.shelf_category || ""); setOpen(true);
-    }}><BookPlus className="h-4 w-4" />{shelfId ? "Update bookshelf" : "Save to My Bookshelf"}</Button>
+    }}><BookPlus className={compact ? "h-3.5 w-3.5 shrink-0" : "h-4 w-4"} />{compact ? (shelfId ? "Update bookshelf" : "Save to Bookshelf") : (shelfId ? "Update bookshelf" : "Save to My Bookshelf")}</Button>
     <Dialog open={open} onOpenChange={value => { if (!saving) setOpen(value); }}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader><DialogTitle>{shelfId ? "Update bookshelf product" : "Save to My Bookshelf"}</DialogTitle></DialogHeader>

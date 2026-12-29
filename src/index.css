@@ -555,6 +555,20 @@
     height: calc(100dvh - var(--book-builder-top, 112px) - 12px);
     overflow: hidden;
   }
+  .perfect-book-builder .perfect-book-header h1 {
+    font-size: 15px;
+    line-height: 1.25;
+  }
+  .perfect-book-builder .perfect-book-header p {
+    font-size: 11px;
+    line-height: 1.3;
+  }
+  .perfect-book-builder .perfect-book-back {
+    height: 28px;
+    padding-left: 8px;
+    padding-right: 8px;
+    font-size: 11px;
+  }
   .perfect-book-builder .perfect-book-panels {
     grid-template-columns: minmax(300px, 340px) minmax(0, 1fr);
     overflow: hidden;
@@ -562,15 +576,34 @@
   .perfect-book-builder .perfect-book-options,
   .perfect-book-builder .perfect-book-preview { min-height: 0; }
   .perfect-book-builder .perfect-book-options { overflow: hidden; }
-  .perfect-book-builder .perfect-book-settings { overscroll-behavior: contain; }
+  .perfect-book-builder .perfect-book-settings {
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+  }
   .perfect-book-builder .perfect-book-actions {
-    max-height: 55%;
+    max-height: 45%;
     overflow-y: auto;
     border-top: 1px solid hsl(var(--border));
-    padding: 8px 12px;
+    padding: 8px;
   }
-  .perfect-book-builder .perfect-book-actions > div { padding-top: 8px; }
-  .perfect-book-builder .perfect-book-actions [role="alert"] { font-size: 11px; line-height: 1.35; }
+  .perfect-book-builder .perfect-book-actions [role="alert"] {
+    margin-bottom: 6px;
+    font-size: 11px;
+    line-height: 1.35;
+  }
+  .perfect-book-builder .perfect-cover-studio label { font-size: 11px; }
+  .perfect-book-builder .perfect-cover-studio input:not([type="file"]) {
+    height: 32px;
+    font-size: 12px;
+  }
+  .perfect-book-builder .perfect-cover-studio input[type="color"] {
+    width: 40px;
+    padding: 4px;
+  }
+  .perfect-book-builder .perfect-cover-studio [role="combobox"] {
+    height: 32px;
+    font-size: 12px;
+  }
   .perfect-book-builder .perfect-book-preview .min-h-\[360px\],
   .perfect-book-builder .perfect-book-preview .min-h-\[240px\] { min-height: 140px; }
 }
