@@ -36,3 +36,44 @@ export async function quoteProgrammeDelivery(input: {
   }));
   return out;
 }
+
+/**
+ * Run a job per item, a few side by side. The first failure stops new jobs,
+ * waits for the ones already running, then is thrown — nothing is left
+ * working in the background.
+ */
+export async function mapLimit<T, R>(items: T[], limit: number, job: (item: T, index: number) => Promise<R>): Promise<R[]> {
+  const results = new Array<R>(items.length);
+  let next = 0, failed = false, failure: unknown;
+  const worker = async () => {
+    while (!failed && next < items.length) {
+      const index = next++;
+      try { results[index] = await job(items[index], index); } catch (error) { if (!failed) { failed = true; failure = error; } }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.max(1, Math.min(limit, items.length)) }, worker));
+  if (failed) throw failure;
+  return results;
+}
+
+export interface ProgrammeQuoteLine {
+  product_family_id: string | null; product_families: { name: string | null; slug: string | null } | null;
+  title: string; quantity: number; unit_price: number; spec: Record<string, unknown>;
+}
+
+/**
+ * A quote line for a programme document, read straight from the saved
+ * bookshelf document — no files are copied until the quote is ordered.
+ */
+export function shelfQuoteLine(input: {
+  document: { id: string; name: string }; snapshot: { product_family_id?: string | null; product_name?: string | null; spec?: Record<string, unknown> | null };
+  family?: { name: string | null; slug: string | null } | null; quantity: number; unitPrice: number; weight?: Record<string, unknown> | null;
+}): ProgrammeQuoteLine {
+  const spec = input.snapshot.spec ?? {};
+  return {
+    product_family_id: input.snapshot.product_family_id ?? null,
+    product_families: input.family ?? { name: input.snapshot.product_name ?? null, slug: null },
+    title: input.document.name, quantity: input.quantity, unit_price: input.unitPrice,
+    spec: { ...spec, quantity: input.quantity, programme_document_id: input.document.id, weight: { ...((spec.weight as Record<string, unknown> | undefined) ?? {}), ...(input.weight ?? {}) } },
+  };
+}

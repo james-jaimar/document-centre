@@ -13,6 +13,20 @@ export interface Programme {
 const table = () => (supabase as any).from("print_programmes");
 const shape = (row: any): Programme => ({ ...row, plan: normalisePlan(row.plan) });
 
+/** One of the signed-in customer's programmes, read fresh (RLS limits it to their own). */
+export async function fetchProgramme(id: string, tenantId: string): Promise<Programme | null> {
+  const { data, error } = await table().select("*").eq("id", id).eq("tenant_id", tenantId).maybeSingle();
+  if (error) throw error;
+  return data ? shape(data) : null;
+}
+
+export async function fetchPackingPrices(tenantId: string) {
+  const { data, error } = await supabase.from("tenant_settings").select("setting_value")
+    .eq("tenant_id", tenantId).eq("category", "build_a_pack").eq("setting_key", "packing_prices").maybeSingle();
+  if (error) throw error;
+  return normalisePackingPrices(data?.setting_value);
+}
+
 export function useBuildAPackEnabled() {
   const { tenantId } = useTenantContext();
   return useQuery({
@@ -33,10 +47,7 @@ export function usePackingPrices() {
     queryKey: ["build-a-pack-packing-prices", tenantId],
     enabled: !!tenantId,
     queryFn: async () => {
-      const { data, error } = await supabase.from("tenant_settings").select("setting_value")
-        .eq("tenant_id", tenantId!).eq("category", "build_a_pack").eq("setting_key", "packing_prices").maybeSingle();
-      if (error) throw error;
-      return normalisePackingPrices(data?.setting_value);
+      return fetchPackingPrices(tenantId!);
     },
   });
 }

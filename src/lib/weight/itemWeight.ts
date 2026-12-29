@@ -31,6 +31,8 @@ export interface ItemWeightRequest {
   branchId?: string | null;
   spec: any;
   quantity: number;
+  /** Section rows already in hand (e.g. a saved bookshelf document), used instead of reading the order item's. */
+  sections?: any[] | null;
 }
 
 function readSizeMm(spec: any): { w: number; h: number } {
@@ -64,8 +66,10 @@ async function loadSections(req: ItemWeightRequest): Promise<WeightSection[]> {
     (paperCode(req.spec) ? gsmFromSlug(String(paperCode(req.spec))) : 80);
   const specPages = Number(req.spec?.page_count ?? req.spec?.total_pages ?? 0);
 
-  let rows: any[] = [];
-  if (req.orderItemId) {
+  let rows: any[] = (req.sections ?? []).filter(
+    (r: any) => r.section_type !== "front_cover" && r.section_type !== "back_cover",
+  );
+  if (!req.sections && req.orderItemId) {
     const { data } = await supabase
       .from("document_sections")
       .select("document_id, section_type, page_range_start, page_range_end, paper_weight_gsm, paper_stock, is_duplex, lamination")

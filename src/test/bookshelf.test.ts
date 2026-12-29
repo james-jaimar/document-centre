@@ -48,6 +48,25 @@ describe("Bookshelf retains configured PDFs", () => {
     expect(result.spec.selected_options).toEqual({ Binding: "wire", Paper: "80gsm" });
     expect(snapshot.documents[0].file_path).toBe("cart/original.pdf");
   });
+  it("copies a product's files side by side, never more than four at once", async () => {
+    let running = 0, peak = 0;
+    const copy = vi.fn(async () => { running += 1; peak = Math.max(peak, running); await new Promise((r) => setTimeout(r, 5)); running -= 1; });
+    const documents = Array.from({ length: 6 }, (_, i) => ({ ...snapshot.documents[0], id: `doc-${i}`, file_path: `cart/${i}.pdf`, thumbnail_urls: [`cart/${i}.png`] }));
+    let n = 0;
+    const result = await copyBookshelfSnapshot({ ...snapshot, documents, sections: [{ document_id: "doc-5", section_type: "body", is_duplex: true }] }, "shelf", copy, () => `copy-${++n}`);
+    expect(copy).toHaveBeenCalledTimes(12);
+    expect(peak).toBe(4);
+    expect(result.documents.map((d: any) => d.file_path)).toEqual([1, 2, 3, 4, 5, 6].map((i) => `shelf/copy-${i}.pdf`));
+    expect(result.sections[0].document_id).toBe("copy-6");
+  });
+  it("stops starting new copies after one fails and waits for those in flight", async () => {
+    let finished = 0;
+    const copy = vi.fn(async (from: string) => { await new Promise((r) => setTimeout(r, from === "cart/0.pdf" ? 1 : 10)); if (from === "cart/0.pdf") throw new Error("copy failed"); finished += 1; });
+    const documents = Array.from({ length: 10 }, (_, i) => ({ ...snapshot.documents[0], id: `doc-${i}`, file_path: `cart/${i}.pdf` }));
+    await expect(copyBookshelfSnapshot({ ...snapshot, documents }, "shelf", copy)).rejects.toThrow("copy failed");
+    expect(copy).toHaveBeenCalledTimes(4);
+    expect(finished).toBe(3);
+  });
   it("never falls back to a deletable original after a failed copy", async () => {
     await expect(copyBookshelfSnapshot(snapshot, "shelf", async () => { throw new Error("copy failed"); })).rejects.toThrow("copy failed");
   });

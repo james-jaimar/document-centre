@@ -6,6 +6,7 @@ import { useBranch } from "@/contexts/BranchContext";
 import { copyS3Object } from "@/lib/s3Storage";
 import { invalidateUserOrderCaches } from "@/lib/queryInvalidation";
 import type { PackingLine } from "@/lib/programmes/rules";
+import type { ProgrammeQuoteLine } from "@/lib/programmes/ordering";
 
 /** Build a Pack extras a programme quote carries beside its printed documents. */
 export interface ProgrammeQuoteExtras {
@@ -80,20 +81,25 @@ export function useSaveCartAsQuote() {
   const qc = useQueryClient();
 
   return useMutation({
-    mutationFn: async (input: { cartOrderId: string; name?: string; programme?: ProgrammeQuoteExtras }) => {
+    mutationFn: async (input: { cartOrderId?: string; lines?: ProgrammeQuoteLine[]; currency?: string; name?: string; programme?: ProgrammeQuoteExtras }) => {
       if (!user) throw new Error("Sign in required to save a quote");
       if (!tenantId || !appId) throw new Error("No tenant context");
 
-      // Load cart with items
-      const { data: cart, error: cartErr } = await supabase
-        .from("orders")
-        .select("*, order_items(*, product_families:product_family_id(name, slug))")
-        .eq("id", input.cartOrderId)
-        .single();
-      if (cartErr || !cart) throw cartErr ?? new Error("Cart not found");
+      // A programme quote brings its own lines (read from the saved documents);
+      // every other quote is made from the cart, which is then parked.
+      let cart: any = null;
+      if (!input.lines) {
+        const { data, error: cartErr } = await supabase
+          .from("orders")
+          .select("*, order_items(*, product_families:product_family_id(name, slug))")
+          .eq("id", input.cartOrderId!)
+          .single();
+        if (cartErr || !data) throw cartErr ?? new Error("Cart not found");
+        cart = data;
+      }
 
-      const items = (cart.order_items as any[]) ?? [];
-      if (!items.length) throw new Error("Cart is empty");
+      const items = (input.lines ?? (cart.order_items as any[]) ?? []) as any[];
+      if (!items.length) throw new Error(input.lines ? "This programme has no documents" : "Cart is empty");
 
       // Pull profile for snapshot
       const { data: profile } = await supabase
@@ -136,7 +142,7 @@ export function useSaveCartAsQuote() {
         .insert({
           app_id: appId,
           tenant_id: tenantId,
-          branch_id: activeBranch?.id ?? cart.branch_id ?? null,
+          branch_id: activeBranch?.id ?? cart?.branch_id ?? null,
           quote_number: quoteNumber,
           name: input.name ?? null,
           customer_profile_id: user.id,
@@ -147,10 +153,10 @@ export function useSaveCartAsQuote() {
             null,
           created_by_profile_id: user.id,
           created_via: "customer",
-          source_order_id: cart.id,
+          source_order_id: cart?.id ?? null,
           quote_status: "active" as any,
           valid_until: validUntil,
-          currency: cart.currency ?? "ZAR",
+          currency: input.currency ?? cart?.currency ?? "ZAR",
           subtotal,
           total_amount: subtotal,
           ...(input.programme
@@ -193,7 +199,7 @@ export function useSaveCartAsQuote() {
 
       // Park the cart order: change status to 'quoted' so it stops being the active cart
       // but its order_items / documents / sections remain intact for later re-clone.
-      await supabase
+      if (cart) await supabase
         .from("orders")
         .update({
           order_status: "quoted" as any,

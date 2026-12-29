@@ -1,6 +1,7 @@
 import { useNavigate, useParams } from "react-router-dom";
 import { useTenantSlug } from "@/hooks/useTenantSlug";
 import { useQuote, useDeclineQuote, useReactivateQuote, useDownloadQuotePdf, useSendQuoteEmail } from "@/hooks/useQuotes";
+import { useProgrammeOrdering } from "@/hooks/useProgrammeOrdering";
 import { formatPrice } from "@/lib/formatCurrency";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -20,6 +21,7 @@ export default function CustomerQuoteDetail() {
   const reactivate = useReactivateQuote();
   const downloadPdf = useDownloadQuotePdf();
   const sendEmail = useSendQuoteEmail();
+  const programmeOrdering = useProgrammeOrdering();
 
   if (isLoading) return <Skeleton className="h-64 w-full" />;
   if (!quote) return <div className="text-muted-foreground">Quote not found.</div>;
@@ -29,9 +31,14 @@ export default function CustomerQuoteDetail() {
   const items = (quote.quote_items as any[]) ?? [];
   const currency = quote.currency ?? "ZAR";
 
+  // A Build a Pack quote holds no file copies: its documents are copied when it is ordered.
+  const fromProgramme = !!(quote.metadata as { programme_id?: string } | null)?.programme_id && !quote.source_order_id;
+  const adding = reactivate.isPending || programmeOrdering.fromQuote.isPending;
+
   const handleAddToCart = async () => {
     try {
-      await reactivate.mutateAsync(quote.id);
+      if (fromProgramme) await programmeOrdering.fromQuote.mutateAsync(quote.id);
+      else await reactivate.mutateAsync(quote.id);
       toast.success("Quote items added to your cart");
       navigate(tenantPath("cart"));
     } catch (e: any) {
@@ -101,8 +108,8 @@ export default function CustomerQuoteDetail() {
               <Button variant="outline" onClick={handleDecline} disabled={decline.isPending}>
                 <XCircle className="h-4 w-4 mr-1" /> Decline
               </Button>
-              <Button onClick={handleAddToCart} disabled={reactivate.isPending}>
-                {reactivate.isPending
+              <Button onClick={handleAddToCart} disabled={adding}>
+                {adding
                   ? <Loader2 className="h-4 w-4 mr-1 animate-spin" />
                   : <ShoppingCart className="h-4 w-4 mr-1" />}
                 Add to Cart
@@ -111,6 +118,10 @@ export default function CustomerQuoteDetail() {
           )}
         </div>
       </div>
+
+      {programmeOrdering.fromQuote.isPending && (
+        <p className="text-sm text-muted-foreground" role="status">{programmeOrdering.progress || "Working…"}</p>
+      )}
 
       <Table>
         <TableHeader>

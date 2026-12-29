@@ -26,14 +26,29 @@ export function assertBookshelfPdf(snapshot: any) {
   }
 }
 
+/** Files copied side by side; a failure stops new copies and waits for those in flight, so cleanup sees every destination. */
+export const BOOKSHELF_COPY_CONCURRENCY = 4;
+async function copyAll(jobs: [string, string][], copy: (from: string, to: string) => Promise<void>) {
+  let next = 0, failed = false, failure: unknown;
+  const worker = async () => {
+    while (!failed && next < jobs.length) {
+      const [from, to] = jobs[next++];
+      try { await copy(from, to); } catch (error) { if (!failed) { failed = true; failure = error; } }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(BOOKSHELF_COPY_CONCURRENCY, jobs.length) }, worker));
+  if (failed) throw failure;
+}
+
 /** Copy full PDFs, but only shelf/selected-cover thumbnails; keep page indices and independent paths. */
 export async function copyBookshelfSnapshot(snapshot: any, prefix: string, copy: (from: string, to: string) => Promise<void>, uuid: () => string = () => crypto.randomUUID()) {
   const documents = [];
   const ids = new Map<string, string>();
+  const jobs: [string, string][] = [];
   for (const doc of snapshot.documents) {
     const id = uuid();
     const path = `${prefix}/${id}.pdf`;
-    await copy(doc.file_path, path);
+    jobs.push([doc.file_path, path]);
     ids.set(doc.id, id);
     const thumbnailPages = new Set<number>([0]);
     for (const side of ["front", "back", "wrap"]) {
@@ -50,11 +65,12 @@ export async function copyBookshelfSnapshot(snapshot: any, prefix: string, copy:
       const clean = thumbnail.split("?")[0];
       const extension = clean.match(/\.(png|jpe?g|webp)$/i)?.[1] ?? "png";
       const thumbnailPath = `${prefix}/${id}-page-${index}.${extension}`;
-      await copy(thumbnail, thumbnailPath);
+      jobs.push([thumbnail, thumbnailPath]);
       thumbnails.push(thumbnailPath);
     }
     documents.push({ ...doc, id, file_path: path, thumbnail_urls: thumbnails, backend_asset_id: null });
   }
+  await copyAll(jobs, copy);
   const sections = snapshot.sections.map((s: any) => {
     const documentId = s.document_id ? ids.get(s.document_id) : null;
     if (s.document_id && !documentId) throw new Error("A document section references missing artwork");
