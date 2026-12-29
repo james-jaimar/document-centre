@@ -48,6 +48,26 @@ describe("Bookshelf retains configured PDFs", () => {
     expect(result.spec.selected_options).toEqual({ Binding: "wire", Paper: "80gsm" });
     expect(snapshot.documents[0].file_path).toBe("cart/original.pdf");
   });
+  it("keeps a resize the customer accepted: inside pages travel as the prepared file, covers as uploaded", async () => {
+    const copy = vi.fn().mockResolvedValue(undefined);
+    const prepared = "tenants/shop/derived/prepared/a4.pdf";
+    const source = {
+      spec: { page_count: 24, perfect_bound_cover: { front: { document_id: "cover", page: 0 } } },
+      documents: [
+        { ...snapshot.documents[0], id: "body", file_path: "uploads/letter.pdf", preflight_data: { size_action: "scaled_to_A4", processed_file_path: prepared } },
+        { ...snapshot.documents[0], id: "cover", file_path: "uploads/cover.pdf", preflight_data: { processed_file_path: "tenants/shop/derived/prepared/cover.pdf" } },
+        { ...snapshot.documents[0], id: "foreign", file_path: "uploads/own.pdf", preflight_data: { processed_file_path: "tenants/other-shop/derived/prepared/x.pdf" } },
+      ],
+      sections: [{ document_id: "body", section_type: "body", is_duplex: true }],
+    };
+    let n = 0;
+    const result = await copyBookshelfSnapshot(source, "shelf", copy, () => `copy-${++n}`, "shop");
+    expect(copy).toHaveBeenCalledWith(prepared, "shelf/copy-1.pdf");
+    expect(copy).toHaveBeenCalledWith("uploads/cover.pdf", "shelf/copy-2.pdf");
+    expect(copy).toHaveBeenCalledWith("uploads/own.pdf", "shelf/copy-3.pdf");
+    expect(result.documents[0].preflight_data).toEqual({ size_action: "scaled_to_A4" });
+    expect(result.documents[1].preflight_data.processed_file_path).toBe("tenants/shop/derived/prepared/cover.pdf");
+  });
   it("copies a product's files side by side, never more than four at once", async () => {
     let running = 0, peak = 0;
     const copy = vi.fn(async () => { running += 1; peak = Math.max(peak, running); await new Promise((r) => setTimeout(r, 5)); running -= 1; });

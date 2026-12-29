@@ -923,11 +923,17 @@ export default function OrderFiles() {
         .eq("id", doc.id)
         .maybeSingle();
       const freshPreflight = (freshDoc?.preflight_data as Record<string, any>) ?? {};
-      const { detected_size, ...rest } = freshPreflight;
+      // The page boxes saved at upload describe the file before scaling; drop the old trim with them.
+      const { detected_size, trim_box_pt: _trimBeforeScaling, ...rest } = freshPreflight;
 
       // Persist the final processed file path
       const asset = await getAsset(workingAssetId);
       const processedPath = asset.normalized_storage_path ?? asset.source_storage_path;
+      const scaledBoxes = (asset.boxes ?? null) as Record<string, number[]> | null;
+      const scaledTrim = scaledBoxes?.TrimBox;
+      const scaledMedia = scaledBoxes?.MediaBox;
+      const scaledHasTrim = scaledTrim?.length === 4 && scaledMedia?.length === 4
+        && scaledTrim.some((value, index) => Math.abs(value - scaledMedia[index]) > 0.5);
 
       await supabase
         .from("documents")
@@ -945,6 +951,8 @@ export default function OrderFiles() {
             effective_width_mm: targetW,
             effective_height_mm: targetH,
             print_ready_done: true,
+            ...(scaledBoxes ? { boxes: scaledBoxes, width_pt: asset.width_pt, height_pt: asset.height_pt } : {}),
+            ...(scaledHasTrim ? { trim_box_pt: scaledTrim } : {}),
             ...(processedPath ? { processed_file_path: processedPath } : {}),
           },
         })

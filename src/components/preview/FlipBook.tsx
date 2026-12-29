@@ -1,9 +1,10 @@
 import React, { useRef, useCallback, useEffect, forwardRef, useMemo } from "react";
 import HTMLFlipBook from "react-pageflip";
-import type { FlipBookProps, PreviewEffects, TabPosition, TrimCrop } from "./previewTypes";
+import type { FlipBookProps, PdfSource, PreviewEffects, TabPosition, TrimCrop } from "./previewTypes";
 import { DEFAULT_PREVIEW_EFFECTS, TAB_COLORS } from "./previewTypes";
 import BindingSpine from "./BindingSpine";
 import PageEffects from "./PageEffects";
+import PdfPageView from "./PdfPageView";
 import { FileText, Loader2 } from "lucide-react";
 
 /**
@@ -26,6 +27,25 @@ const CONTENT_LESS_ROLES = new Set([
   "tab",
   "tab_back",
 ]);
+
+/** How many faces either side of the open page are drawn from the PDF when they have no saved image. */
+const PDF_FACE_WINDOW = 3;
+
+/** A face with no saved image, drawn from the print PDF itself. Artwork fills the whole page slot. */
+function PdfFace({ source, pageNum, isColor, width, height }: { source: PdfSource; pageNum: number; isColor: boolean; width: number; height: number }) {
+  return (
+    <div className="w-full h-full overflow-hidden" data-testid="flip-pdf-face" aria-label={`Page ${pageNum}`}>
+      <PdfPageView
+        pdfUrl={source.url}
+        pageNumber={source.pageNumber}
+        width={width}
+        height={height}
+        cacheKey={source.cacheKey}
+        style={{ filter: isColor ? "none" : "grayscale(100%)" }}
+      />
+    </div>
+  );
+}
 
 /**
  * Each page must be a forwardRef component for react-pageflip.
@@ -57,15 +77,24 @@ const FlipPage = forwardRef<
     /** Fractional TrimBox-within-MediaBox crop — strips bleed/crop marks from
      *  thumbnails that were rasterised at MediaBox extent. */
     trimCrop?: TrimCrop;
+    /** The print PDF page behind this face, drawn when no saved image exists. */
+    pdfSource?: PdfSource | null;
+    /** Only faces near the open page draw from the PDF, to keep long books light. */
+    nearOpenPage?: boolean;
+    /** Pixel size of the page slot, for the PDF render. */
+    slotWidth?: number;
+    slotHeight?: number;
   }
->(({ url, pageNum, isColor = true, effects, pageIndex, totalPages, sectionType, pageRole, allowBleed, bleedInsetPx, label, color, counterRotate = false, artworkAspect, trimCrop }, ref) => {
+>(({ url, pageNum, isColor = true, effects, pageIndex, totalPages, sectionType, pageRole, allowBleed, bleedInsetPx, label, color, counterRotate = false, artworkAspect, trimCrop, pdfSource, nearOpenPage = false, slotWidth = BASE_PAGE_WIDTH, slotHeight = Math.round(BASE_PAGE_WIDTH / 0.707) }, ref) => {
   const isContentLess = CONTENT_LESS_ROLES.has(pageRole ?? "");
+  // Saved products keep only a first-page image; the rest come from the PDF.
+  const fromPdf = !isContentLess && !url && !!pdfSource?.url && !counterRotate;
 
   // Body / cover faces with a missing thumbnail render as plain white paper
   // (the back of a blank sheet). The grey FileText placeholder is reserved
   // for genuinely-unknown roles only — never for body pages, where a missing
   // thumbnail simply means "nothing to print on this side".
-  const missingThumbForRealPage = !isContentLess && !url;
+  const missingThumbForRealPage = !isContentLess && !url && !fromPdf;
 
   // NOTE: trimCrop is intentionally NOT applied here. Flipbook thumbnails
   // are already rasterised at TrimBox extent by the backend preview
@@ -118,7 +147,9 @@ const FlipPage = forwardRef<
   };
 
   let content: React.ReactNode;
-  if (isContentLess || missingThumbForRealPage) {
+  if (fromPdf) {
+    content = nearOpenPage ? <PdfFace source={pdfSource!} pageNum={pageNum} isColor={isColor} width={slotWidth} height={slotHeight} /> : null;
+  } else if (isContentLess || missingThumbForRealPage) {
     content = null;
   } else if (url) {
     content = renderImage(url);
@@ -444,6 +475,7 @@ export default function FlipBook({
   rawPaths,
   bindingArt,
   trimCrop,
+  pdfSources,
 }: FlipBookProps) {
   const flipBookRef = useRef<any>(null);
   const resolvedEffects = effects ?? DEFAULT_PREVIEW_EFFECTS;
@@ -683,6 +715,10 @@ export default function FlipBook({
                         label={pageLabels?.[i]}
                         color={pageColors?.[i]}
                         trimCrop={trimCrop}
+                        pdfSource={pdfSources?.[i]}
+                        nearOpenPage={Math.abs(i - currentPage) <= PDF_FACE_WINDOW}
+                        slotWidth={basePageWidth}
+                        slotHeight={basePageHeight}
                       />
                     ))}
                   </HTMLFlipBook>

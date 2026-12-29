@@ -1,4 +1,7 @@
 import type { CanvasSize, PdfSource, TrimCrop } from "@/components/preview/previewTypes";
+import { getTargetDimensions } from "@/lib/paperSizes";
+import { resolveJobSize } from "./jobSize";
+import { hasStaleBoxes } from "./staleBoxes";
 
 export interface PreviewSourceDocument {
   id?: string | null;
@@ -34,6 +37,7 @@ const processedPathFor = (doc: PreviewSourceDocument) => {
 
 const getTrimBox = (doc: PreviewSourceDocument): number[] | undefined => {
   const preflight = asPreflight(doc);
+  if (hasStaleBoxes(preflight, doc.page_width_mm, doc.page_height_mm)) return undefined;
   const trimBox = preflight.trim_box_pt as number[] | undefined;
   if (trimBox?.length === 4) return trimBox;
   const boxes = preflight.boxes as Record<string, number[]> | undefined;
@@ -136,4 +140,27 @@ export function buildPreviewFallback(sourceDocuments: PreviewSourceDocument[] = 
     pageAspectRatio: pdfSizeMm ? pdfSizeMm.widthMm / pdfSizeMm.heightMm : undefined,
     trimCrop: firstDoc ? getTrimCrop(firstDoc) : undefined,
   };
+}
+const BOUND_PREVIEWS = new Set(["wire_bound", "comb_bound", "saddle_stitched", "perfect_bound", "ring_binder"]);
+
+/**
+ * A bound document is produced at its chosen size, so its pages are framed with that
+ * size (turned to match the artwork) rather than with one PDF's own page boxes.
+ */
+export function chosenPageSizeMm(job: any, previewType: string, pdfSizeMm?: CanvasSize | null): CanvasSize | undefined {
+  if (!BOUND_PREVIEWS.has(previewType)) return undefined;
+  const resolved = resolveJobSize(job, job?.configuration ?? {});
+  let w = Number(resolved?.width_mm) || 0, h = Number(resolved?.height_mm) || 0;
+  if (!(w > 0 && h > 0)) {
+    const chosen = Array.isArray(job?.product_snapshot?.selected_options)
+      ? job.product_snapshot.selected_options.find((o: any) => /size/i.test(String(o?.name ?? "")))
+      : null;
+    const known = [chosen?.slug, chosen?.label, resolved?.label]
+      .map((v) => (typeof v === "string" && v.trim() ? getTargetDimensions(v.trim()) : null))
+      .find(Boolean);
+    if (!known) return undefined;
+    w = known.widthMm; h = known.heightMm;
+  }
+  const artworkLandscape = pdfSizeMm ? pdfSizeMm.widthMm > pdfSizeMm.heightMm : w > h;
+  return (w > h) === artworkLandscape ? { widthMm: w, heightMm: h } : { widthMm: h, heightMm: w };
 }

@@ -18,7 +18,7 @@ import CustomerFilesCard, { buildCustomerFiles } from "./CustomerFilesCard";
 import { ProductionPanel } from "./ProductionPanel";
 import { PrintFloorJobCard } from "./PrintFloorJobCard";
 import { formatPrice } from "@/lib/formatCurrency";
-import { buildPreviewFallback, sourceDocumentsForJob, type PreviewSourceDocument } from "@/lib/orders/previewFallbacks";
+import { buildPreviewFallback, chosenPageSizeMm, sourceDocumentsForJob, type PreviewSourceDocument } from "@/lib/orders/previewFallbacks";
 import { resolveJobSize, orientationOf, isSizeLabel } from "@/lib/orders/jobSize";
 import { withRawProductionOptions } from "@/lib/orders/production-options";
 import ArtworkUpdateControl from "@/components/orders/ArtworkUpdateControl";
@@ -50,6 +50,7 @@ export function JobDetailPanel({ job, documents, currency = "ZAR", orderNumber, 
     ? previewSnap.pdfSources
     : fallbackPreview.pdfSources;
   const previewPageCount = Math.max(previewThumbs.length, previewPdfSources.length);
+  const chosenSize = chosenPageSizeMm(job, resolvePreviewType(job), previewSnap.pdfSizeMm ?? fallbackPreview.pdfSizeMm);
   const hasPreview = previewThumbs.some((t) => !!t) || previewPdfSources.length > 0;
   const isCanvasJob = Boolean((config as any).canvas_prints) || job.product_category === "canvas-prints";
   const jobSize = resolveJobSize(job, config);
@@ -295,9 +296,9 @@ export function JobDetailPanel({ job, documents, currency = "ZAR", orderNumber, 
           faceLabels={previewSnap.faceLabels}
           bindingEdge={previewSnap.bindingEdge}
           bindingArt={previewSnap.bindingArt ?? bindingArtFromSlug((config as any)?.raw_spec?.selected_options?.Binding)}
-          pageAspectRatio={previewSnap.pageAspectRatio ?? fallbackPreview.pageAspectRatio ?? undefined}
+          pageAspectRatio={chosenSize ? chosenSize.widthMm / chosenSize.heightMm : previewSnap.pageAspectRatio ?? fallbackPreview.pageAspectRatio ?? undefined}
           pdfSources={previewPdfSources}
-          canvasSizeMm={previewSnap.canvasSizeMm ?? fallbackPreview.canvasSizeMm}
+          canvasSizeMm={chosenSize ?? previewSnap.canvasSizeMm ?? fallbackPreview.canvasSizeMm}
           pdfSizeMm={previewSnap.pdfSizeMm ?? fallbackPreview.pdfSizeMm}
           scaleMode={previewSnap.scaleMode}
           trimCrop={previewSnap.trimCrop ?? fallbackPreview.trimCrop}

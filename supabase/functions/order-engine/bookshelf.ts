@@ -100,7 +100,7 @@ export async function bookshelfOperation(admin: any, actor: { id: string; is_ano
         });
         const result = await response.json();
         if (!response.ok || result.error || !result.success) throw new Error(result.error || "Could not safely copy the PDF");
-      });
+      }, () => crypto.randomUUID(), tenantId);
     }
     const { data: result, error } = await admin.rpc("commit_bookshelf_operation", {
       p_actor: actor.id, p_tenant: tenantId, p_action: mode, p_id: id, p_data: data,

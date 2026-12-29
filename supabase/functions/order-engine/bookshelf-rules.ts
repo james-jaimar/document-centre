@@ -40,15 +40,28 @@ async function copyAll(jobs: [string, string][], copy: (from: string, to: string
   if (failed) throw failure;
 }
 
+/**
+ * The file a saved document prints from. An upload scaled or converted for print keeps its
+ * original beside a prepared version; inside pages must travel as the prepared one, or a
+ * resize the customer accepted is lost. Covers stay as uploaded: Cover Studio places them.
+ */
+export function bookshelfPrintPath(doc: any, isCover: boolean, tenantId?: string | null): string {
+  const prepared = doc?.preflight_data?.processed_file_path;
+  if (isCover || !tenantId || typeof prepared !== "string" || prepared.includes("..")) return doc.file_path;
+  return prepared.startsWith(`tenants/${tenantId}/`) ? prepared : doc.file_path;
+}
+
 /** Copy full PDFs, but only shelf/selected-cover thumbnails; keep page indices and independent paths. */
-export async function copyBookshelfSnapshot(snapshot: any, prefix: string, copy: (from: string, to: string) => Promise<void>, uuid: () => string = () => crypto.randomUUID()) {
+export async function copyBookshelfSnapshot(snapshot: any, prefix: string, copy: (from: string, to: string) => Promise<void>, uuid: () => string = () => crypto.randomUUID(), tenantId?: string | null) {
+  const coverDocumentIds = new Set(["front", "back", "wrap"].map((side) => snapshot.spec?.perfect_bound_cover?.[side]?.document_id).filter(Boolean));
   const documents = [];
   const ids = new Map<string, string>();
   const jobs: [string, string][] = [];
   for (const doc of snapshot.documents) {
     const id = uuid();
     const path = `${prefix}/${id}.pdf`;
-    jobs.push([doc.file_path, path]);
+    const source = bookshelfPrintPath(doc, coverDocumentIds.has(doc.id), tenantId);
+    jobs.push([source, path]);
     ids.set(doc.id, id);
     const thumbnailPages = new Set<number>([0]);
     for (const side of ["front", "back", "wrap"]) {
@@ -68,7 +81,10 @@ export async function copyBookshelfSnapshot(snapshot: any, prefix: string, copy:
       jobs.push([thumbnail, thumbnailPath]);
       thumbnails.push(thumbnailPath);
     }
-    documents.push({ ...doc, id, file_path: path, thumbnail_urls: thumbnails, backend_asset_id: null });
+    // Once the prepared file is this copy, the pointer to the upload's own prepared file must not survive.
+    const { processed_file_path: _prepared, ...ownPreflight } = (doc.preflight_data ?? {}) as Record<string, unknown>;
+    const preflight = source === doc.file_path ? doc.preflight_data : ownPreflight;
+    documents.push({ ...doc, id, file_path: path, thumbnail_urls: thumbnails, backend_asset_id: null, preflight_data: preflight });
   }
   await copyAll(jobs, copy);
   const sections = snapshot.sections.map((s: any) => {

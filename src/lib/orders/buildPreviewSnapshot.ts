@@ -18,6 +18,7 @@
  * are never emitted as merge directives. Customer-facing page counters
  * should filter out these synthetic faces (see `displayPageNumbers`).
  */
+import { hasStaleBoxes } from "./staleBoxes";
 import { activeFrontSheet } from "@/lib/orders/frontSheet";
 import type {
   CanvasSize,
@@ -115,6 +116,7 @@ function getBoxes(doc: DocLike | undefined): Record<string, unknown> {
 
 function getTrimBox(doc: DocLike | undefined): number[] | undefined {
   const preflight = getPreflight(doc);
+  if (hasStaleBoxes(preflight, doc?.page_width_mm, doc?.page_height_mm)) return undefined;
   const explicit = asNumberBox(preflight.trim_box_pt);
   if (explicit) return explicit;
   const boxes = getBoxes(doc);

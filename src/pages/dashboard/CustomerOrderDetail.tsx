@@ -106,7 +106,7 @@ const JOB_STATUS_LABEL: Record<string, string> = {
 
 import { formatPrice } from "@/lib/formatCurrency";
 import { ManageOrderPanel } from "@/components/customer/ManageOrderPanel";
-import { buildPreviewFallback, sourceDocumentsForJob } from "@/lib/orders/previewFallbacks";
+import { buildPreviewFallback, chosenPageSizeMm, sourceDocumentsForJob } from "@/lib/orders/previewFallbacks";
 
 
 const fmt = (amount: number, currency = "ZAR") => formatPrice(Number(amount ?? 0), currency);
@@ -834,6 +834,7 @@ const CustomerOrderDetail = () => {
         const previewPdfSources = Array.isArray(snap.pdfSources) && snap.pdfSources.length > 0
           ? snap.pdfSources
           : fallbackPreview.pdfSources;
+        const chosenSize = chosenPageSizeMm(previewJob, resolvePreviewType(previewJob), snap.pdfSizeMm ?? fallbackPreview.pdfSizeMm);
         return (
           <PreviewLightbox
             thumbnailPaths={savedThumbs.length > 0 ? savedThumbs : fallbackPreview.thumbnails}
@@ -850,9 +851,9 @@ const CustomerOrderDetail = () => {
             faceLabels={snap.faceLabels}
             bindingEdge={snap.bindingEdge}
             bindingArt={snap.bindingArt ?? bindingArtFromSlug((previewJob.configuration as any)?.raw_spec?.selected_options?.Binding)}
-            pageAspectRatio={snap.pageAspectRatio ?? fallbackPreview.pageAspectRatio ?? undefined}
+            pageAspectRatio={chosenSize ? chosenSize.widthMm / chosenSize.heightMm : snap.pageAspectRatio ?? fallbackPreview.pageAspectRatio ?? undefined}
             pdfSources={previewPdfSources}
-            canvasSizeMm={snap.canvasSizeMm ?? fallbackPreview.canvasSizeMm}
+            canvasSizeMm={chosenSize ?? snap.canvasSizeMm ?? fallbackPreview.canvasSizeMm}
             pdfSizeMm={snap.pdfSizeMm ?? fallbackPreview.pdfSizeMm}
             scaleMode={snap.scaleMode}
             trimCrop={snap.trimCrop ?? fallbackPreview.trimCrop}
