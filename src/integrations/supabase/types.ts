@@ -354,6 +354,7 @@ export type Database = {
           app_id: string
           archived_at: string | null
           branch_id: string | null
+          company_id: string | null
           created_at: string
           id: string
           name: string
@@ -370,6 +371,7 @@ export type Database = {
           app_id: string
           archived_at?: string | null
           branch_id?: string | null
+          company_id?: string | null
           created_at?: string
           id?: string
           name: string
@@ -385,6 +387,7 @@ export type Database = {
           app_id?: string
           archived_at?: string | null
           branch_id?: string | null
+          company_id?: string | null
           created_at?: string
           id?: string
           name?: string
@@ -397,6 +400,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "bookshelf_items_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "customer_companies"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "bookshelf_items_profile_id_fkey"
             columns: ["profile_id"]
@@ -1958,6 +1968,7 @@ export type Database = {
           payment_terms_mode: string
           phone: string | null
           registration_number: string | null
+          require_order_approval: boolean
           sample_pack_allowance: number
           tenant_id: string
           trading_name: string | null
@@ -2000,6 +2011,7 @@ export type Database = {
           payment_terms_mode?: string
           phone?: string | null
           registration_number?: string | null
+          require_order_approval?: boolean
           sample_pack_allowance?: number
           tenant_id: string
           trading_name?: string | null
@@ -2041,6 +2053,7 @@ export type Database = {
           payment_terms_mode?: string
           phone?: string | null
           registration_number?: string | null
+          require_order_approval?: boolean
           sample_pack_allowance?: number
           tenant_id?: string
           trading_name?: string | null
@@ -9599,6 +9612,10 @@ export type Database = {
       }
       set_branch_onboarding_step: {
         Args: { _branch_id: string; _done: boolean; _step: string }
+        Returns: undefined
+      }
+      set_company_order_approval: {
+        Args: { _company_id: string; _required: boolean }
         Returns: undefined
       }
       start_branch_trial: {
