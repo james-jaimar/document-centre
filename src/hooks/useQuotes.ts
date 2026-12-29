@@ -5,6 +5,15 @@ import { useTenantContext } from "@/hooks/useTenantContext";
 import { useBranch } from "@/contexts/BranchContext";
 import { copyS3Object } from "@/lib/s3Storage";
 import { invalidateUserOrderCaches } from "@/lib/queryInvalidation";
+import type { PackingLine } from "@/lib/programmes/rules";
+
+/** Build a Pack extras a programme quote carries beside its printed documents. */
+export interface ProgrammeQuoteExtras {
+  id: string;
+  number: string | null;
+  packing: PackingLine[];
+  deliveries: { location_id: string; name: string; fee: number; method_label: string | null }[];
+}
 
 const QK_LIST = "my_quotes";
 const QK_ONE = "quote";
@@ -71,7 +80,7 @@ export function useSaveCartAsQuote() {
   const qc = useQueryClient();
 
   return useMutation({
-    mutationFn: async (input: { cartOrderId: string; name?: string }) => {
+    mutationFn: async (input: { cartOrderId: string; name?: string; programme?: ProgrammeQuoteExtras }) => {
       if (!user) throw new Error("Sign in required to save a quote");
       if (!tenantId || !appId) throw new Error("No tenant context");
 
@@ -102,10 +111,24 @@ export function useSaveCartAsQuote() {
       const validityDays = await getValidityDays(tenantId);
       const validUntil = new Date(Date.now() + validityDays * 86400_000).toISOString();
 
-      const subtotal = items.reduce(
+      // A programme quote also lists its packing and the delivery to each
+      // location, so the total is what the customer will actually pay.
+      const extraLines = input.programme
+        ? [
+            ...input.programme.packing.filter((l) => (l.total ?? 0) > 0).map((l) => ({
+              product_name: `Packing — ${l.description}`, job_name: `Packing — ${l.description}: ${l.pack_name || "pack"}`,
+              quantity: Math.max(1, l.quantity), net: l.total as number, kind: "packing",
+            })),
+            ...input.programme.deliveries.map((d) => ({
+              product_name: "Delivery", job_name: `Delivery to ${d.name}${d.method_label ? ` (${d.method_label})` : ""}`,
+              quantity: 1, net: d.fee, kind: "delivery",
+            })),
+          ]
+        : [];
+      const subtotal = Math.round((items.reduce(
         (s, i) => s + Number(i.unit_price) * Number(i.quantity),
         0
-      );
+      ) + extraLines.reduce((s, l) => s + l.net, 0)) * 100) / 100;
 
       // Insert quote
       const { data: quote, error: qErr } = await supabase
@@ -130,6 +153,9 @@ export function useSaveCartAsQuote() {
           currency: cart.currency ?? "ZAR",
           subtotal,
           total_amount: subtotal,
+          ...(input.programme
+            ? { metadata: { programme_id: input.programme.id, programme_number: input.programme.number, deliveries: input.programme.deliveries } }
+            : {}),
         })
         .select("id, quote_number")
         .single();
@@ -148,6 +174,19 @@ export function useSaveCartAsQuote() {
         gross_price: Number(it.unit_price) * Number(it.quantity),
         product_snapshot: it.product_families ?? null,
         configuration: it.spec ?? null,
+      }));
+      extraLines.forEach((line, idx) => quoteItems.push({
+        quote_id: quote.id,
+        sequence_no: items.length + idx + 1,
+        product_family_id: null,
+        product_name: line.product_name,
+        job_name: line.job_name,
+        quantity: line.quantity,
+        unit_price: Math.round((line.net / line.quantity) * 100) / 100,
+        net_price: line.net,
+        gross_price: line.net,
+        product_snapshot: { programme_line: line.kind },
+        configuration: {},
       }));
       const { error: itemsErr } = await supabase.from("quote_items").insert(quoteItems);
       if (itemsErr) throw itemsErr;
@@ -233,17 +272,39 @@ export function useReactivateQuote() {
       if (itemsErr) throw itemsErr;
       if (!srcItems?.length) throw new Error("Source order has no items");
 
+      // A Build a Pack quote is ordered as one programme: its packing and
+      // per-location delivery come from the programme, so it needs the cart to itself.
+      const { data: srcOrder } = await supabase
+        .from("orders")
+        .select("metadata")
+        .eq("id", quote.source_order_id)
+        .maybeSingle();
+      const programmeMeta = (srcOrder?.metadata ?? {}) as { programme_id?: string; programme_name?: string };
+
       // Find or create active cart
       const { data: existingCart } = await supabase
         .from("orders")
-        .select("id")
+        .select("id, metadata, order_items(id, spec)")
         .eq("user_id", user.id)
         .eq("tenant_id", tenantId)
         .eq("order_status", "cart" as any)
         .limit(1)
         .maybeSingle();
 
+      const heldItems = (((existingCart as any)?.order_items ?? []) as { spec?: { programme_document_id?: string } | null }[]);
+      const cartHoldsProgramme = heldItems.some((i) => !!i.spec?.programme_document_id);
+      if (heldItems.length > 0 && (programmeMeta.programme_id || cartHoldsProgramme)) {
+        throw new Error("Your cart already has items in it. Check out or empty your cart first, then add this quote.");
+      }
+
       let cartId = existingCart?.id;
+      if (cartId && programmeMeta.programme_id) {
+        const { error: stampErr } = await supabase
+          .from("orders")
+          .update({ metadata: { ...((existingCart?.metadata as Record<string, unknown> | null) ?? {}), programme_id: programmeMeta.programme_id, programme_name: programmeMeta.programme_name ?? null, from_quote_id: quoteId } })
+          .eq("id", cartId);
+        if (stampErr) throw stampErr;
+      }
       if (!cartId) {
         const { data: newCart, error: ncErr } = await supabase
           .from("orders")
@@ -255,6 +316,9 @@ export function useReactivateQuote() {
             order_status: "cart" as any,
             total_price: 0,
             currency: quote.currency ?? "ZAR",
+            ...(programmeMeta.programme_id
+              ? { metadata: { programme_id: programmeMeta.programme_id, programme_name: programmeMeta.programme_name ?? null, from_quote_id: quoteId } }
+              : {}),
           })
           .select("id")
           .single();

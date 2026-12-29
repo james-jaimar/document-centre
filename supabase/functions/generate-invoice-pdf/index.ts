@@ -732,7 +732,17 @@ Deno.serve(async (req) => {
 
     /* ─── Items table ─── */
     const currency = (order.currency as string) ?? "ZAR";
-    const items = (jobs ?? []) as any[];
+    // Build a Pack packing charges are order adjustments: list them under the
+    // printed documents so the lines add up to the subtotal.
+    const { data: packingRows } = await admin.from("order_adjustments").select("description, amount, metadata, created_at")
+      .eq("order_id", order_id).eq("status", "active").contains("metadata", { programme_packing: true }).order("created_at");
+    const items = [
+      ...((jobs ?? []) as any[]),
+      ...((packingRows ?? []) as any[]).map((row) => ({
+        external_product_key: "PACK", job_name: row.description, product_name: row.description,
+        quantity: Number(row.metadata?.quantity) > 0 ? Number(row.metadata.quantity) : 1, net_price: Number(row.amount) || 0, configuration: {},
+      })),
+    ];
 
     // When VAT is off the VAT column is dropped and the description column
     // absorbs the freed width so the table still fills the page.

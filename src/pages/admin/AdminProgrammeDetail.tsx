@@ -2,6 +2,7 @@ import { useRef } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, Printer } from "lucide-react";
 import { useAdminProgramme } from "@/hooks/useProgrammes";
+import { useProgrammeLinks } from "@/hooks/useProgrammeOrdering";
 import { KittingSheets, PackingLists, ProductionSummary, ProgrammePrices, SHEET_CSS, printSheets } from "@/components/programmes/ProgrammeSheets";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -10,6 +11,7 @@ import { toast } from "sonner";
 export default function AdminProgrammeDetail() {
   const { id } = useParams();
   const { data, isLoading, isError, refetch } = useAdminProgramme(id);
+  const links = useProgrammeLinks(id, "staff");
   const production = useRef<HTMLDivElement>(null);
   const kitting = useRef<HTMLDivElement>(null);
   const packing = useRef<HTMLDivElement>(null);
@@ -24,7 +26,10 @@ export default function AdminProgrammeDetail() {
     <style>{SHEET_CSS}</style>
     <Link to="/admin/programmes" className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="mr-1 h-4 w-4" />Programmes</Link>
     <header className="flex flex-wrap items-end justify-between gap-4">
-      <div><h1 className="text-2xl font-bold text-foreground">{number} · {s.name}</h1><p className="text-muted-foreground">{s.customer.name || s.customer.email} · {s.documents.length} documents · {s.roll.totals.packs} packs · {s.roll.totals.items} printed items · {s.plan.locations.length} delivery locations</p></div>
+      <div><h1 className="text-2xl font-bold text-foreground">{number} · {s.name}</h1><p className="text-muted-foreground">{s.customer.name || s.customer.email} · {s.documents.length} documents · {s.roll.totals.packs} packs · {s.roll.totals.items} printed items · {s.plan.locations.length} delivery locations</p>
+        <p className="mt-1 text-sm">{links.data?.order ? <>Ordered: <Link className="font-medium text-primary underline" to={`/admin/orders/${links.data.order.id}`}>{links.data.order.order_number}</Link> — payment, production and dispatch per location are on the order.</>
+          : links.data?.quote ? <>Quoted: <Link className="font-medium text-primary underline" to={`/admin/quotes/${links.data.quote.id}`}>{links.data.quote.quote_number}</Link> ({links.data.quote.quote_status}) — not ordered yet.</>
+          : <span className="text-muted-foreground">Not ordered yet.</span>}</p></div>
       <div className="flex flex-wrap gap-2">
         <Button variant="outline" size="sm" onClick={() => print(production.current, "Production summary")}><Printer className="mr-2 h-4 w-4" />Production summary</Button>
         <Button variant="outline" size="sm" onClick={() => print(kitting.current, "Kitting sheets")}><Printer className="mr-2 h-4 w-4" />Kitting sheets</Button>

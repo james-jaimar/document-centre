@@ -240,7 +240,9 @@
 - [x] Stage 1 foundation: saved programmes, pack recipes, copy roll-up, delivery allocations and admin packing-price controls
 - [x] Stage 1 paperwork: submitted programme reference, frozen specification summary, production / kitting / per-location checking sheets
 - [ ] Stage 1 signed-in end-to-end check; order service deployed 29 Dec 2026 and Build a Pack enabled for Document Centre (set-up fees blank); waits on the owner's own signed-in test programme
-- [ ] Stage 2 order/payment and live shipping hand-off; not enabled until priced, serviceable checkout and PSP paperwork pass the release gate
+- [x] Stage 2 built (29 Dec 2026): Order now (programme → cart → checkout with per-location delivery, packing lines, optional PO) and Save as quote (quote with packing and delivery, reorderable as the same programme); customer summary replaces printer paperwork; packing listed on invoices; order service and invoice service deployed; 18 programme tests pass
+- [ ] Stage 2 signed-in end-to-end check by the owner: order one programme by EFT and save one as a quote; confirm delivery prices per location, the pro forma/invoice lines and the dispatch panel per location
+- [ ] Stage 2 follow-up: show each location's pack breakdown on the order's dispatch panel (today it is on the programme's packing lists in admin); tune product weights and delivery rates with the owner
 - [ ] Stage 3 repeated cohorts, saved templates and CSV allocations; follows Stage 2 approval
 
 ## Perfect-bound laptop experience (2026-12-29)

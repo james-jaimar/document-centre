@@ -128,7 +128,10 @@ export function validatePlan(plan: ProgrammePlan): PlanIssue[] {
     const label = l.name || "A delivery location";
     if (!l.id) add("locations", "A location has no identity. Remove it and add it again.");
     if (!l.name) add("locations", "Give every delivery location a name.");
-    if (!l.contact_name || !l.phone || !l.line1 || !l.city || !l.postal_code) add("locations", `${label}: add the contact person, phone number, street address, city and postal code.`);
+    // Same gate the order service applies to a delivery address, so a finished programme can always be ordered.
+    if (!l.contact_name || !l.phone || !l.line1 || !l.city || !l.province || !l.postal_code) add("locations", `${label}: add the contact person, phone number, street address, city, province and postal code.`);
+    else if (!/^\d{9,15}$/.test(l.phone.replace(/[^\d]/g, ""))) add("locations", `${label}: enter a valid phone number.`);
+    else if (!/^\d{4}$/.test(l.postal_code.replace(/\s+/g, ""))) add("locations", `${label}: enter a 4-digit postal code.`);
     const numbers = [...Object.entries(l.packs), ...Object.entries(l.loose)];
     if (numbers.some(([, v]) => !isCount(v))) add("locations", `${label}: quantities must be whole numbers.`);
     if (Object.keys(l.packs).some((id) => !plan.packs.some((p) => p.id === id)) || Object.keys(l.loose).some((id) => !docIds.has(id))) add("locations", `${label} still lists a pack or document that was removed.`);
@@ -230,4 +233,65 @@ export function buildSnapshot(input: {
     currency: /^[A-Z]{3}$/.test(input.currency) ? input.currency : "ZAR", plan, roll, documents, packing,
     totals: { print, packing: packing.total, before_delivery: print !== null && packing.total !== null ? money(print + packing.total) : null },
   };
+}
+
+/* ── Ordering ─────────────────────────────────────────────── */
+
+export interface ProgrammeOrderLine { document_id: string | null | undefined; quantity: number }
+export interface ProgrammeConsignment {
+  location_id: string; name: string; packs: number; items: number;
+  address: { contact_name: string; company_name: string; phone: string; line1: string; line2: string; suburb: string; city: string; province: string; postal_code: string; country: string; instructions: string };
+  /** line_no = 1-based position of the order line that prints this document. */
+  allocations: { line_no: number; document_id: string; product_name: string; quantity: number }[];
+}
+
+/**
+ * Turns a finished programme into delivery consignments, one per location, and
+ * checks the order lines print exactly what the programme needs: every document
+ * once, at its combined copy count. The programme decides what goes where.
+ */
+export function programmeOrderPlan(plan: ProgrammePlan, lines: ProgrammeOrderLine[]): { error: string } | { consignments: ProgrammeConsignment[] } {
+  const issues = validatePlan(plan);
+  if (issues.length) return { error: issues[0].message };
+  const roll = rollUp(plan);
+  const reload = "Open the programme and choose Order now again.";
+  const lineOf = new Map<string, number>();
+  for (const [i, line] of lines.entries()) {
+    const doc = plan.documents.find((d) => d.id === line.document_id);
+    if (!doc) return { error: "Your cart holds an item that is not part of this programme. Order it separately first." };
+    if (lineOf.has(doc.id)) return { error: `"${doc.name}" is in your cart twice. ${reload}` };
+    const need = roll.documents.find((r) => r.id === doc.id)?.total ?? 0;
+    if (Number(line.quantity) !== need) return { error: `"${doc.name}" needs ${need} copies for this programme, but your cart has ${Number(line.quantity) || 0}. ${reload}` };
+    lineOf.set(doc.id, i + 1);
+  }
+  const missing = plan.documents.find((d) => !lineOf.has(d.id));
+  if (missing) return { error: `"${missing.name}" is missing from your cart. ${reload}` };
+  const consignments = plan.locations.flatMap((l) => {
+    const r = roll.locations.find((x) => x.id === l.id);
+    if (!r || r.items < 1) return [];
+    return [{
+      location_id: l.id, name: l.name, packs: r.packs, items: r.items,
+      address: {
+        contact_name: l.contact_name, company_name: l.name, phone: l.phone, line1: l.line1, line2: l.line2, suburb: l.suburb, city: l.city,
+        province: l.province, postal_code: l.postal_code, country: "South Africa",
+        instructions: [l.needed_by ? `Required by ${l.needed_by}` : "", l.notes].filter(Boolean).join(". ").slice(0, 500),
+      },
+      allocations: plan.documents.filter((d) => r.documents[d.id] > 0)
+        .map((d) => ({ line_no: lineOf.get(d.id) as number, document_id: d.id, product_name: d.name, quantity: r.documents[d.id] })),
+    }];
+  });
+  if (!consignments.length) return { error: "Nothing in this programme is allocated to a delivery location." };
+  return { consignments };
+}
+
+/**
+ * Packing to charge on an order or quote: the frozen charges once a programme has
+ * been submitted, the shop's current prices before. Never a guessed figure.
+ */
+export function orderPacking(plan: ProgrammePlan, frozen: PackingResult | null | undefined, prices: PackingPrices): { error: string } | { total: number; lines: PackingLine[] } {
+  const packing = frozen ?? packingCharges(plan, prices);
+  if (packing.issues?.length) return { error: packing.issues[0] };
+  const unpriced = packing.lines.find((l) => l.total === null);
+  if (unpriced || packing.total === null) return { error: `"${unpriced?.description ?? "Packing"}" has no price yet, so this programme cannot be ordered online. Please ask us to confirm it.` };
+  return { total: packing.total, lines: packing.lines };
 }

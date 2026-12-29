@@ -54,7 +54,7 @@ export function useCartItemCount() {
 /**
  * Get or create the cart order, returning its ID.
  */
-async function getOrCreateCartId(
+export async function getOrCreateCartId(
   userId: string,
   tenantId: string,
   appId: string | null,
@@ -447,6 +447,12 @@ export function usePlaceOrder() {
       /** Fixed-price sample pack: the server prices it, delivery included. */
       samplePack?: boolean;
       /**
+       * Build a Pack: this cart is one programme. The server works out the
+       * consignments and packing itself; `consignments` only carries the
+       * delivery price per location (addressId = the programme location).
+       */
+      programme?: { id: string; packingAmount: number };
+      /**
        * Split delivery: one entry per destination. line_no is the 1-based
        * cart-line position (= job sequence). The server checks every copy is
        * allocated exactly once and the fees add up to deliveryAmount.
@@ -670,6 +676,7 @@ export function usePlaceOrder() {
           configuration: configurationWithPreview,
           product_snapshot,
           production_specs,
+          programme_document_id: input.programme ? (item.spec?.programme_document_id ?? null) : undefined,
           ...(Number.isFinite(stampedGrams) && stampedGrams > 0
             ? {
                 weight_kg: stampedGrams / 1000,
@@ -768,7 +775,9 @@ export function usePlaceOrder() {
         console.warn("[placeOrder] Document processing setup failed (non-blocking):", e);
       }
 
-      const subtotal = jobs.reduce((sum: number, j: any) => sum + j.net_price, 0);
+      // Packing for a programme is charged beside the printed documents.
+      const packingAmount = input.programme ? Math.max(0, Number(input.programme.packingAmount) || 0) : 0;
+      const subtotal = Math.round((jobs.reduce((sum: number, j: any) => sum + j.net_price, 0) + packingAmount) * 100) / 100;
 
       // Resolve effective tax config: branch override → tenant default.
       const taxCfg = await resolveBranchTax(
@@ -885,7 +894,17 @@ export function usePlaceOrder() {
             amount_due: totalAmount,
           },
           delivery_address: input.deliveryMethod === "delivery" ? input.deliveryAddress : undefined,
-          consignments: input.deliveryMethod === "delivery" && input.consignments?.length
+          programme: input.programme
+            ? {
+                id: input.programme.id,
+                packing_amount: packingAmount,
+                deliveries: (input.consignments ?? []).map((c) => ({
+                  location_id: c.addressId ?? "", fee: c.fee, method_label: c.methodLabel ?? null,
+                  zone_code: c.zoneCode ?? null, billable_kg: c.billableKg ?? null,
+                })),
+              }
+            : undefined,
+          consignments: !input.programme && input.deliveryMethod === "delivery" && input.consignments?.length
             ? input.consignments.map((c) => ({
                 source_address_id: c.addressId ?? null,
                 address: c.address,

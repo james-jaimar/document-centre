@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
-import { AlertTriangle, ArrowLeft, ArrowRight, Check, Copy, Loader2, Plus, Printer, Trash2 } from "lucide-react";
-import { useBuildAPackEnabled, usePackingPrices, useProgramme, useProgrammeActions } from "@/hooks/useProgrammes";
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { AlertTriangle, ArrowLeft, ArrowRight, Check, Copy, FileText, Loader2, Plus, ShoppingCart, Trash2 } from "lucide-react";
+import { useBuildAPackEnabled, usePackingPrices, useProgramme, useProgrammeActions, type Programme } from "@/hooks/useProgrammes";
 import { useBookshelf, type BookshelfItem } from "@/hooks/useBookshelf";
 import { useCustomerAddresses } from "@/hooks/useCustomerAddresses";
 import { useAuth } from "@/hooks/useAuth";
@@ -13,7 +13,8 @@ import { usePriceDisplay } from "@/lib/tax/usePriceDisplay";
 import { formatPrice } from "@/lib/formatCurrency";
 import { BookshelfCover } from "@/components/customer/BookshelfRow";
 import { ProgrammeDocPrice } from "@/components/programmes/ProgrammeDocPrice";
-import { PackingLists, ProductionSummary, ProgrammePrices, SHEET_CSS, printSheets } from "@/components/programmes/ProgrammeSheets";
+import { ProgrammeOverview } from "@/components/programmes/ProgrammeOverview";
+import { useProgrammeLinks, useProgrammeOrdering } from "@/hooks/useProgrammeOrdering";
 import { PACKING_METHODS, PACKING_OPTIONS, packingCharges, rollUp, validatePlan, type PriceEstimate, type ProgrammeLocation, type ProgrammePack, type ProgrammePlan } from "@/lib/programmes/rules";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -41,7 +42,10 @@ export default function ProgrammeBuilder() {
   const { id } = useParams();
   const enabled = useBuildAPackEnabled();
   const programme = useProgramme(id);
-  const { save, submit } = useProgrammeActions();
+  const { save } = useProgrammeActions();
+  const navigate = useNavigate();
+  const ordering = useProgrammeOrdering();
+  const links = useProgrammeLinks(id);
   const shelf = useBookshelf();
   const prices = usePackingPrices();
   const { user } = useAuth();
@@ -62,7 +66,6 @@ export default function ProgrammeBuilder() {
   const generation = useRef(0);
   const updatedAt = useRef("");
   const saveQueue = useRef<Promise<unknown>>(Promise.resolve());
-  const sheetRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (programme.data && !draft) { updatedAt.current = programme.data.updated_at; setDraft({ name: programme.data.name, reference: programme.data.reference ?? "", needed_by: programme.data.needed_by ?? "", plan: programme.data.plan }); }
   }, [programme.data, draft]);
@@ -109,18 +112,49 @@ export default function ProgrammeBuilder() {
   if (enabled.isError || programme.isError) return <div className="space-y-3"><p className="text-destructive">Could not load this programme.</p><Button variant="outline" onClick={() => { enabled.refetch(); programme.refetch(); }}>Retry</Button></div>;
   if (!programme.data) return <div className="space-y-3"><p>This programme could not be found.</p><Button asChild variant="outline"><Link to={tenantPath("programmes")}>Back to Build a Pack</Link></Button></div>;
 
-  // Submitted: the frozen record, read-only.
+  const busy = ordering.toCart.isPending || ordering.toQuote.isPending;
+  const shelfRevisions = Object.fromEntries((shelf.data ?? []).map((i) => [i.id, i.revision]));
+  type Estimates = Record<string, PriceEstimate | null | undefined>;
+  const orderNow = async (row: Programme, estimateByDoc: Estimates) => {
+    if (!prices.data) return;
+    try {
+      await ordering.toCart.mutateAsync({ programme: row, estimates: estimateByDoc, shelfRevisions, packingPrices: prices.data });
+      navigate(tenantPath("checkout"));
+    } catch (error) { toast.error(error instanceof Error ? error.message : "Could not add this programme to your cart"); }
+  };
+  const saveQuote = async (row: Programme, estimateByDoc: Estimates) => {
+    if (!prices.data) return;
+    try {
+      const quote = await ordering.toQuote.mutateAsync({ programme: row, estimates: estimateByDoc, shelfRevisions, packingPrices: prices.data });
+      toast.success(`Quote ${quote.quote_number} saved`);
+      navigate(tenantPath(`quotes/${quote.id}`));
+    } catch (error) { toast.error(error instanceof Error ? error.message : "Could not save this quote"); await programme.refetch(); }
+  };
+  const orderButtons = (disabled: boolean, onQuote: () => void, onOrder: () => void) => <>
+    <Button variant="outline" size="lg" disabled={disabled || busy} onClick={onQuote}>{ordering.toQuote.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileText className="mr-2 h-4 w-4" />}Save as quote</Button>
+    <Button size="lg" disabled={disabled || busy} onClick={onOrder}>{ordering.toCart.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <ShoppingCart className="mr-2 h-4 w-4" />}Order now</Button>
+  </>;
+
+  // Finalised: the customer's summary, with its quote or order. The shop's
+  // production and packing paperwork stays in the admin area.
   if (programme.data.status !== "draft" && programme.data.snapshot) {
     const s = programme.data.snapshot; const number = programme.data.programme_number ?? "";
+    const order = links.data?.order; const quote = links.data?.quote;
+    const quoteOpen = quote && (quote.quote_status === "active" || quote.quote_status === "approved");
+    const frozen = Object.fromEntries(s.documents.map((d) => [d.id, d.estimate]));
+    const status = order ? { label: `Ordered · ${order.order_number}`, detail: "This programme has been ordered. Follow its payment, production and delivery to each location on the order.", done: true }
+      : quoteOpen ? { label: `Quoted · ${quote.quote_number}`, detail: `Your quote is ready to share for approval${quote.valid_until ? ` and is valid until ${new Date(quote.valid_until).toLocaleDateString()}` : ""}. Open it to download the PDF or to order.` }
+      : { label: "Ready to order", detail: "This programme is finalised. Order it now, or save it as a quote to get it approved first." };
     return <div className="min-w-0 space-y-6">
-      <style>{SHEET_CSS}</style>
       <Link to={tenantPath("programmes")} className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="mr-1 h-4 w-4" />Build a Pack</Link>
-      <header className="flex flex-wrap items-center justify-between gap-4">
-        <div><h1 className="break-words text-2xl font-bold">{s.name}</h1><p className="mt-1 text-sm text-muted-foreground">{number} · Submitted · {s.roll.totals.packs} packs · {s.roll.totals.items} printed items</p></div>
-        <Button variant="outline" onClick={() => { if (!printSheets(sheetRef.current, `${number} ${s.name}`)) toast.error("Allow pop-ups to print your programme summary."); }}><Printer className="mr-2 h-4 w-4" />Print summary</Button>
-      </header>
-      <p className="max-w-2xl text-sm text-muted-foreground">We have your programme. Delivery to each location is confirmed with you before anything is printed.</p>
-      <div ref={sheetRef} className="programme-sheet overflow-x-auto"><ProgrammePrices s={s} show={toGross} suffix={inclSuffix} /><ProductionSummary s={s} number={number} /><PackingLists s={s} number={number} /></div>
+      <ProgrammeOverview s={s} number={number} status={status} show={toGross} suffix={inclSuffix}
+        delivery={order ? "On your order" : quoteOpen ? "On your quote" : "Priced at checkout"}
+        actions={links.isLoading ? <Skeleton className="h-11 w-40" />
+          : order ? <Button asChild size="lg"><Link to={tenantPath(`orders/${order.id}`)}>View order<ArrowRight className="ml-2 h-4 w-4" /></Link></Button>
+          : quoteOpen ? <Button asChild size="lg"><Link to={tenantPath(`quotes/${quote.id}`)}>View quote<ArrowRight className="ml-2 h-4 w-4" /></Link></Button>
+          : orderButtons(prices.isLoading || shelf.isLoading, () => saveQuote(programme.data as Programme, frozen), () => orderNow(programme.data as Programme, frozen))} />
+      {busy && <p className="text-sm text-muted-foreground" role="status">{ordering.progress || "Working…"}</p>}
+      {!order && <p className="text-sm text-muted-foreground">Need to change something? Go back to Build a Pack and copy this programme to make a new version.</p>}
     </div>;
   }
   if (!draft || !plan || !roll) return <Skeleton className="h-64 w-full" />;
@@ -150,14 +184,15 @@ export default function ProgrammeBuilder() {
   const staleIssues = plan.documents.flatMap(d => { const item = shelfById.get(d.bookshelf_item_id); return !item ? [`"${d.name}" is no longer on your bookshelf.`] : item.revision !== d.revision ? [`"${d.name}" has changed. Use its latest version in Documents.`] : []; });
   const blockers = [...staleIssues, ...issues.map((i) => i.message), ...(packing?.issues ?? [])];
 
-  const finish = async () => {
+  const liveEstimates = Object.fromEntries(plan.documents.map((d) => [d.id, estimates[d.id]?.estimate ?? null]));
+  const unpriced = !pricesLoading && beforeDelivery === null;
+  const startOrder = async (action: (row: Programme, e: Estimates) => Promise<void>) => {
     if (blockers.length || !id) return;
     if (!(await persist(draft))) { toast.error("Could not save your programme. Check your connection and try again."); return; }
-    try {
-      const result = await submit.mutateAsync({ id, currency, estimates: Object.fromEntries(plan.documents.map((d) => [d.id, estimates[d.id]?.estimate ?? null])) });
-      toast.success(`Programme ${result.programme_number} submitted`);
-      await programme.refetch();
-    } catch (error) { toast.error(error instanceof Error ? error.message : "Could not submit this programme"); }
+    // Order from the saved programme, so the cart always matches what is stored.
+    const fresh = await programme.refetch();
+    if (!fresh.data) { toast.error("Could not load your programme. Try again."); return; }
+    await action(fresh.data, liveEstimates);
   };
 
   return <div className="min-w-0 space-y-6">
@@ -254,7 +289,7 @@ export default function ProgrammeBuilder() {
 
     {step === "review" && <section className="space-y-6">
       {plan.documents.map((d) => { const item = shelfById.get(d.bookshelf_item_id); const total = roll.documents.find((r) => r.id === d.id)?.total ?? 0; return item ? <ProgrammeDocPrice key={d.id} docId={d.id} item={item} quantity={total} currency={currency} baseCurrency={baseCurrency} branchId={activeBranch?.id ?? branchId ?? null} onPrice={onPrice} /> : null; })}
-      {blockers.length > 0 && <div className="rounded-lg border border-destructive/40 bg-destructive/5 p-4" role="alert"><p className="flex items-center gap-2 font-medium text-destructive"><AlertTriangle className="h-4 w-4" />Fix these before you submit</p><ul className="mt-2 list-disc space-y-1 pl-5 text-sm">{[...new Set(blockers)].map((m) => <li key={m}>{m}</li>)}</ul></div>}
+      {blockers.length > 0 && <div className="rounded-lg border border-destructive/40 bg-destructive/5 p-4" role="alert"><p className="flex items-center gap-2 font-medium text-destructive"><AlertTriangle className="h-4 w-4" />Fix these before you order</p><ul className="mt-2 list-disc space-y-1 pl-5 text-sm">{[...new Set(blockers)].map((m) => <li key={m}>{m}</li>)}</ul></div>}
       <div><h2 className="mb-2 text-base font-semibold">Printing{inclSuffix ? ` (${inclSuffix})` : ""}</h2>
         <div className="overflow-x-auto"><table className="w-full min-w-[30rem] text-sm"><thead><tr className="border-b border-border text-left text-muted-foreground"><th className="py-2 font-medium">Document</th><th className="py-2 text-right font-medium">Copies</th><th className="py-2 text-right font-medium">Each</th><th className="py-2 text-right font-medium">Total</th></tr></thead>
           <tbody>{roll.documents.map((d) => { const e = estimates[d.id]; return <tr key={d.id} className="border-b border-border"><td className="py-2 pr-3">{docName(d.id)}</td><td className="py-2 text-right tabular-nums">{d.total}</td><td className="py-2 text-right tabular-nums">{e?.estimate ? money(e.estimate.unit) : "—"}</td><td className="py-2 text-right tabular-nums">{!e || e.loading ? "Calculating…" : money(e.estimate?.total ?? null)}</td></tr>; })}</tbody></table></div>
@@ -262,10 +297,12 @@ export default function ProgrammeBuilder() {
       <div><h2 className="mb-2 text-base font-semibold">Packing</h2>
         {packing?.lines.length ? <ul className="divide-y divide-border border-y border-border text-sm">{packing.lines.map((l, i) => <li key={i} className="flex items-center justify-between gap-3 py-2"><span className="min-w-0 break-words">{l.description} — {l.pack_name || "Unnamed pack"} × {l.quantity}</span><span className="tabular-nums">{money(l.total)}</span></li>)}</ul> : <p className="text-sm text-muted-foreground">No packs yet.</p>}</div>
       <div><h2 className="mb-2 text-base font-semibold">Delivery</h2>
-        <ul className="divide-y divide-border border-y border-border text-sm">{plan.locations.map((l) => { const r = roll.locations.find((x) => x.id === l.id); return <li key={l.id} className="flex items-center justify-between gap-3 py-2"><span className="min-w-0 break-words">{l.name || "Unnamed location"} — {r?.packs ?? 0} packs, {r?.items ?? 0} items{l.city ? ` · ${l.city}` : ""}</span><span>To be confirmed</span></li>; })}</ul>
-        <p className="mt-2 text-xs text-muted-foreground">Delivery is quoted for each location after you submit, before anything is printed.</p></div>
-      <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border pt-4"><div><p className="text-sm text-muted-foreground">Total before delivery{inclSuffix ? ` (${inclSuffix})` : ""}</p><p className="text-2xl font-bold tabular-nums">{pricesLoading ? "Calculating…" : money(beforeDelivery)}</p>{!pricesLoading && beforeDelivery === null && <p className="text-xs text-muted-foreground">Some items will be priced for you after you submit.</p>}</div>
-        <Button size="lg" disabled={blockers.length > 0 || pricesLoading || prices.isLoading || prices.isError || shelf.isError || submit.isPending || saveState === "saving"} onClick={finish}>{submit.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Submit programme</Button></div>
+        <ul className="divide-y divide-border border-y border-border text-sm">{plan.locations.map((l) => { const r = roll.locations.find((x) => x.id === l.id); return <li key={l.id} className="flex items-center justify-between gap-3 py-2"><span className="min-w-0 break-words">{l.name || "Unnamed location"} — {r?.packs ?? 0} packs, {r?.items ?? 0} items{l.city ? ` · ${l.city}` : ""}</span><span className="text-muted-foreground">Priced next</span></li>; })}</ul>
+        <p className="mt-2 text-xs text-muted-foreground">Delivery is priced for each location from its address and the weight of its parcel — at checkout when you order, and on your quote when you save one.</p></div>
+      <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border pt-4"><div><p className="text-sm text-muted-foreground">Total before delivery{inclSuffix ? ` (${inclSuffix})` : ""}</p><p className="text-2xl font-bold tabular-nums">{pricesLoading ? "Calculating…" : money(beforeDelivery)}</p>{unpriced && <p className="max-w-sm text-xs text-muted-foreground">An item here has no online price yet, so this programme cannot be ordered or quoted online. Please get in touch and we will price it for you.</p>}</div>
+        <div className="flex flex-wrap items-center gap-2">{orderButtons(blockers.length > 0 || pricesLoading || unpriced || prices.isLoading || prices.isError || shelf.isError || saveState === "saving", () => void startOrder(saveQuote), () => void startOrder(orderNow))}</div></div>
+      {busy && <p className="text-sm text-muted-foreground" role="status">{ordering.progress || "Working…"}</p>}
+      <p className="text-xs text-muted-foreground">Order now takes you to checkout to confirm delivery, add a purchase order number and choose how to pay, including EFT against an invoice. Save as quote gives you a quote to share for approval, which you can order from later.</p>
     </section>}
 
     </ProgrammeWorkspace>

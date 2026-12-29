@@ -27,24 +27,24 @@
 - Compute perfect-bound spine width in the shared spine helper (sheets × paper caliper + glue allowance) for preview and guidance only; never feed it into pricing.
 - Keep perfect-bound covers as versioned document-ID selections separate from body sections; resolve frozen cover assets in production and remap IDs on cart/bookshelf copies so covers cannot consume inner pages or share deletable originals.
 - Price full-wrap printing/stock with an explicit admin-authored per-book cover option, separate from body clicks and binding; require explicit production readiness before ordering so undeployed cover assembly cannot silently produce body-only jobs.
-- Keep cover placement maths (frame fills trim+bleed at scale 1, mm offsets y-down) mirrored between workflow.placementFrame and pdf-server placement_frame; previews and the compositor must agree, and artwork is clipped to its own panel.
+- Keep cover placement maths (frame fills trim+bleed at scale 1, mm offsets y-down) mirrored between workflow.placementFrame and pdf-server placement_frame; previews and the compositor must agree; artwork is clipped to its own panel.
 - Preview perfect-bound covers from browser rasters of the cover PDF's artwork box (TrimBox, or BleedBox with ~3 mm bleed), mirroring pdf-server artwork_box; server thumbnails are unreliable for covers cut from larger sheets.
 - Save placed orders to the bookshelf by rebuilding the snapshot from the job's frozen production assets (merge directives + cover asset IDs) in order-engine; checkout cleans up cart drafts, and placed orders may only create, never revise.
 - Treat perfect-bound cover PDFs as placed artwork: checkout must not size-normalise them, and production, bookshelf and order previews read the cover asset's original upload, so print and previews match what Cover Studio placed.
 
 - Render folded leaflets in WebGL (FoldedLeaflet3D) from the physical hinge plan in src/lib/brochure/fold3d.ts with no classic CSS fallback (owner rejected it); true hinges avoid CSS depth hacks.
 - Save guided perfect-bound bookshelf fronts once as `snapshot.cover_thumbnail_path` (browser-rendered JPEG, set via owner-checked `set_bookshelf_cover_thumbnail` RPC) and show it instead of rasterising the cover PDF; revisions rebuild the snapshot so the image regenerates. Display only.
-- Never fetch() a `data:` URL to build an upload Blob — production CSP `connect-src` treats it as a network request and refuses it; decode base64 in memory (src/lib/dataUrlToBlob.ts) so uploads to S3 stay CSP-clean.
+- Never fetch() a `data:` URL to build an upload Blob — production CSP `connect-src` refuses it; decode base64 in memory (src/lib/dataUrlToBlob.ts) so uploads to S3 stay CSP-clean.
 - Split delivery keeps one print run per job (tier price on full quantity) and stores one `order_consignments` row per destination, validated in order-engine (`consignments.ts`: every copy allocated once, fees sum to delivery); staff dispatch each via the `dispatch_order_consignment` RPC and the last one moves the order to dispatched through the normal status flow so customer emails stay in one place.
 - Company address books are `customer_addresses` rows with `company_id`; RLS lets company members read and main contacts (`is_primary_contact`) manage them, while personal rows require `company_id IS NULL`.
 - Serve the standalone Document Centre site (`marketing-site/`, built into `public/site-preview/`) directly on `document-centre.com` marketing paths via `documentCentreSite.ts` before `bootstrapApp.tsx`, isolating its CSS/router while keeping `/platform/site-preview`, `printshopsoftware.net`, `/t/*` and `*.document-centre.com`.
-- Snap the marketing homepage one viewport per section only on screens ≥1001px wide and ≥600px tall (html.home-snap toggled by Home); phones keep natural scrolling so long sections never trap users.
+- Snap the marketing homepage one viewport per section only on screens ≥1001px wide and ≥600px tall (html.home-snap toggled by Home); phones scroll naturally, so long sections never trap users.
 
 - Put staged marketing intro/closing backgrounds on full-width page-band/closing-band sections, retaining grid/copy classes on inner wraps; shared foundations.css prevents constrained backgrounds and preserves page-specific layouts.
 - Send staged marketing enquiries straight to the shared submit-contact edge function via fetch with the publishable key (marketing-site/src/config.ts); one stored, spam-filtered pipeline serves both sites.
-- Treat printshopsoftware.net as a platform host (tenantUrl.isPlatformHost, useTenantFromHost bail-out) so it serves the platform landing at `/`; it must never be looked up as a tenant custom domain.
+- Treat printshopsoftware.net as a platform host (tenantUrl.isPlatformHost, useTenantFromHost bail-out); never look it up as a tenant custom domain.
 - Select public marketing name and logo through the shared presentation-only marketingBrand/MarketingLogo helpers by hostname; reuse existing pages so branding cannot change tenant routing, legal entity details or print-service staging.
-- Serve public marketing media (logo, favicon) as files bundled by Vite from src/assets or public; Lovable Asset pointers resolve through a /__l5e/ preview proxy that AWS Amplify does not serve, so they 404 on custom domains.
+- Serve public marketing media (logo, favicon) as Vite-bundled files from src/assets or public; Lovable Asset pointers 404 on Amplify custom domains.
 
 - Keep public tenant plan defaults and display fallbacks in subscriptionPlans; Stripe sync and tenant checkout share _shared/subscription-pricing validation, replacing catalogue prices only and never repricing existing subscriptions.
 - Keep public marketing guides as typed data in src/content/guides.ts rendered by /guides and /guides/:slug, with per-page meta via GuideMetadata; add each new slug to the software sitemaps only (see sitemap rule).
@@ -64,3 +64,4 @@
 - Offer clear acetate/PVC front sheets as a separate `front_sheet` finishing category and option, resolved via the pure orders/frontSheet helpers; a cover with its own clear front suppresses it so it is never charged or drawn twice.
 
 - Share pack rules and pricing inputs; optimistic saves prevent tab conflicts.
+- Order/quote programmes through the normal cart and checkout (cart `metadata.programme_id`); order-engine rebuilds consignments and packing itself.

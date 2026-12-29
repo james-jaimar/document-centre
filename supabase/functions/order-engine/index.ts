@@ -5,7 +5,7 @@ import { activateHeldOrder as activateHeldOrderShared } from "../_shared/activat
 import { mirrorSupplierOrders } from "../_shared/supplier-mirror.ts";
 import { artworkRevision } from "./artwork-revision.ts";
 import { bookshelfOperation } from "./bookshelf.ts";
-import { programmeOperation } from "./programmes.ts";
+import { programmeOperation, programmeOrderContext, packingAdjustmentRows, type ProgrammeOrder } from "./programmes.ts";
 import { fontBlocker, type FontGateDoc } from "./font-gate.ts";
 
 const corsHeaders = {
@@ -549,6 +549,21 @@ async function createOrderWithJobs(
   const fulMsg = await checkFulfilmentAllowed(admin, tenant_id, branch_id, resolvedFulfilment);
   if (fulMsg) return err(fulMsg);
 
+  // Build a Pack: the programme, not the browser, decides the copies per
+  // document, what goes to each location and the packing charge.
+  let programmeOrder: ProgrammeOrder | null = null;
+  if (payload.programme) {
+    if (payload.sample_pack === true) return err("A sample pack cannot be part of a programme");
+    if (resolvedFulfilment !== "delivery" || !delivery_address || typeof delivery_address !== "object") return err("A programme is delivered to its delivery locations");
+    if (!order || typeof order !== "object") return err("Missing order details");
+    const checked = await programmeOrderContext(admin, userId, tenant_id, payload, validateDeliveryAddress);
+    if ("error" in checked) return err(checked.error);
+    programmeOrder = checked;
+    // The order's headline address is the first location; each location has its own consignment.
+    const first = checked.consignments[0].address as Record<string, unknown>;
+    for (const key of ["contact_name", "company_name", "line1", "line2", "city", "province", "postal_code", "phone", "email"]) delivery_address[key] = first[key] ?? null;
+  }
+
   // Address gate — the browser is not the only check. A delivery order must
   // carry a deliverable address (someone to receive it, a street, a town, a
   // province, a valid postal code and a way to contact them).
@@ -564,13 +579,13 @@ async function createOrderWithJobs(
 
   // Split delivery: every copy of every job must go to exactly one address,
   // and the per-address fees must add up to the delivery charge.
-  const consignments = Array.isArray(payload.consignments) && payload.consignments.length
+  const consignments = programmeOrder ? programmeOrder.consignments : Array.isArray(payload.consignments) && payload.consignments.length
     ? (payload.consignments as ConsignmentInput[]).map((c) => ({
         ...c,
         address: { ...(c?.address ?? {}), email: (c?.address as any)?.email || customer.email },
       }))
     : null;
-  if (consignments) {
+  if (consignments && !programmeOrder) {
     if (resolvedFulfilment !== "delivery") return err("Split delivery needs the delivery option");
     const splitMsg = validateConsignments(
       consignments,
@@ -700,6 +715,17 @@ async function createOrderWithJobs(
   }
 
 
+  // Build a Pack: finalise the programme last, once every gate has passed, so a
+  // refused order never freezes a draft. The order then carries its number.
+  let programmeRef: { programme_id: string; programme_number: string; programme_name: string } | null = null;
+  if (programmeOrder) {
+    try {
+      programmeRef = await programmeOrder.finalise();
+    } catch (e) {
+      return err(e instanceof Error ? e.message : "Could not finalise this programme");
+    }
+  }
+
   // If this cart already produced a held order (customer bounced off the
   // gateway and came back), cancel it so we don't stack duplicates.
   const cartOrderId = order?.metadata?.cart_order_id ?? null;
@@ -755,6 +781,7 @@ async function createOrderWithJobs(
       cost_centre: order?.cost_centre || null,
       metadata: {
         ...(order?.metadata || {}),
+        ...(programmeRef ?? {}),
         ...(holdForPayment ? { payment_hold: true, held_at: new Date().toISOString() } : {}),
         ...(paymentMethod ? { payment_method: paymentMethod } : {}),
         ...(creditTerms
@@ -911,6 +938,19 @@ async function createOrderWithJobs(
     if (consErr) {
       console.error("[order-engine] consignments_insert failed", consErr);
       return err(`consignments_insert failed: ${consErr.message}`);
+    }
+  }
+
+  // Build a Pack: packing is charged as adjustment lines, because the order
+  // total is recomputed from jobs + adjustments.
+  if (programmeOrder && programmeRef) {
+    const rows = packingAdjustmentRows(newOrder.id, userId ?? null, programmeRef.programme_id, programmeOrder.packingLines);
+    if (rows.length) {
+      const { error: packErr } = await admin.from("order_adjustments").insert(rows);
+      if (packErr) {
+        console.error("[order-engine] programme_packing_insert failed", packErr);
+        return err(`programme_packing_insert failed: ${packErr.message}`);
+      }
     }
   }
 

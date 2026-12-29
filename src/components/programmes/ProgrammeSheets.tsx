@@ -88,12 +88,12 @@ export function ProgrammePrices({ s, show = (n) => n, suffix = "" }: { s: Progra
   const money = (n: number | null) => (n === null ? "To be confirmed" : formatPrice(show(n), s.currency));
   return <section>
     <h2>Price summary{suffix ? ` (${suffix})` : ""}</h2>
-    <p className="meta">Printing is priced once per document at its combined copy count. Print prices are the estimate shown when the programme was submitted.</p>
+    <p className="meta">Printing is priced once per document at its combined copy count. Print prices are those on the order, or on the quote if it has not been ordered yet.</p>
     <table><thead><tr><th>Item</th><th className="num">Quantity</th><th className="num">Each</th><th className="num">Total</th></tr></thead>
       <tbody>
         {s.documents.map((d) => <tr key={d.id}><td>{d.name}</td><td className="num">{d.total}</td><td className="num">{d.estimate ? money(d.estimate.unit) : "—"}</td><td className="num">{money(d.estimate?.total ?? null)}</td></tr>)}
         {s.packing.lines.map((l, i) => <tr key={i}><td>{l.description} — {l.pack_name}{l.setup ? ` (includes ${formatPrice(show(l.setup), s.currency)} set-up)` : ""}</td><td className="num">{l.quantity}</td><td className="num">{l.per_pack === null ? "—" : money(l.per_pack)}</td><td className="num">{money(l.total)}</td></tr>)}
-        <tr><td colSpan={3}>Delivery to {s.plan.locations.length} {s.plan.locations.length === 1 ? "location" : "locations"}</td><td className="num">To be confirmed</td></tr>
+        <tr><td colSpan={3}>Delivery to {s.plan.locations.length} {s.plan.locations.length === 1 ? "location" : "locations"}</td><td className="num">On the order or quote</td></tr>
         <tr><td colSpan={3}><strong>Total before delivery</strong></td><td className="num"><strong>{money(s.totals.before_delivery)}</strong></td></tr>
       </tbody></table>
   </section>;

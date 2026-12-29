@@ -33,6 +33,9 @@ import CheckoutAuth from "@/components/checkout/CheckoutAuth";
 import { quoteShipping, listShippingQuotes, type ShippingQuoteResult, type ShippingMethodOption } from "@/lib/delivery/quoteShipping";
 import AddressPicker from "@/components/customer/AddressPicker";
 import SplitDeliveryMatrix, { useDeliveryAddressOptions, type SplitDeliveryState } from "@/components/checkout/SplitDeliveryMatrix";
+import ProgrammeCheckoutDelivery from "@/components/programmes/ProgrammeCheckoutDelivery";
+import { usePackingPrices, useProgramme } from "@/hooks/useProgrammes";
+import { orderPacking } from "@/lib/programmes/rules";
 import { Switch } from "@/components/ui/switch";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useCustomerAddresses } from "@/hooks/useCustomerAddresses";
@@ -270,7 +273,37 @@ export default function Checkout() {
   const splitAddressOptions = useDeliveryAddressOptions();
   const [splitDeliveryOn, setSplitDelivery] = useState(false);
   const [splitState, setSplitState] = useState<SplitDeliveryState | null>(null);
-  const splitDelivery = splitDeliveryOn && deliveryMethod === "delivery" && !samplePackCart;
+
+  // Build a Pack: this cart is one programme. Its locations, shares and packing
+  // come from the programme; delivery always goes to those locations.
+  // (A programme id left behind on a cart that no longer holds any of its documents is ignored.)
+  const programmeId = items.some((i) => !!(i.spec as any)?.programme_document_id)
+    ? (((cart as any)?.metadata?.programme_id as string | undefined) || undefined)
+    : undefined;
+  const programmeMode = !!programmeId;
+  const programmeQuery = useProgramme(programmeId);
+  const programme = programmeQuery.data ?? null;
+  const packingPrices = usePackingPrices();
+  const programmePacking = useMemo(
+    () => (programme && packingPrices.data ? orderPacking(programme.plan, programme.status === "draft" ? null : programme.snapshot?.packing, packingPrices.data) : null),
+    [programme, packingPrices.data],
+  );
+  const packingAmount = programmePacking && "total" in programmePacking ? programmePacking.total : 0;
+  const programmeBlocker = !programmeMode ? null
+    : programmeQuery.isLoading || packingPrices.isLoading ? "Still loading your programme — one moment."
+    : !programme || !programmePacking ? "We could not load the programme for this cart. Open it from Build a Pack and choose Order now again."
+    : "error" in programmePacking ? programmePacking.error
+    : null;
+  useEffect(() => { if (programmeMode) setDeliveryMethod("delivery"); }, [programmeMode, deliveryMethod]);
+  // The programme's own reference is the natural purchase-order number; the customer can change it.
+  const poPrefilled = useRef(false);
+  useEffect(() => {
+    if (!programme?.reference || poPrefilled.current) return;
+    poPrefilled.current = true;
+    setPoNumber((cur) => cur || (programme.reference as string));
+  }, [programme?.reference]);
+
+  const splitDelivery = programmeMode ? deliveryMethod === "delivery" : splitDeliveryOn && deliveryMethod === "delivery" && !samplePackCart;
 
   // Shipping quote (only relevant when delivery is selected)
   const [shippingQuote, setShippingQuote] = useState<ShippingQuoteResult | null>(null);
@@ -432,7 +465,7 @@ export default function Checkout() {
   }, [cart?.id, subtotal, deliveryFee]);
 
   // Demo mode: no VAT/tax line. Tenants will configure their own tax rules later.
-  const total = Math.max(0, subtotal - discountAmount + deliveryFee);
+  const total = Math.max(0, subtotal + packingAmount - discountAmount + deliveryFee);
 
   // Pay on account: an active credit facility, with room left on the account
   // once everything already owing is taken off the limit.
@@ -475,6 +508,16 @@ export default function Checkout() {
     }
     if (deliveryMethod === "collection" && !collectionBranch) {
       toast.error("No collection branch selected");
+      return;
+    }
+    if (programmeBlocker) {
+      toast.error(programmeBlocker);
+      return;
+    }
+    if (programmeMode && !splitState?.complete) {
+      toast.error(splitState?.quoting
+        ? "Still calculating delivery — one moment."
+        : "Delivery to every location in your programme needs a price before you can order.");
       return;
     }
     if (splitDelivery && !splitState?.complete) {
@@ -558,6 +601,7 @@ export default function Checkout() {
           ? splitState?.consignments.reduce((s, c) => s + (c.billableKg ?? 0), 0)
           : shippingQuote?.billableKg ?? undefined,
         samplePack: samplePackCart,
+        programme: programmeMode && programmeId ? { id: programmeId, packingAmount } : undefined,
       });
 
       // Record immutable Terms / Privacy acceptance against the new order.
@@ -748,6 +792,10 @@ export default function Checkout() {
                 This store isn't accepting online orders at the moment — no delivery or
                 collection option has been set up. Please contact us to place your order.
               </p>
+            ) : programmeMode ? (
+              <p className="text-sm text-muted-foreground">
+                Delivery — to each location in your programme
+              </p>
             ) : fulfilment.allowCollection && fulfilment.allowDelivery ? (
               <RadioGroup
                 value={deliveryMethod}
@@ -852,8 +900,8 @@ export default function Checkout() {
           {/* Delivery Address */}
           {deliveryMethod === "delivery" && (
             <div className="border border-border rounded-lg p-4 space-y-3">
-              <h3 className="font-semibold text-foreground">Delivery Address</h3>
-              {user && splitAddressOptions.length >= 2 && !samplePackCart && (
+              <h3 className="font-semibold text-foreground">{programmeMode ? "Delivery locations" : "Delivery Address"}</h3>
+              {!programmeMode && user && splitAddressOptions.length >= 2 && !samplePackCart && (
                 <label className="flex items-center justify-between gap-3 rounded-md border border-border p-3 cursor-pointer">
                   <span>
                     <span className="block text-sm font-medium text-foreground">Send to several addresses</span>
@@ -862,7 +910,24 @@ export default function Checkout() {
                   <Switch checked={splitDelivery} onCheckedChange={setSplitDelivery} aria-label="Send to several addresses" />
                 </label>
               )}
-              {splitDelivery ? (
+              {programmeMode ? (
+                programme ? (
+                  <ProgrammeCheckoutDelivery
+                    plan={programme.plan}
+                    items={items}
+                    tenantId={tenantId ?? null}
+                    branchId={collectionBranch?.id ?? null}
+                    currency={currency}
+                    email={user?.email ?? ""}
+                    editPath={tenantPath(`programmes/${programme.id}?step=review`)}
+                    convertFromBase={convertFromBase}
+                    formatPrice={formatPrice}
+                    onChange={setSplitState}
+                  />
+                ) : (
+                  <p className="text-sm text-muted-foreground">{programmeBlocker}</p>
+                )
+              ) : splitDelivery ? (
                 <SplitDeliveryMatrix
                   items={items}
                   tenantId={tenantId ?? null}
@@ -1361,13 +1426,24 @@ export default function Checkout() {
               </div>
             ))}
           </div>
+          {programmeMode && programmePacking && "lines" in programmePacking && programmePacking.lines.map((line, i) => (
+            <div key={i} className="flex items-center justify-between gap-2 text-sm">
+              <span className="min-w-0 flex-1 break-words text-muted-foreground pr-2">
+                Packing — {line.description}: {line.pack_name || "pack"} × {line.quantity}
+              </span>
+              <span className="font-mono text-foreground shrink-0">{formatPrice(toGross(line.total ?? 0), currency)}</span>
+            </div>
+          ))}
+          {programmeBlocker && (
+            <p className="text-xs text-destructive" role="alert">{programmeBlocker}</p>
+          )}
           {showVatBreakdown && (
             <p className="text-[10px] text-muted-foreground -mt-1">Line prices shown {inclSuffix}.</p>
           )}
           <div className="border-t border-border pt-3">
             <PriceTotals
               currency={currency}
-              subtotalNet={subtotal}
+              subtotalNet={subtotal + packingAmount}
               deliveryNet={deliveryMethod === "delivery" && (splitDelivery || shippingQuote?.price != null) ? deliveryFee : 0}
               discountNet={discountAmount}
               compact

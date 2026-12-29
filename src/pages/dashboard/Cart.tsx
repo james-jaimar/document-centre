@@ -88,6 +88,11 @@ export default function Cart() {
 
   const items = (cart?.order_items as any[]) ?? [];
 
+  // Build a Pack: this cart is one programme. Quantities, packing and delivery
+  // locations are changed in the programme, not here.
+  const programmeId = items.some((i) => !!i.spec?.programme_document_id) ? ((cart as any)?.metadata?.programme_id as string | undefined) : undefined;
+  const programmeName = ((cart as any)?.metadata?.programme_name as string | undefined) || "your programme";
+
   const cartTotal = items.reduce(
     (sum, item) => sum + Number(item.unit_price) * item.quantity,
     0
@@ -158,6 +163,19 @@ export default function Cart() {
         </p>
       </div>
 
+      {programmeId && (
+        <div className="rounded-lg border border-primary/30 bg-primary/5 p-4 text-sm">
+          <p className="font-medium text-foreground">These items are the documents for {programmeName}.</p>
+          <p className="mt-1 text-muted-foreground">
+            Each document is printed once at its combined copy count. Packing and delivery to each location are added at checkout.
+            To change quantities, packs or addresses, edit the programme and choose Order now again.
+          </p>
+          <Button variant="link" className="mt-1 h-auto p-0" onClick={() => navigate(tenantPath(`programmes/${programmeId}?step=review`))}>
+            Open the programme
+          </Button>
+        </div>
+      )}
+
       <Table>
         <TableHeader>
           <TableRow>
@@ -196,7 +214,7 @@ export default function Cart() {
                 </TableCell>
                 <TableCell>
                   <div className="flex items-center gap-1">
-                    <button
+                    {!programmeId && <button
                       onClick={() => handleEdit(item.id)}
                       disabled={isEditing || isRemoving}
                       className="h-7 w-7 flex items-center justify-center rounded-lg text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors disabled:opacity-50"
@@ -207,7 +225,7 @@ export default function Cart() {
                       ) : (
                         <Pencil className="h-4 w-4" />
                       )}
-                    </button>
+                    </button>}
                     <button
                       onClick={() => handleRemove(item.id)}
                       disabled={isRemoving || isEditing}
@@ -234,11 +252,11 @@ export default function Cart() {
           <PriceTotals currency={currency} subtotalNet={cartTotal} />
         </div>
         <div className="flex gap-2 flex-wrap justify-end">
-          <Button variant="outline" onClick={() => navigate(tenantPath("orders/new"))}>
+          {!programmeId && <Button variant="outline" onClick={() => navigate(tenantPath("orders/new"))}>
             <Plus className="h-4 w-4 mr-1" />
             Add More Items
-          </Button>
-          <Button
+          </Button>}
+          {!programmeId && <Button
             variant="outline"
             onClick={handleSaveAsQuote}
             disabled={saveAsQuote.isPending}
@@ -247,7 +265,7 @@ export default function Cart() {
               ? <Loader2 className="h-4 w-4 mr-1 animate-spin" />
               : <FileText className="h-4 w-4 mr-1" />}
             Save as Quote
-          </Button>
+          </Button>}
           {softLaunch ? (
             <div className="flex flex-col items-end gap-1">
               <Button size="lg" onClick={() => navigate("/contact")}>
