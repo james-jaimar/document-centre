@@ -9401,6 +9401,16 @@ export type Database = {
           total_spend: number
         }[]
       }
+      copy_company_approval_cart: {
+        Args: {
+          _actor: string
+          _locks: Json
+          _order: Json
+          _rows: Json
+          _source: string
+        }
+        Returns: string
+      }
       copy_company_bookshelf: {
         Args: {
           _actor: string

@@ -255,11 +255,17 @@ Deno.serve(async (req) => {
       .from("orders").select("*").eq("id", order_id).single();
     if (oErr || !order) return json({ error: "Order not found" }, 404);
 
+    if ((order as any).approval_company_id) {
+      const {data:approval}=await admin.from("company_order_approvals").select("status").eq("order_id",order_id).maybeSingle();
+      if(approval && approval.status!=="approved")return json({error:"Company approval is required before invoicing"},403);
+    }
     // Branch-aware staff/customer access check before generating an invoice.
     // Skipped for service-role callers (internal auto-triggers).
     if (!isServiceRole && u.user) {
       const userId = u.user.id;
-      const isCustomer = (order as any).ordered_by_profile_id === userId;
+      let isCompanyAdmin = false;
+      if((order as any).approval_company_id){const {data:members}=await admin.from("tenant_memberships").select("id").eq("company_id",(order as any).approval_company_id).eq("tenant_id",order.tenant_id).eq("profile_id",userId).eq("is_active",true).eq("is_primary_contact",true);isCompanyAdmin=!!members?.length;}
+      const isCustomer = (order as any).ordered_by_profile_id === userId || isCompanyAdmin;
       if (!isCustomer) {
         // Platform admin bypass
         const { data: roles } = await admin

@@ -819,6 +819,8 @@ async function createOrderWithJobs(
       is_sample_pack: isSamplePack,
     };
   if (needsApproval) {
+    const {data:libraryLocks}=await admin.from("company_library_copies").select("item_id,bookshelf_id,revision,company_id").in("item_id",jobs.map((j:any)=>j.source_order_item_id).filter(Boolean));
+    for(const job of jobs){const lock=libraryLocks?.find((l:any)=>l.item_id===job.source_order_item_id);if(lock)job.configuration={...job.configuration,company_library:{bookshelf_id:lock.bookshelf_id,revision:lock.revision,company_id:lock.company_id}};}
     const result = await createApprovalOrder(admin,authHeader,userId,{...party,billing_address,delivery_address},orderInsert,jobs,consignments,programmeOrder,programmeRef,pricing);
     return json(result,201);
   }
@@ -2176,7 +2178,7 @@ async function reorderOrder(
     jobs,
   };
 
-  return await createOrderWithJobs(admin, userId, payloadOut);
+  return await createOrderWithJobs(admin, userId, payloadOut, "");
 }
 
 async function cancelOrder(
@@ -3424,7 +3426,7 @@ Deno.serve(async (req) => {
 
     switch (action) {
       case "companyApproval":
-        response = json(await companyOperation(admin,userId,payload));
+        response = json(await companyOperation(admin,userId,payload,authHeader));
         break;
       case "bookshelf":
         response = json(await bookshelfOperation(admin, authedUser, authHeader, payload));

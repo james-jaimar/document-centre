@@ -13,9 +13,9 @@ export function companyParty(rows: any[]): CompanyParty | null {
 }
 export function shelfAccess(row: any, actor: string, memberships: any[], manage = false): boolean {
   if (!row.company_id) return row.profile_id === actor;
-  return memberships.some(m => m.company_id === row.company_id && (!manage || m.is_primary_contact === true));
+  return memberships.some(m => m.company_id === row.company_id && m.company?.is_active !== false && (!manage || m.is_primary_contact === true));
 }
-export function withoutQuantity(spec: any) { const { quantity: _q, weight: _w, ...rest } = spec ?? {}; return rest; }
+export function withoutQuantity(spec: any) { const { quantity: _q, weight: _w, programme_document_id: _p, ...rest } = spec ?? {}; return rest; }
 export function stableValue(value: any): string {
   if (Array.isArray(value)) return '[' + value.map(stableValue).join(',') + ']';
   if (value && typeof value === 'object') return '{' + Object.keys(value).sort().map(k => JSON.stringify(k)+':'+stableValue(value[k])).join(',') + '}';

@@ -147,6 +147,36 @@ Deno.serve(async (req) => {
     const body = await req.json();
     const { action } = body;
     console.log(`[s3-storage] (ref: ${ref}) action=${action}`);
+    const internalCopy = !!Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") && req.headers.get("X-Company-Copy-Key") === Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    const admin = createClient(Deno.env.get("SUPABASE_URL")!,Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    const check = async (path:unknown,write:boolean) => {
+      if(typeof path!=="string")throw new Error("Invalid file path");
+      const shelf=path.match(/^tenants\/([^/]+)\/bookshelf\/([^/]+)\//);
+      const order=path.match(/^tenants\/([^/]+)\/company-orders\/([^/]+)\//);
+      const item=path.match(/^order-items\/([^/]+)\//);
+      if((shelf||order||item)&&path.includes(".."))throw new Error("Invalid file path");
+      if(write&&internalCopy)return;
+      if(shelf){
+        const {data:b}=await supabase.from("bookshelf_items").select("id").eq("id",shelf[2]).eq("tenant_id",shelf[1]).maybeSingle();
+        if(!b)throw new Error("This bookshelf file is not available to your account");
+        if(write&&!/^tenants\/[^/]+\/bookshelf\/[^/]+\/cover-thumb-[^/]+\.jpg$/.test(path))throw new Error("Bookshelf print files cannot be changed directly");
+      }
+      if(order){
+        const {data:o}=await supabase.from("orders").select("id").eq("id",order[2]).eq("tenant_id",order[1]).maybeSingle();
+        if(!o||write)throw new Error("Frozen company order files cannot be changed or accessed by this account");
+      }
+      if(item){
+        const {data:locked,error}=await admin.from("company_library_copies").select("profile_id,frozen_snapshot").eq("item_id",item[1]).maybeSingle();
+        if(error)throw new Error("Could not check company file access");
+        if(locked&&(write||locked.profile_id!==claimsData.user.id))throw new Error("Company book files are protected");
+      }
+    };
+    try {
+      if(action==="copy"){await check(body.source_path,false);await check(body.dest_path,true);}
+      else if(["sign-upload","download"].includes(action))await check(body.object_path,action==="sign-upload");
+      else if(["sign-download","stat","delete"].includes(action))for(const path of body.object_paths??[])await check(path,action==="delete");
+    }catch(error){return json({error:error instanceof Error?error.message:"File access denied"},403);}
+
 
     if (action === "sign-upload") {
       const { object_path } = body;

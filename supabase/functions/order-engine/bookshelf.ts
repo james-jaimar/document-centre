@@ -37,7 +37,7 @@ export async function bookshelfOperation(admin: any, actor: { id: string; is_ano
     shelf = data;
   }
   const id = mode === "share" ? crypto.randomUUID() : shelf?.id ?? crypto.randomUUID();
-  const data: any = { name: payload.name, sku: payload.sku ?? "", expected_revision: shelf?.revision };
+  const data: any = { name: payload.name, sku: payload.sku ?? "", expected_revision: shelf?.revision, for_revision: payload.for_revision === true };
   let snapshot: any;
   let prefix = "";
   if (mode === "create" && typeof payload.order_job_id === "string") {
@@ -102,7 +102,7 @@ export async function bookshelfOperation(admin: any, actor: { id: string; is_ano
         // Track attempted destinations too: storage can time out after a successful write.
         copiedPaths.push(to);
         const response = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/s3-storage`, {
-          method: "POST", headers: { Authorization: authHeader, "Content-Type": "application/json" },
+          method: "POST", headers: { Authorization: authHeader, "Content-Type": "application/json", "X-Company-Copy-Key": Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")! },
           body: JSON.stringify({ action: "copy", source_path: from, dest_path: to }),
         });
         const result = await response.json();

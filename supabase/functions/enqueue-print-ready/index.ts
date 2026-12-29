@@ -54,6 +54,8 @@ Deno.serve(async (req) => {
 
     const admin = createClient(Deno.env.get("SUPABASE_URL")!, serviceKey);
 
+    const {data:companyOrder}=await admin.from("orders").select("approval_company_id,payment_status").eq("id",order_id).maybeSingle();
+    if(companyOrder?.approval_company_id){const {data:approval}=await admin.from("company_order_approvals").select("status").eq("order_id",order_id).maybeSingle();if((approval&&approval.status!=="approved")||companyOrder.payment_status!=="paid")return json({error:"Company approval and full payment are required before production"},403);}
     const { data: jobs, error } = await admin
       .from("order_jobs")
       .select(
