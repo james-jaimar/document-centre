@@ -64,4 +64,4 @@
 - Offer clear acetate/PVC front sheets as a separate `front_sheet` finishing category and option, resolved via the pure orders/frontSheet helpers; a cover with its own clear front suppresses it so it is never charged or drawn twice.
 
 - Share pack rules and pricing inputs; optimistic saves prevent tab conflicts.
-- Order programmes via the normal cart/checkout (cart `metadata.programme_id`); order-engine rebuilds consignments and packing. Quote from bookshelf snapshots; copy files only on ordering.
+- Order programmes via normal cart/checkout (cart `metadata.programme_id`); order-engine rebuilds consignments and packing. Quote from bookshelf snapshots; copy files on ordering.
