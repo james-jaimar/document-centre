@@ -108,7 +108,7 @@ export const knowledgePages = [
     "slug": "preview-before-printing",
     "title": "Check your document preview before ordering",
     "kind": "guides",
-    "image": "company-profile",
+    "image": "report-proposal",
     "intro": "Review the uploaded content, page sequence and selected finish before you place the print order.",
     "sections": [
       {
@@ -130,6 +130,7 @@ export const knowledgePages = [
     "title": "Reorder a saved manual without uploading it again",
     "kind": "guides",
     "image": "learner-guide",
+    "proof": "bookshelf",
     "intro": "Keep recurring documents and their print settings on your bookshelf.",
     "sections": [
       {
@@ -151,6 +152,7 @@ export const knowledgePages = [
     "title": "Get course manuals delivered to a training venue",
     "kind": "guides",
     "image": "delegate-pack",
+    "proof": "none",
     "intro": "Plan production and courier delivery around the day your course materials need to arrive.",
     "sections": [
       {
@@ -162,8 +164,8 @@ export const knowledgePages = [
         "text": "Supply the complete address, receiving contact, telephone number and receiving hours. Ask where parcels should be held and include the course name where useful."
       },
       {
-        "title": "Confirm complex deliveries",
-        "text": "For several venues or split quantities, contact us about availability and costs. Multiple delivery addresses in one checkout are being finalised with production partners."
+        "title": "Send copies to several venues",
+        "text": "For several venues, split one order across your saved delivery addresses at checkout and set the copies for each venue. The documents are printed as one run and delivery is priced for each destination, so check every venue's receiving details before you pay."
       }
     ]
   },
@@ -192,7 +194,8 @@ export const knowledgePages = [
     "slug": "perfect-bound-cover-spine",
     "title": "Prepare a perfect-bound manual cover and spine",
     "kind": "guides",
-    "image": "technical-manual",
+    "image": "perfect-bound-book",
+    "proof": "none",
     "intro": "Finalise the interior, calculate the spine and inspect the uploaded cover artwork in 3D.",
     "sections": [
       {
@@ -256,6 +259,7 @@ export const knowledgePages = [
     "title": "Assessment pack printing",
     "kind": "printing",
     "image": "assessment-pack",
+    "proof": "none",
     "intro": "Print assessment instruments, formative activities and summative assessment documents with online document assembly, preview and delivery across South Africa.",
     "sections": [
       {
@@ -277,6 +281,7 @@ export const knowledgePages = [
     "title": "Portfolio of evidence printing and binding",
     "kind": "printing",
     "image": "evidence-portfolio",
+    "proof": "none",
     "intro": "Print PoE files, assessment portfolios and learner evidence guides with online document assembly, preview and delivery across South Africa.",
     "sections": [
       {
@@ -298,6 +303,7 @@ export const knowledgePages = [
     "title": "Induction manual printing",
     "kind": "printing",
     "image": "employee-handbook",
+    "proof": "none",
     "intro": "Print employee induction, site orientation and onboarding manuals with online document assembly, preview and delivery across South Africa.",
     "sections": [
       {
@@ -319,6 +325,7 @@ export const knowledgePages = [
     "title": "Staff handbook printing",
     "kind": "printing",
     "image": "employee-handbook",
+    "proof": "none",
     "intro": "Print employee handbooks, HR policies and codes of conduct with online document assembly, preview and delivery across South Africa.",
     "sections": [
       {
@@ -403,6 +410,7 @@ export const knowledgePages = [
     "title": "Company profile printing",
     "kind": "printing",
     "image": "company-profile",
+    "proof": "none",
     "intro": "Print company profiles, capability statements and business introductions with online document assembly, preview and delivery across South Africa.",
     "sections": [
       {
@@ -444,7 +452,7 @@ export const knowledgePages = [
     "slug": "tender-document-printing",
     "title": "Tender document printing and binding",
     "kind": "printing",
-    "image": "report-proposal",
+    "image": "tender-submission",
     "intro": "Print bid submissions, supporting schedules and tender response documents with online document assembly, preview and delivery across South Africa.",
     "sections": [
       {
@@ -466,6 +474,7 @@ export const knowledgePages = [
     "title": "Conference and workshop document printing",
     "kind": "printing",
     "image": "delegate-pack",
+    "proof": "none",
     "intro": "Print delegate handbooks, seminar notes and participant workbooks with online document assembly, preview and delivery across South Africa.",
     "sections": [
       {
@@ -508,6 +517,7 @@ export const knowledgePages = [
     "title": "Ring binder document printing",
     "kind": "printing",
     "image": "evidence-portfolio",
+    "proof": "none",
     "intro": "Print reference files, growing evidence portfolios and procedure collections with online document assembly, preview and delivery across South Africa.",
     "sections": [
       {
@@ -528,7 +538,8 @@ export const knowledgePages = [
     "slug": "preview-z-fold-leaflet",
     "title": "Preview your folded leaflet with your own artwork",
     "kind": "guides",
-    "image": "workbook",
+    "image": "folded-leaflet",
+    "proof": "none",
     "intro": "Upload the outside and inside artwork, choose the fold and inspect the panels in 3D.",
     "sections": [
       {
@@ -545,7 +556,7 @@ export const knowledgePages = [
     "slug": "separate-cover-and-body",
     "title": "Combine a separate cover and body into one manual",
     "kind": "guides",
-    "image": "training-manual",
+    "image": "facilitator-guide",
     "intro": "Keep the cover artwork separate from the interior while building one finished print product.",
     "sections": [
       {
@@ -562,7 +573,7 @@ export const knowledgePages = [
     "slug": "colour-cover-black-white-body",
     "title": "Print a colour cover with a black-and-white manual",
     "kind": "guides",
-    "image": "training-manual",
+    "image": "safety-manual",
     "intro": "Pair a branded colour cover with a text-focused interior.",
     "sections": [
       {
@@ -596,7 +607,8 @@ export const knowledgePages = [
     "slug": "saddle-stitch-page-order",
     "title": "Prepare pages for a saddle-stitched booklet",
     "kind": "guides",
-    "image": "company-profile",
+    "image": "saddle-stitched-booklet",
+    "proof": "none",
     "intro": "Supply a shorter guide or booklet in reading order and review the assembled result.",
     "sections": [
       {
