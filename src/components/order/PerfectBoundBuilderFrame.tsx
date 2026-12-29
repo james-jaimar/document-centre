@@ -12,7 +12,7 @@ export function usePerfectBoundStage() {
   return [stage, setStage] as const;
 }
 
-/** Bound only the perfect-bound workspace; other builders retain their layout. */
+/** Shared screen-height configure workspace; short screens and phones scroll naturally. */
 export default function PerfectBoundBuilderFrame({ enabled, children }: { enabled: boolean; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {

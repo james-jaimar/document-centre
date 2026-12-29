@@ -1703,13 +1703,13 @@ export default function OrderBuild() {
       shelfId={(order?.metadata as { bookshelf_item_id?: string } | null)?.bookshelf_item_id}
       disabled={!canAddToCart || isSubmitting}
       beforeSave={() => updateSpec.mutateAsync({ id: orderItemId, spec })}
-      compact={productType === "perfect_bound"}
+      compact
     />
   );
   return (
-    <PerfectBoundBuilderFrame enabled={productType === "perfect_bound"}>
+    <PerfectBoundBuilderFrame enabled>
       {/* Header */}
-      <div className={`${productType === "perfect_bound" ? "perfect-book-header " : ""}flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between shrink-0`}>
+      <div className="perfect-book-header flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between shrink-0">
         <div>
           <h1 className="text-base md:text-lg font-bold text-foreground leading-tight">
             {productFamily?.name ? `${productFamily.name} — ` : ""}Configure Your Document
@@ -1722,7 +1722,7 @@ export default function OrderBuild() {
           variant="ghost"
           size="sm"
           onClick={handleBackToFiles}
-          className={`${productType === "perfect_bound" ? "perfect-book-back " : ""}self-start sm:self-auto`}
+          className="perfect-book-back self-start sm:self-auto"
         >
           <ArrowLeft className="h-4 w-4 mr-1" />
           Back to Files
@@ -1739,16 +1739,16 @@ export default function OrderBuild() {
 
         {/* Left: Options */}
         <div className="perfect-book-options flex min-w-0 flex-col overflow-auto border border-border rounded-lg bg-card">
-          <div className={productType === "perfect_bound" ? "perfect-book-options-header flex shrink-0 items-center gap-2 border-b border-border p-2" : "p-3 border-b border-border shrink-0 space-y-2"}>
-            <h2 className={productType === "perfect_bound" ? "shrink-0 text-xs font-semibold text-foreground" : "font-semibold text-foreground text-sm"}>Options</h2>
+          <div className="perfect-book-options-header flex shrink-0 items-center gap-2 border-b border-border p-2">
+            <h2 className="shrink-0 text-xs font-semibold text-foreground">Options</h2>
             <Input
               placeholder="Order reference (e.g. Marketing Brochure Q2)"
               value={reference}
               onChange={(e) => setReference(e.target.value)}
-              className={productType === "perfect_bound" ? "h-7 min-w-0 flex-1 text-[11px]" : "text-xs h-8"}
+              className="h-7 min-w-0 flex-1 text-[11px]"
             />
           </div>
-          <div className={productType === "perfect_bound" ? "perfect-book-settings min-h-0 flex-1 space-y-2 overflow-auto p-2" : "perfect-book-settings min-h-0 flex-1 overflow-auto p-3 space-y-3"}>
+          <div className="perfect-book-settings min-h-0 flex-1 space-y-2 overflow-auto p-2">
             {productType === "perfect_bound" && !coverStageActive && <div className="perfect-book-cover-prompt flex items-center gap-2 rounded-md border border-primary/20 bg-primary/5 p-2 text-[11px]"><div className="min-w-0 flex-1 leading-snug"><p className="font-semibold">Next: add your cover</p><p className="text-muted-foreground">Paper changes update the spine.</p></div><Button size="sm" className="h-7 shrink-0 px-2 text-[11px]" onClick={() => setPerfectStage("cover")}>Open Cover Studio</Button></div>}
             {coverStageActive && orderItemId ? <PerfectBoundCoverStudio orderItemId={orderItemId} documents={documents} sections={sections} value={spec.perfect_bound_cover} trim={perfectTrim} spine={perfectBoundSpine} onChange={(cover) => setSpec((prev) => ({ ...prev, perfect_bound_cover: cover }))} part="controls" /> : <>
             <OptionsPanel
@@ -1850,10 +1850,9 @@ export default function OrderBuild() {
               onAddToCart={handleAddToCartClick}
               disabled={!canAddToCart}
               isSubmitting={isSubmitting}
-              compact={productType === "perfect_bound"}
-              secondaryAction={productType === "perfect_bound" ? bookshelfSaveButton : undefined}
+              compact
+              secondaryAction={bookshelfSaveButton}
             />
-            {productType !== "perfect_bound" && bookshelfSaveButton}
           </div>
         </div>
 

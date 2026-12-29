@@ -549,7 +549,7 @@
   }
 }
 
-/* A dedicated, screen-height book workspace on laptops. Phones scroll naturally. */
+/* Shared screen-height configure workspace on laptops. Phones scroll naturally. */
 @media (min-width: 1024px) and (min-height: 600px) {
   .perfect-book-builder {
     height: calc(100dvh - var(--book-builder-top, 112px) - 12px);

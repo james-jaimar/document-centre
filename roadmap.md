@@ -248,3 +248,8 @@
 - [x] Fit the perfect-bound workspace to available laptop height with independently scrolling settings and visible ordering controls; 20 regression tests passed, real cover controls checked with sample data at 1043×676, 1366×768, 1280×1800 and phone width
 - [x] Compact the left-hand panel: inline reference field, slim cover guidance, combined quantity/price and side-by-side Add to Cart / Save to Bookshelf; 36 related tests passed, with 328px settings height and 104px ordering bar at 1043×676 in the browser harness
 - [ ] Confirm the owner's saved book in the signed-in builder after Amplify deployment; user-managed authentication prevents access here
+
+## Configure-screen laptop layout (2026-12-29)
+- [x] Extend the compact settings, quantity/price bar and side-by-side actions to presentations and all standard product configure screens
+- [x] Verify shared frame, presentation preview panel and ordering controls with sample settings at 1043×677, 1366×768, 1280×1800 and 390×844; 27 regression tests passed
+- [ ] Confirm the owner’s saved presentation after Amplify deployment; user-managed authentication prevents access here
