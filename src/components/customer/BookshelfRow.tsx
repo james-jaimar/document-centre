@@ -15,6 +15,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { coverHasRealBleed, frontPanelDrawRect, type CoverPlacement, type PdfBoxes } from "@/lib/perfectBinding/workflow";
 import { dataUrlToBlob } from "@/lib/dataUrlToBlob";
+import { bookshelfFrontCover } from "@/lib/bookshelfCover";
 
 const COVER_BOX: Record<BookshelfShape, string> = {
   portrait: "h-56 w-40",
@@ -62,8 +63,9 @@ export function BookshelfCover({ item }: { item: Pick<BookshelfItem, "name" | "s
   const coverRaster = useCoverRaster(guidedDoc?.file_path ?? null, guided?.page ?? 0, coverHasRealBleed(guidedDoc?.preflight_data?.boxes));
   const pbCover = item.snapshot.spec.perfect_bound_cover;
   const placedFront = usePlacedFront(coverRaster, guided ? pbCover?.trim : undefined, pbCover?.bleed_mm ?? 3, guided?.placement);
-  const raw = perfectCover?.path ?? item.snapshot.documents?.flatMap(document => document.thumbnail_urls ?? [])
-    .find(path => typeof path === "string" && path.length > 0) ?? null;
+  const frontCover = bookshelfFrontCover(item.snapshot);
+  const raw = perfectCover?.path ?? (frontCover ? frontCover.path : item.snapshot.documents?.flatMap(document => document.thumbnail_urls ?? [])
+    .find(path => typeof path === "string" && path.length > 0) ?? null);
   const signed = useSignedThumbnailUrl(savedThumb ?? (guided && !perfectCover ? null : raw));
   const url = savedThumb ? signed : guided ? placedFront ?? (perfectCover ? signed : null) : signed;
   // Save the rendered front once so later visits load a small image instead of the cover PDF.

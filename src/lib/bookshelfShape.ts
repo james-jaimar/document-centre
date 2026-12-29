@@ -1,4 +1,5 @@
 import type { BookshelfItem } from "@/hooks/useBookshelf";
+import { bookshelfFrontCover } from "./bookshelfCover";
 
 export type BookshelfShape = "portrait" | "landscape" | "square" | "ring_binder";
 
@@ -12,7 +13,7 @@ export function bookshelfCoverShape(snapshot: BookshelfItem["snapshot"]): Booksh
   const options = snapshot.spec.selected_options ?? {};
   const label = `${snapshot.product_name ?? ""} ${options.Binding ?? ""}`.toLowerCase();
   if (/ring[\s_-]*binder/.test(label)) return "ring_binder";
-  const doc = snapshot.documents?.find(d => Number(d.page_width_mm) > 0 && Number(d.page_height_mm) > 0);
+  const doc = bookshelfFrontCover(snapshot)?.document ?? snapshot.documents?.find(d => Number(d.page_width_mm) > 0 && Number(d.page_height_mm) > 0);
   if (doc) {
     const ratio = Number(doc.page_width_mm) / Number(doc.page_height_mm);
     if (ratio > 1.08) return "landscape";

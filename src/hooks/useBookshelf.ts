@@ -24,7 +24,7 @@ export interface BookshelfItem {
     shelf_position?: number | null;
     product_family_id: string;
     spec: { page_count: number; quantity: number; is_color?: boolean; selected_options?: Record<string, string>; perfect_bound_cover?: PerfectBoundCover };
-    sections?: { section_type?: string | null; is_color?: boolean | null }[];
+    sections?: { section_type?: string | null; is_color?: boolean | null; document_id?: string | null; page_range_start?: number | null }[];
     documents: { id?: string; thumbnail_urls?: string[]; page_width_mm?: number | null; page_height_mm?: number | null }[];
   };
 }
