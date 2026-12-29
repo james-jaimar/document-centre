@@ -6,6 +6,7 @@ export const engine = {
   documents: '/t/document-centre/main/shop/c/document-printing',
   shop: '/t/document-centre/main/shop',
   bookshelf: '/t/document-centre/main/bookshelf',
+  programmes: '/t/document-centre/main/programmes',
   account: '/t/document-centre/main/account',
   terms: '/t/document-centre/main/terms',
   privacy: '/t/document-centre/main/privacy',

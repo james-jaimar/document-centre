@@ -41,6 +41,11 @@ const SITE_GUIDE_SLUGS = new Set([
   "colour-cover-black-white-body",
   "landscape-presentation-printing",
   "saddle-stitch-page-order",
+  "how-to-build-training-packs",
+  "split-training-print-order-across-venues",
+  "combine-copies-lower-print-cost",
+  "quotes-purchase-orders-eft-print-orders",
+  "choose-packing-method-course-materials",
 ]);
 
 export function isDocumentCentreSiteHost(hostname: string): boolean {

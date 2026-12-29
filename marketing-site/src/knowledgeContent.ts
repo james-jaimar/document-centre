@@ -620,5 +620,192 @@ export const knowledgePages = [
         "text": "Paper thickness affects practical booklet capacity. Check the available product limit, cover choice and any blank pages before ordering."
       }
     ]
+  },
+  {
+    "slug": "how-to-build-training-packs",
+    "title": "How to Build & Print Training Packs",
+    "kind": "guides",
+    "image": "training-pack",
+    "proof": "none",
+    "series": "build-a-pack",
+    "intro": "Plan the printing for a whole course in one place: choose your documents, group them into packs, share the packs between venues and get one price for printing, packing and delivery.",
+    "sections": [
+      {
+        "title": "What Build a Pack does",
+        "text": "Build a Pack is a planner in the Document Centre shop for printing that involves more than one document and more than one destination. Instead of placing a separate order for every manual and every venue, you describe the whole programme once. It works with four simple things: your documents, your packs, your quantities and your delivery locations."
+      },
+      {
+        "title": "Before you start: save your documents to your bookshelf",
+        "text": "Build each document in the document builder as usual, with its files, paper, colour, covers and binding, and check the preview. Then save it to your bookshelf. Build a Pack uses your saved documents, so every print choice comes with them and nothing needs to be uploaded again."
+      },
+      {
+        "title": "Step 1: Name your programme",
+        "text": "Sign in, open Build a Pack and start a new programme. Give it a name you will recognise later, such as the course and intake, and add your own reference and the date you need it by if you have them."
+      },
+      {
+        "title": "Step 2: Choose your documents",
+        "text": "Pick the saved documents this programme needs. A learner guide, a workbook, an assessment, a facilitator guide and an answer key are five separate documents, each printed and bound in its own way. They are never merged into one file."
+      },
+      {
+        "title": "Step 3: Create your packs",
+        "text": "A pack is what one person receives. Create a pack for each audience, such as a learner pack and a facilitator pack, and set how many copies of each document go into it. The same document can sit in more than one pack. Choose how each pack should be packed: loose and sorted by title, as collated sets, or as shrink-wrapped or boxed sets, with an optional label."
+      },
+      {
+        "title": "Step 4: Set your quantities",
+        "text": "Enter how many of each pack you need. Build a Pack works out how many copies of every document must be printed. In this example, 120 learner packs and 6 facilitator packs come to 126 learner guides, 120 workbooks, 240 assessments, 6 facilitator guides and 6 answer keys: 498 printed items from two numbers."
+      },
+      {
+        "title": "Step 5: Add your delivery locations",
+        "text": "Add each venue, branch or office with its address and a contact person, then share out the packs. For example, 45 learner packs and 3 facilitator packs to Johannesburg, 40 and 2 to Durban, and 35 and 1 to Cape Town. You can also send a few loose extra copies of a document to a location without creating whole packs. Every pack must be given a destination before you can continue."
+      },
+      {
+        "title": "Step 6: Review the whole picture",
+        "text": "The review shows your documents and combined copies, the packing for each pack, the delivery to each location and the price. Each document is priced once at its combined copy count. Packing is priced per pack and delivery is priced for each location. If something cannot be priced yet, it is marked as to be confirmed instead of being guessed."
+      },
+      {
+        "title": "Order now, or save as a quote",
+        "text": "From the review you can order straight away through the normal checkout, or save the programme as a quote to send for approval first. A purchase order number is optional. Once a programme has been quoted or ordered it is locked, so what was approved is what is printed."
+      },
+      {
+        "title": "Running the same course again",
+        "text": "Your documents stay on your bookshelf, and you can copy an earlier programme to start the next intake. Change the quantities and locations, check the current price and order again."
+      }
+    ]
+  },
+  {
+    "slug": "split-training-print-order-across-venues",
+    "title": "Split a training print order across multiple venues",
+    "kind": "guides",
+    "image": "delegate-pack",
+    "proof": "none",
+    "series": "build-a-pack",
+    "intro": "Send the right number of packs to each training venue, branch or office from one print programme, with delivery priced for each address.",
+    "sections": [
+      {
+        "title": "Plan by venue, not by parcel",
+        "text": "When a course runs in several cities, each venue needs the right mix of learner and facilitator material. In Build a Pack you add each venue as a delivery location and decide how many of each pack it receives. The printing is still planned as one programme."
+      },
+      {
+        "title": "Add each delivery location",
+        "text": "Give every location a name, a complete street address with its province and postal code, and a contact person with a phone number who can receive the delivery. Add a required date or receiving notes where they help, for example reception hours or where parcels should be held."
+      },
+      {
+        "title": "Share out your packs",
+        "text": "Enter how many of each pack go to each location. The planner keeps count as you go and shows what is still unallocated. Every pack needs a destination, and you cannot send more packs than you have planned, so the totals always agree with what is printed."
+      },
+      {
+        "title": "Send loose extra copies",
+        "text": "Sometimes one venue needs a few spare learner guides or an extra answer key. Add those as loose copies for that location. They are included in the print quantity for that document without changing your packs."
+      },
+      {
+        "title": "How delivery is priced",
+        "text": "Delivery is worked out separately for each location from its address and the weight of what is going there. One delivery charge is not simply multiplied by the number of packs. If a location cannot be priced automatically, you are told so before you order."
+      },
+      {
+        "title": "Follow each delivery",
+        "text": "After ordering, the programme appears under your orders as one order with a delivery for each location, so you can see where each consignment is going."
+      }
+    ]
+  },
+  {
+    "slug": "combine-copies-lower-print-cost",
+    "title": "How combining copies across packs affects your print price",
+    "kind": "guides",
+    "image": "learner-guide",
+    "proof": "none",
+    "series": "build-a-pack",
+    "intro": "When the same document appears in several packs, it is printed and priced once at its combined quantity instead of as several small orders.",
+    "sections": [
+      {
+        "title": "Why quantity matters in print",
+        "text": "Print pricing usually improves as the quantity of one identical document rises, because setting up the job is shared across more copies. Three orders of 40 copies are normally priced as three small jobs. One order of 120 is priced as one larger job."
+      },
+      {
+        "title": "One document, counted once",
+        "text": "Build a Pack adds up every copy of a document across all your packs and any loose copies. If a learner guide goes into 120 learner packs and 6 facilitator packs, it is priced as 126 copies. Where quantity price breaks apply to that document, you get the price for the combined quantity."
+      },
+      {
+        "title": "What can be combined",
+        "text": "Copies are combined only when they are the same saved document: the same file and the same print choices. A guide in a different language, an updated version, or the same guide on different paper is a separate document with its own quantity and price."
+      },
+      {
+        "title": "Keep shared documents identical",
+        "text": "If learners and facilitators use the same guide, add the one saved document to both packs instead of saving it twice. This keeps the print quantity together and avoids two slightly different versions reaching the same course."
+      },
+      {
+        "title": "Read the price summary",
+        "text": "The review lists each document with its combined copies and price, then packing and delivery as separate lines. The pack figures are there to help you understand the cost; the totals come from the print lines. Prices are confirmed on your quote or at checkout."
+      }
+    ]
+  },
+  {
+    "slug": "quotes-purchase-orders-eft-print-orders",
+    "title": "Quotes, purchase orders and EFT for large print orders",
+    "kind": "guides",
+    "image": "report-proposal",
+    "proof": "none",
+    "series": "build-a-pack",
+    "intro": "Get a larger print programme approved before you commit: save it as a quote, add your purchase order number and pay by EFT against an invoice.",
+    "sections": [
+      {
+        "title": "Save the programme as a quote",
+        "text": "When your programme is complete, choose Save as quote on the review. You get a quote listing the printing for each document, the packing for each pack and the delivery to each location, which you can download as a PDF and send for approval."
+      },
+      {
+        "title": "What a quote fixes",
+        "text": "A quoted programme is locked, so the documents, quantities, packing and locations that were approved cannot drift afterwards. The quote shows how long it is valid. If something needs to change, copy the programme, make the change and save a new quote."
+      },
+      {
+        "title": "Order from the approved quote",
+        "text": "Once approved, open the quote and add it to your cart to continue to checkout at the quoted prices. If a saved document on the quote has been changed or removed since it was quoted, the quote can no longer be ordered and a new one is needed. This protects you from printing something different from what was approved."
+      },
+      {
+        "title": "Add your purchase order number",
+        "text": "Checkout has a reference section for a purchase order number and cost centre. Both are optional. If you add them, they are kept with the order for your own records and reconciliation."
+      },
+      {
+        "title": "Pay by EFT against an invoice",
+        "text": "Where pay by invoice is offered at checkout, choose it to receive a pro forma invoice with banking details instead of paying by card. Send it through your normal approval process and pay by EFT. Allow time for payment to be received when you plan your delivery date."
+      },
+      {
+        "title": "Or order straight away",
+        "text": "A quote is not required. If the programme is already approved, choose Order now on the review and go straight to checkout."
+      }
+    ]
+  },
+  {
+    "slug": "choose-packing-method-course-materials",
+    "title": "Choose a packing method for course materials",
+    "kind": "guides",
+    "image": "training-pack",
+    "proof": "none",
+    "series": "build-a-pack",
+    "intro": "Decide how your printed course materials should arrive: sorted by title, collated into sets, wrapped or boxed, and labelled for the people handing them out.",
+    "sections": [
+      {
+        "title": "Start with who unpacks the box",
+        "text": "The right packing depends on what happens at the venue. If a coordinator has time to lay documents out on a table, simple packing is enough. If a facilitator arrives minutes before the session, ready-made sets save the morning."
+      },
+      {
+        "title": "Loose, sorted by title",
+        "text": "Each document is boxed by title for your own team to hand out. This suits venues where materials are issued at different times, or where the number of learners may change on the day."
+      },
+      {
+        "title": "Collated sets",
+        "text": "Each pack is gathered into one complete set, so every learner receives the same documents in the same order. This suits courses where everyone gets everything at registration."
+      },
+      {
+        "title": "Shrink-wrapped or boxed sets",
+        "text": "Each complete set is wrapped or boxed on its own. This suits packs that travel onward, are stored between intakes or are handed to individuals away from the training room."
+      },
+      {
+        "title": "Add a label",
+        "text": "A printed label on each pack or box makes it clear what it is and who it is for, such as Learner pack or Facilitator pack. Add label instructions to the pack when you want this."
+      },
+      {
+        "title": "Packing is set for each pack",
+        "text": "You choose the packing for each pack, so learner packs can be collated while facilitator packs are boxed. Packing is shown as its own line in the price summary. If a packing option has not been priced yet, it is marked as to be confirmed."
+      }
+    ]
   }
 ];

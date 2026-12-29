@@ -37,7 +37,7 @@ main:has(>.home-page):before{display:none}
   html.home-snap .announcement{scroll-snap-align:start}
   html.home-snap .home-visual-hero{scroll-snap-align:none}
   .home-page>section:not(.home-visual-hero):not(.home-training-note):not(.closing-band){min-height:100svh;box-sizing:border-box;scroll-snap-align:start}
-  .home-page>section.home-business,.home-page>section.home-formats,.home-page>section.home-services,.home-page>section.home-builder,.home-page>section.faq-section{display:flex;flex-direction:column;justify-content:center}
+  .home-page>section.home-business,.home-page>section.home-formats,.home-page>section.home-services,.home-page>section.home-builder,.home-page>section.home-packs,.home-page>section.faq-section{display:flex;flex-direction:column;justify-content:center}
   .home-page>section.home-distribution{display:grid;align-content:center}
   .home-page>.home-training-note,.home-page>.closing-band{min-height:0;scroll-snap-align:start}
   html.home-snap footer{scroll-snap-align:none}
