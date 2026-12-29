@@ -1,3 +1,5 @@
+import { companyMemberships } from "../_shared/company-library-access.ts";
+import { shelfAccess } from "../_shared/company-library-rules.ts";
 import { z } from "npm:zod@3.25.76";
 import { assertBookshelfPdf } from "./bookshelf-rules.ts";
 import {
@@ -29,11 +31,12 @@ async function packingPrices(admin: any, tenantId: string) {
  * here, never taken from the browser. The database trigger issues the number.
  */
 async function freeze(admin: any, row: any, actorId: string, tenantId: string, input: { currency: string; estimates: Record<string, unknown> }) {
+  const memberships = await companyMemberships(admin,actorId,tenantId);
   const plan = normalisePlan(row.plan);
   const shelfIds = [...new Set(plan.documents.map((d) => d.bookshelf_item_id).filter(Boolean))];
   const [shelfRows, prices, profile] = await Promise.all([
     shelfIds.length
-      ? admin.from("bookshelf_items").select("id,sku,revision,snapshot").in("id", shelfIds).eq("tenant_id", tenantId).eq("profile_id", actorId).is("archived_at", null)
+      ? admin.from("bookshelf_items").select("id,sku,revision,snapshot,profile_id,company_id").in("id", shelfIds).eq("tenant_id", tenantId).is("archived_at", null)
       : Promise.resolve({ data: [], error: null }),
     packingPrices(admin, tenantId),
     admin.from("profiles").select("display_name,first_name,last_name,email,phone").eq("id", actorId).maybeSingle(),
@@ -41,6 +44,7 @@ async function freeze(admin: any, row: any, actorId: string, tenantId: string, i
   if (shelfRows.error) throw new Error("Could not load this programme's documents");
   const shelf: Record<string, ShelfFacts & { revision: number }> = {};
   for (const item of shelfRows.data ?? []) {
+    if (!shelfAccess(item,actorId,memberships)) throw new Error("A programme book is not available to this company");
     assertBookshelfPdf(item.snapshot);
     const options = item.snapshot?.spec?.selected_options ?? {};
     shelf[item.id] = {

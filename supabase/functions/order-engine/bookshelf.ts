@@ -1,3 +1,5 @@
+import { companyMemberships } from "../_shared/company-library-access.ts";
+import { shelfAccess } from "../_shared/company-library-rules.ts";
 import { assertBookshelfActor, assertBookshelfPdf, assertBookshelfQuantity, copyBookshelfSnapshot, placedJobBookshelfSnapshot } from "./bookshelf-rules.ts";
 import { deleteS3Objects } from "../_shared/s3Delete.ts";
 
@@ -10,30 +12,31 @@ export async function bookshelfOperation(admin: any, actor: { id: string; is_ano
   ]);
   if (settingError || membershipError) throw new Error("Could not check bookshelf access");
   assertBookshelfActor(actor, enabled, !!membership?.length);
+  const memberships = await companyMemberships(admin, actor.id, tenantId);
   const mode = payload.operation;
-  if (!["create", "revise", "restore", "rename", "archive", "reorder"].includes(mode)) throw new Error("Unknown bookshelf operation");
+  if (!["create", "revise", "restore", "rename", "archive", "reorder", "share"].includes(mode)) throw new Error("Unknown bookshelf operation");
   if (mode === "reorder") {
     // Shelf position is presentation-only: stored beside the frozen spec, never touches pricing.
     const ids = payload.ids;
     if (!Array.isArray(ids) || ids.length === 0 || ids.length > 500 || !ids.every((v: unknown) => typeof v === "string")) throw new Error("Invalid shelf order");
-    const { data: rows, error } = await admin.from("bookshelf_items").select("id,snapshot").in("id", ids).eq("profile_id", actor.id).eq("tenant_id", tenantId).is("archived_at", null);
-    if (error || !rows || rows.length !== new Set(ids).size) throw new Error("Bookshelf product not found");
+    const { data: rows, error } = await admin.from("bookshelf_items").select("id,snapshot,profile_id,company_id").in("id", ids).eq("tenant_id", tenantId).is("archived_at", null);
+    if (error || !rows || rows.length !== new Set(ids).size || rows.some((r:any) => !shelfAccess(r,actor.id,memberships,true))) throw new Error("Bookshelf product not found");
     const byId = new Map(rows.map((r: any) => [r.id, r]));
     for (const [index, rowId] of ids.entries()) {
       const row: any = byId.get(rowId);
       if (row.snapshot?.shelf_position === index) continue;
-      const { error: updateError } = await admin.from("bookshelf_items").update({ snapshot: { ...row.snapshot, shelf_position: index } }).eq("id", rowId).eq("profile_id", actor.id).eq("tenant_id", tenantId);
+      const { error: updateError } = await admin.from("bookshelf_items").update({ snapshot: { ...row.snapshot, shelf_position: index } }).eq("id", rowId).eq("tenant_id", tenantId);
       if (updateError) throw new Error("Could not save shelf order");
     }
     return { ok: true };
   }
   let shelf: any;
   if (mode !== "create") {
-    const { data, error } = await admin.from("bookshelf_items").select("*").eq("id", payload.id).eq("profile_id", actor.id).eq("tenant_id", tenantId).is("archived_at", null).single();
-    if (error || !data) throw new Error("Bookshelf product not found");
+    const { data, error } = await admin.from("bookshelf_items").select("*").eq("id", payload.id).eq("tenant_id", tenantId).is("archived_at", null).single();
+    if (error || !data || !shelfAccess(data,actor.id,memberships,mode !== "restore")) throw new Error("Bookshelf product not found or not permitted");
     shelf = data;
   }
-  const id = shelf?.id ?? crypto.randomUUID();
+  const id = mode === "share" ? crypto.randomUUID() : shelf?.id ?? crypto.randomUUID();
   const data: any = { name: payload.name, sku: payload.sku ?? "", expected_revision: shelf?.revision };
   let snapshot: any;
   let prefix = "";
@@ -77,6 +80,10 @@ export async function bookshelfOperation(admin: any, actor: { id: string; is_ano
     assertBookshelfPdf(snapshot);
     data.source_item_id = item.id;
     prefix = `tenants/${tenantId}/bookshelf/${id}/${crypto.randomUUID()}`;
+  } else if (mode === "share") {
+    if (shelf.company_id || !memberships.some((m:any) => m.company_id === payload.company_id && m.is_primary_contact)) throw new Error("Only a company administrator can share a personal book");
+    snapshot = shelf.snapshot;
+    prefix = `tenants/${tenantId}/bookshelf/${id}/${crypto.randomUUID()}`;
   } else if (mode === "restore") {
     assertBookshelfQuantity(payload.quantity);
     snapshot = shelf.snapshot;
@@ -102,15 +109,26 @@ export async function bookshelfOperation(admin: any, actor: { id: string; is_ano
         if (!response.ok || result.error || !result.success) throw new Error(result.error || "Could not safely copy the PDF");
       }, () => crypto.randomUUID(), tenantId);
     }
+    if (mode === "share") {
+      const { error } = await admin.rpc("copy_company_bookshelf", { _actor: actor.id, _tenant: tenantId, _source: shelf.id, _id: id, _company: payload.company_id, _revision: shelf.revision, _snapshot: data.snapshot });
+      if (error) throw new Error(error.message);
+      return { id };
+    }
     const { data: result, error } = await admin.rpc("commit_bookshelf_operation", {
       p_actor: actor.id, p_tenant: tenantId, p_action: mode, p_id: id, p_data: data,
     });
     if (error) throw new Error(error.message);
+    if (mode === "restore" && shelf.company_id) {
+      const { data: restored, error: readError } = await admin.from("order_items").select("id,spec").eq("order_id",result.order_id).single();
+      if (readError) throw new Error("Could not lock this company book");
+      const { error: lockError } = await admin.from("company_library_copies").insert({ item_id:restored.id,bookshelf_id:shelf.id,tenant_id:tenantId,company_id:shelf.company_id,profile_id:actor.id,revision:shelf.revision,frozen_spec:restored.spec,frozen_snapshot:data.snapshot });
+      if (lockError) throw new Error("Could not lock this company book");
+    }
     if (["create", "revise", "rename"].includes(mode) && typeof payload.category === "string") {
       const category = payload.category.trim().slice(0, 80);
       if (category) {
         // Shelf label is presentation-only: it sits beside the frozen spec and never touches pricing.
-        const { data: row } = await admin.from("bookshelf_items").select("snapshot").eq("id", id).eq("tenant_id", tenantId).eq("profile_id", actor.id).single();
+        const { data: row } = await admin.from("bookshelf_items").select("snapshot").eq("id", id).eq("tenant_id", tenantId).single();
         if (row?.snapshot) await admin.from("bookshelf_items").update({ snapshot: { ...row.snapshot, shelf_category: category } }).eq("id", id);
       }
     }

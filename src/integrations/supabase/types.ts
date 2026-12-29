@@ -1682,6 +1682,7 @@ export type Database = {
           bookshelf_id: string
           company_id: string
           created_at: string
+          frozen_snapshot: NonNullable<Json>
           frozen_spec: NonNullable<Json>
           item_id: string
           profile_id: string
@@ -1694,6 +1695,7 @@ export type Database = {
           bookshelf_id: string
           company_id: string
           created_at?: string
+          frozen_snapshot?: NonNullable<Json>
           frozen_spec: NonNullable<Json>
           item_id: string
           profile_id: string
@@ -1705,6 +1707,7 @@ export type Database = {
           bookshelf_id?: string
           company_id?: string
           created_at?: string
+          frozen_snapshot?: NonNullable<Json>
           frozen_spec?: NonNullable<Json>
           item_id?: string
           profile_id?: string
@@ -9397,6 +9400,18 @@ export type Database = {
           overdue: number
           total_spend: number
         }[]
+      }
+      copy_company_bookshelf: {
+        Args: {
+          _actor: string
+          _company: string
+          _id: string
+          _revision: number
+          _snapshot: Json
+          _source: string
+          _tenant: string
+        }
+        Returns: string
       }
       create_company_approval: {
         Args: {
