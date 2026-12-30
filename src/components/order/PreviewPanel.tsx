@@ -600,6 +600,9 @@ export default function PreviewPanel({
   const [sheetView, setSheetView] = useState<"flat" | "3d">("flat");
   const activeSheet3D = sheetView === "3d" ? sheetKind : undefined;
   const isStaticType = !isBound && !isFold && !isRingBinder;
+  // Saved (bookshelf) products keep only a first-page image, so bound books
+  // draw every face without one straight from the PDF.
+  const usesPdfPages = isStaticType || (isBound && finalPages.some((p) => !!p.filePath && !p.thumbnailUrl));
   const [signedPdfUrls, setSignedPdfUrls] = useState<Record<string, string>>({});
 
   // Stabilise uniqueFilePaths so we don't re-sign when the array values
@@ -607,11 +610,11 @@ export default function PreviewPanel({
   // the same file paths).
   const prevFilePathsRef = useRef<string>("");
   const uniqueFilePaths = useMemo(() => {
-    if (!isStaticType) return [];
+    if (!usesPdfPages) return [];
     const paths = new Set<string>();
     finalPages.forEach((p) => { if (p.filePath) paths.add(p.filePath); });
     return Array.from(paths).sort();
-  }, [finalPages, isStaticType]);
+  }, [finalPages, usesPdfPages]);
 
   const filePathsKey = uniqueFilePaths.join("|");
   useEffect(() => {
@@ -633,7 +636,7 @@ export default function PreviewPanel({
 
   // Per-page PDF source: { url, pageNumber (1-based), cacheKey (S3 path) }
   const pdfSources = useMemo(() => {
-    if (!isStaticType) return undefined;
+    if (!usesPdfPages) return undefined;
     return finalPages.map((p) => {
       if (!p.filePath || !signedPdfUrls[p.filePath]) return null;
       return {
@@ -642,7 +645,7 @@ export default function PreviewPanel({
         cacheKey: p.filePath,
       };
     });
-  }, [finalPages, signedPdfUrls, isStaticType]);
+  }, [finalPages, signedPdfUrls, usesPdfPages]);
   const colorFlags = useMemo(() => finalPages.map((p) => p.isColor), [finalPages]);
   const sectionTypes = useMemo(() => finalPages.map((p) => p.section?.section_type ?? "body"), [finalPages]);
   const duplexFlags = useMemo(() => finalPages.map((p) => p.section?.is_duplex ?? true), [finalPages]);

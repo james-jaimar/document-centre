@@ -319,3 +319,44 @@ def test_frozen_customer_signoff_is_required_in_production():
     with pytest.raises(ValueError, match="approve"):
         fc.require_font_signoffs([{"fonts": {"status": "needs_acceptance"}}])
     fc.require_font_signoffs([{"fonts": {"status": "needs_acceptance"}, "acceptance": {"version": 1, "accepted_at": "2026-12-20"}}])
+
+
+# ── blank-page guard ─────────────────────────────────────────────────────
+def _blank_copy(src: Path, out: Path, page: int = 0) -> Path:
+    """``src`` with one page's content removed, as a clean-exit rewrite can."""
+    with pikepdf.open(str(src)) as pdf:
+        pdf.pages[page].Contents = pdf.make_stream(b"q Q")
+        pdf.save(str(out))
+    return out
+
+
+@needs_gs
+def test_lost_pages_names_a_page_that_came_out_blank(tmp_path):
+    src = _pdf_with_fonts(tmp_path / "a.pdf")
+    assert fc.lost_pages(src, src) == []
+    assert fc.lost_pages(src, _blank_copy(src, tmp_path / "blank.pdf")) == [1]
+
+
+@needs_gs
+def test_fix_refuses_a_rewrite_that_blanks_a_page(tmp_path, monkeypatch):
+    sans, serif = _real_fonts()
+    lib = FakeLibrary(
+        ["Liberation Sans", "Liberation Serif", "Liberation Mono"],
+        {"Liberation Sans": sans, "Liberation Serif": serif, "Liberation Mono": sans},
+    )
+    src = _pdf_with_fonts(tmp_path / "a.pdf")
+    out = tmp_path / "fixed.pdf"
+    real = fc._run_gs
+
+    def dropping(args, source, target, timeout):
+        real(args, source, target, timeout)
+        if "-dNoOutputFonts" in args:
+            _blank_copy(target, tmp_path / "dropped.pdf").replace(target)
+
+    monkeypatch.setattr(fc, "_run_gs", dropping)
+
+    report = fc.fix_pdf_fonts(src, out, library=lib, outline_always=True)
+
+    assert report["mode"] == "failed"
+    assert "page(s) 1" in report["error"]
+    assert not out.exists()

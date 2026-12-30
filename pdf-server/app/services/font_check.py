@@ -516,10 +516,76 @@ def _unembedded(path: Path) -> list[dict[str, Any]]:
     return [f for f in audit_pdf_fonts(path) if not f["embedded"]]
 
 
+def page_ink(src: Path, *, gs_bin: str = "gs", timeout: int = 900) -> list[float]:
+    """Share of each page that is not white paper, read from tiny renders."""
+    from PIL import Image
+
+    with tempfile.TemporaryDirectory(prefix="dc-ink-") as tmp:
+        proc = subprocess.run(
+            [
+                gs_bin, "-dSAFER", "-dBATCH", "-dNOPAUSE", "-dQUIET",
+                "-sDEVICE=pnggray", "-r24", "-dTextAlphaBits=4", "-dGraphicsAlphaBits=4",
+                f"-sOutputFile={tmp}/p-%06d.png", str(src),
+            ],
+            capture_output=True, text=True, timeout=timeout,
+        )
+        files = sorted(Path(tmp).glob("p-*.png"))
+        if proc.returncode != 0 or not files:
+            raise RuntimeError(f"could not render pages to compare ({proc.returncode})")
+        ink: list[float] = []
+        for file in files:
+            with Image.open(file) as im:
+                hist = im.convert("L").histogram()
+            ink.append(sum(hist[:250]) / max(1, sum(hist)))
+        return ink
+
+
+#: A page counts as carrying artwork above this share of non-white pixels.
+_MIN_INK = 0.0005
+#: ...and as having lost it when less than this fraction of the ink is left.
+_KEPT_INK = 0.25
+
+
+def lost_pages(
+    before: Path | list[float],
+    after: Path,
+    *,
+    gs_bin: str = "gs",
+    timeout: int = 900,
+    min_ink: float = _MIN_INK,
+    kept: float = _KEPT_INK,
+) -> list[int]:
+    """1-based pages that carried artwork in ``before`` and are empty, or
+    nearly so, in ``after``.
+
+    Ghostscript can drop a page's whole content while rewriting a PDF and
+    still exit cleanly, so every rewrite is checked before it is used: a
+    blank page must never reach the customer's preview or the press.
+    ``before`` may be a ready :func:`page_ink` list to avoid rendering twice.
+    ``min_ink`` and ``kept`` loosen the test for steps that may crop a page.
+    """
+    was = before if isinstance(before, list) else page_ink(before, gs_bin=gs_bin, timeout=timeout)
+    now = page_ink(after, gs_bin=gs_bin, timeout=timeout)
+    if len(was) != len(now):
+        raise RuntimeError(f"page count changed from {len(was)} to {len(now)}")
+    return [i + 1 for i, (a, b) in enumerate(zip(was, now)) if a >= min_ink and b < a * kept]
+
+
+def _require_pages_kept(before: Path | list[float], after: Path, gs_bin: str, timeout: int) -> None:
+    lost = lost_pages(before, after, gs_bin=gs_bin, timeout=timeout)
+    if lost:
+        raise RuntimeError("Artwork disappeared from page(s) " + ", ".join(map(str, lost[:20])))
+
+
 def outline_pdf_fonts(src: Path, out_pdf: Path, *, gs_bin: str = "gs", timeout: int = 900) -> None:
     """Convert every glyph to vector outlines; the result has no fonts at all."""
     boxes = _snapshot_boxes(src)
     _run_gs([*_gs_base(gs_bin, []), "-dNoOutputFonts"], src, out_pdf, timeout)
+    try:
+        _require_pages_kept(src, out_pdf, gs_bin, timeout)
+    except Exception:
+        out_pdf.unlink(missing_ok=True)
+        raise
     _restore_boxes(out_pdf, boxes)
 
 
@@ -553,9 +619,13 @@ def fix_pdf_fonts(
     unknown = [m["name"] for m in missing if m["type"] == "Type0" or classify_font(m["family"], library)["action"] == "missing"]
     if unknown:
         return {"mode": "failed", "fonts": unknown, "error": "Font not embedded and no approved match is installed: " + ", ".join(unknown)}
+    try:
+        ink = page_ink(src, gs_bin=gs_bin, timeout=timeout)
+    except Exception as exc:  # noqa: BLE001
+        return {"mode": "failed", "fonts": names, "error": f"render: {exc}"[:300]}
     if missing and not outline_always:
         try:
-            if _embed_with_fontmap(src, out_pdf, missing, library, gs_bin, timeout):
+            if _embed_with_fontmap(src, out_pdf, missing, library, gs_bin, timeout, ink=ink):
                 return {"mode": "embedded", "fonts": names}
         except Exception as exc:  # noqa: BLE001
             log.warning("font_check: embedding failed, outlining instead: %s", exc)
@@ -563,7 +633,7 @@ def fix_pdf_fonts(
         if missing:
             # Never let Ghostscript pick its own generic fallback. The same
             # explicit font map used for embedding must be used for outlines.
-            if not _embed_with_fontmap(src, out_pdf, missing, library, gs_bin, timeout, outline=True):
+            if not _embed_with_fontmap(src, out_pdf, missing, library, gs_bin, timeout, outline=True, ink=ink):
                 raise RuntimeError("Could not outline using the approved font files")
         else:
             outline_pdf_fonts(src, out_pdf, gs_bin=gs_bin, timeout=timeout)
@@ -585,6 +655,7 @@ def _embed_with_fontmap(
     timeout: int,
     *,
     outline: bool = False,
+    ink: list[float] | None = None,
 ) -> bool:
     """Embed a chosen file for every missing font. False = could not be done
     safely (the caller outlines instead).
@@ -642,8 +713,11 @@ def _embed_with_fontmap(
         if not outline:
             before = _pdf_text(src)
             after = _pdf_text(staged)
-            if before is None or after is None or before != after:
+            # Compare the characters, not their order: embedding can change
+            # the order text is read out in without moving anything on the page.
+            if before is None or after is None or sorted(before) != sorted(after):
                 raise RuntimeError("Text changed or disappeared while embedding fonts")
+        _require_pages_kept(ink if ink is not None else src, staged, gs_bin, timeout)
         with pikepdf.open(str(staged)) as check:
             if len(check.pages) != len(boxes):
                 return False

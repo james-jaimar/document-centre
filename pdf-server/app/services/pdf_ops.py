@@ -4070,6 +4070,24 @@ class PdfOps:
             stats["steps"].append("resize")
             current = resize_out
 
+        # ── Guard: no page may lose its artwork ──────────────────────
+        # Every step above rewrites the file, and a rewrite can drop a page's
+        # content without reporting an error. Refuse the result rather than
+        # show or print a blank page.
+        if current != src:
+            from app.services import font_check
+
+            # Resizing may crop an edge, so only a page left empty counts.
+            lost = font_check.lost_pages(
+                src, current, gs_bin=settings.ghostscript_bin, min_ink=0.002, kept=0.02,
+            )
+            if lost:
+                raise ValueError(
+                    "This file could not be prepared safely: page(s) "
+                    + ", ".join(map(str, lost[:20]))
+                    + " came out blank. Please export the PDF again with its fonts embedded and re-upload it."
+                )
+
         # ── Final: copy to out_pdf ───────────────────────────────────
         if current != out_pdf:
             shutil.copy2(str(current), str(out_pdf))
