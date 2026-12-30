@@ -1677,6 +1677,80 @@ export type Database = {
         }
         Relationships: []
       }
+      company_invitations: {
+        Row: {
+          accepted_at: string | null
+          accepted_by: string | null
+          app_id: string
+          company_id: string
+          created_at: string
+          email: string
+          expires_at: string
+          id: string
+          invited_by: string
+          make_admin: boolean
+          status: string
+          tenant_id: string
+          token_hash: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          accepted_at?: string | null
+          accepted_by?: string | null
+          app_id: string
+          company_id: string
+          created_at?: string
+          email: string
+          expires_at: string
+          id?: string
+          invited_by: string
+          make_admin?: boolean
+          status?: string
+          tenant_id: string
+          token_hash: string
+          updated_at?: string
+        }
+        Update: {
+          accepted_at?: string | null
+          accepted_by?: string | null
+          app_id?: string
+          company_id?: string
+          created_at?: string
+          email?: string
+          expires_at?: string
+          id?: string
+          invited_by?: string
+          make_admin?: boolean
+          status?: string
+          tenant_id?: string
+          token_hash?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "company_invitations_app_id_fkey"
+            columns: ["app_id"]
+            isOneToOne: false
+            referencedRelation: "apps"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "company_invitations_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "customer_companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "company_invitations_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       company_library_copies: {
         Row: {
           bookshelf_id: string
@@ -9245,6 +9319,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      accept_company_invitation: {
+        Args: { _actor: string; _token_hash: string }
+        Returns: string
+      }
       accept_supplier_invite: {
         Args: { p_buyer_tenant_id: string; p_code: string }
         Returns: {
@@ -9401,6 +9479,17 @@ export type Database = {
           total_spend: number
         }[]
       }
+      company_actor_email: { Args: { _actor: string }; Returns: string }
+      company_link_member: {
+        Args: {
+          _actor: string
+          _admin: boolean
+          _app: string
+          _company: string
+          _tenant: string
+        }
+        Returns: undefined
+      }
       copy_company_approval_cart: {
         Args: {
           _actor: string
@@ -9432,6 +9521,10 @@ export type Database = {
           _rows: Json
         }
         Returns: Json
+      }
+      create_customer_company: {
+        Args: { _actor: string; _details: Json; _tenant: string }
+        Returns: string
       }
       create_email_account_secret: {
         Args: { p_name: string; p_secret: string }
@@ -9717,6 +9810,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      remove_company_member: {
+        Args: { _actor: string; _company: string; _member: string }
+        Returns: undefined
+      }
       resolve_account_balance: {
         Args: {
           p_company_id?: string
@@ -9807,6 +9904,15 @@ export type Database = {
       }
       set_branch_onboarding_step: {
         Args: { _branch_id: string; _done: boolean; _step: string }
+        Returns: undefined
+      }
+      set_company_member_admin: {
+        Args: {
+          _actor: string
+          _admin: boolean
+          _company: string
+          _member: string
+        }
         Returns: undefined
       }
       start_branch_trial: {
