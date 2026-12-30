@@ -4,3 +4,4 @@
 - Embed missing fonts inside the CMYK pass (`font_check.single_pass_fonts`), falling back to the separate fonts step; each extra Ghostscript rewrite re-encodes the fonts already in the file and risks damaging them.
 - Never pass `-dBlackText` or `-dBlackVector` in the CMYK conversion (they paint all coloured text and line art black) and give `-dBlackPtComp` a number, not true/false.
 - Ghostscript is the upstream release built in the Dockerfile's `ghostscript-build` stage, ahead of Ubuntu's on PATH; Ubuntu 24.04's 10.02.1 must not be used.
+- Keep pypdf at 6.7.1 or newer and below 7: older releases can overwrite another page's content when a page is rewritten (blank pages), and 7 removes rewriting pages still attached to a reader; `normalize_orientation` leaves unrotated pages untouched and refuses a result with a blank page.

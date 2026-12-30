@@ -945,8 +945,10 @@ class PdfOps:
 
             # Step 1: bake /Rotate so mediabox matches visible content,
             # AND map declared boxes through the same bake so they live in
-            # the visual coordinate frame.
-            page.transfer_rotation_to_content()
+            # the visual coordinate frame. A page with no /Rotate is left
+            # untouched: rewriting its content for nothing only adds risk.
+            if pre["rot"]:
+                page.transfer_rotation_to_content()
             visual_boxes, vw, vh = _bake_rotate_boxes(
                 pre["boxes"], pre["raw_w"], pre["raw_h"], pre["rot"],
             )
@@ -1014,6 +1016,23 @@ class PdfOps:
             logger.warning(
                 "normalize_orientation: pikepdf box stamp pass failed: %s", exc,
             )
+
+        # Turning pages rewrites the file, and a rewrite can empty a page
+        # without reporting an error: never hand such a file on.
+        if rotated:
+            from app.services import font_check
+
+            lost = font_check.lost_pages(
+                src, out_pdf, gs_bin=settings.ghostscript_bin, min_ink=0.002, kept=0.02,
+            )
+            if lost:
+                logger.error("normalize_orientation: left page(s) %s blank", lost)
+                raise ValueError(
+                    "This file could not be prepared safely: page(s) "
+                    + ", ".join(map(str, lost[:20]))
+                    + " came out blank while its pages were being turned. "
+                    "Please export the PDF again and re-upload it. [stage: orientation]"
+                )
 
         return {
             "pages_rotated": rotated,

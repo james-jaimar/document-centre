@@ -190,7 +190,7 @@ pydantic==2.9.2
 pydantic-settings==2.5.2
 pydantic_core==2.23.4
 PyJWT==2.12.1
-pypdf==5.0.1
+pypdf==6.21.4
 pypng==0.20220715.0
 python-dateutil==2.9.0.post0
 python-dotenv==1.0.1

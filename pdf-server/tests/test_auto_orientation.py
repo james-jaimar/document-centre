@@ -88,3 +88,21 @@ def test_portrait_to_landscape_direction_is_unchanged(tmp_path):
     expected = before.rotate(-90, expand=True)
     assert after.size == expected.size
     assert max(ImageStat.Stat(ImageChops.difference(after, expected)).mean) < 2
+
+
+def test_pypdf_has_the_page_rewrite_fix():
+    """pypdf before 6.7.1 could overwrite another page's content while
+    rewriting one (20 blank pages in a 35-page customer file)."""
+    import pypdf
+
+    assert tuple(int(n) for n in pypdf.__version__.split('.')[:3]) >= (6, 7, 1)
+
+
+def test_turning_pages_refuses_a_file_left_blank(tmp_path, monkeypatch):
+    from pypdf import PageObject
+
+    monkeypatch.setattr(PageObject, 'merge_transformed_page', lambda self, *a, **k: None)
+    src = tmp_path / 'src.pdf'
+    artwork(src)
+    with pytest.raises(ValueError, match=r'page\(s\) 2 came out blank'):
+        PdfOps().normalize_orientation(src, tmp_path / 'out.pdf', dominant='landscape')
