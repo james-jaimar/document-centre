@@ -225,6 +225,7 @@ export default function SectionList({
               <div className="flex flex-col gap-0.5 shrink-0">
                 <button
                   className="h-5 w-5 flex items-center justify-center rounded text-muted-foreground hover:text-foreground hover:bg-muted transition-colors disabled:opacity-30"
+                  aria-label={`Move ${doc?.file_name ?? "file"} up`}
                   disabled={!canMoveSection(sections, section.id, "up")}
                   onClick={(e) => {
                     e.stopPropagation();
@@ -235,6 +236,7 @@ export default function SectionList({
                 </button>
                 <button
                   className="h-5 w-5 flex items-center justify-center rounded text-muted-foreground hover:text-foreground hover:bg-muted transition-colors disabled:opacity-30"
+                  aria-label={`Move ${doc?.file_name ?? "file"} down`}
                   disabled={!canMoveSection(sections, section.id, "down")}
                   onClick={(e) => {
                     e.stopPropagation();
