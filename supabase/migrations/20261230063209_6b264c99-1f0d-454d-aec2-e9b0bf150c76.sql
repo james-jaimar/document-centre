@@ -1,0 +1,1 @@
+CREATE POLICY "No direct invitation access" ON public.company_invitations FOR ALL TO authenticated USING (false) WITH CHECK (false);
