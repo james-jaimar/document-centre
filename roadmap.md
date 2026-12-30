@@ -1,3 +1,6 @@
+## Feature walkthrough videos (30 Dec 2026)
+- [x] Place the four supplied recordings in matching homepage previews, guides and perfect-bound product page; exact upload hashes and inline playback verified on desktop/phone through real site navigation. Staged site rebuilt; live Amplify deployment remains external.
+
 ## Honest cover previews (30 Dec 2026)
 - [x] Square book artwork corners and add compact CMYK converters for Cover Studio; all three pickers and square wraps/bookshelf covers checked with sample data on desktop/phone, 415 tests passed. Signed-in owner screen awaits Amplify deployment; existing print conversion unchanged.
 
