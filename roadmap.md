@@ -1,3 +1,9 @@
+## Self-service company setup (30 Dec 2026)
+- [ ] Customer company creation, invitation acceptance and team management with confirmed-email and last-administrator safeguards.
+- [ ] Customer screens and account/company bookshelf entry points.
+- [ ] Tests, independent security review and deployment.
+- [ ] Real signed-in pilot and invitation delivery confirmation; waits on customer accounts and inbox.
+
 ## Company bookshelf Phase 2 (29 Dec 2026)
 - [x] Confirm scope: internal company library first; public bookstore later; approval for all standard team-member orders when enabled per company.
 - [x] Inspect current company memberships, shared address books, personal bookshelf, order placement and held-payment behaviour.

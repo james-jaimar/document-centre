@@ -1,0 +1,2 @@
+DROP POLICY "No direct invitation access" ON public.company_invitations;
+CREATE POLICY "Service manages invitations" ON public.company_invitations FOR ALL TO service_role USING (true) WITH CHECK (true);
