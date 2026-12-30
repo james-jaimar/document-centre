@@ -1,3 +1,4 @@
+import { companyPaymentMode } from "../../supabase/functions/_shared/company-library-rules";
 /**
  * Consumer vs trade pricing.
  *
@@ -95,7 +96,7 @@ export function useCustomerPricingTier(): CustomerPricingTier {
 
   // Individual setting wins when explicitly set; otherwise inherit the company's.
   const requiresPrepayment =
-    (membership?.payment_terms_mode ?? company?.payment_terms_mode ?? "account") === "prepaid";
+    companyPaymentMode(membership ? [membership] : []) === "prepaid";
 
   const credit = personalCredit ?? companyCredit;
 

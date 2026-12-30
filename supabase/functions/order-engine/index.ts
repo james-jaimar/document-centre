@@ -1,3 +1,4 @@
+import { companyPaymentMode } from "../_shared/company-library-rules.ts";
 import { companyCheckout, createApprovalOrder, companyOperation, approvalEmail, copyRequest } from "./company-approvals.ts";
 import { checkCompanyPayment, actorCompany } from "../_shared/company-library-access.ts";
 import { validateConsignments, consignmentRows, type ConsignmentInput } from "./consignments.ts";
@@ -605,16 +606,15 @@ async function createOrderWithJobs(
   // Prepaid (C.O.D.) customers may only place orders that are held for an
   // online payment — no account / EFT bypass from a tampered client.
   try {
-    const { data: membership } = await admin
+    const { data: memberships, error: membershipError } = await admin
       .from("tenant_memberships")
-      .select("payment_terms_mode, company:company_id (payment_terms_mode, is_active)")
+      .select("payment_terms_mode, is_active, company:company_id (payment_terms_mode, is_active)")
       .eq("tenant_id", tenant_id)
       .eq("profile_id", customer.profile_id)
-      .maybeSingle();
-    const companyMode = (membership as any)?.company?.is_active === false
-      ? null
-      : (membership as any)?.company?.payment_terms_mode ?? null;
-    const mode = (membership as any)?.payment_terms_mode ?? companyMode ?? "account";
+      .eq("role", "customer")
+      .eq("is_active", true);
+    if (membershipError) return err("Could not check payment terms. Please retry.", 503);
+    const mode = companyPaymentMode(memberships ?? []);
     if (mode === "prepaid" && !holdForPayment && !needsApproval) {
       const { data: invoiceSetting } = await admin
         .from("tenant_settings")

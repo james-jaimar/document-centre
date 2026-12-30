@@ -1,4 +1,4 @@
-import { z } from 'npm:zod@3.24.2';
+import { z } from 'npm:zod@3.25.76';
 const text = z.string().trim().max(200);
 export const CompanyDetails = z.object({
   name: text.min(1, 'Enter the company name'), trading_name: text.optional(),

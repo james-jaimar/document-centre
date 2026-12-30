@@ -27,3 +27,11 @@ export function assertLibrarySpec(current: any, frozen: any) {
 export function paymentPermission(approval: any, admin: boolean) {
   if (approval && (approval.status !== 'approved' || !admin)) throw new Error('Only a company administrator can pay an approved company order.');
 }
+
+/** An upfront-only company cannot be bypassed by an older branch membership. */
+export function companyPaymentMode(rows: any[]): string {
+  const active = rows.filter(m => m.is_active !== false);
+  if (active.some(m => m.company?.is_active !== false && m.company?.payment_terms_mode === 'prepaid')) return 'prepaid';
+  const row = active.find(m => m.payment_terms_mode != null) ?? active[0];
+  return row?.payment_terms_mode ?? (row?.company?.is_active !== false ? row?.company?.payment_terms_mode : null) ?? 'account';
+}
