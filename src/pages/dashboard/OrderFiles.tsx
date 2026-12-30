@@ -2894,7 +2894,7 @@ export default function OrderFiles() {
             onMove={handleMoveSection}
             familySlug={familySlug}
             perfectBound={isPerfectBound}
-            onToggleStartOnRight={(section) => updateSection.mutate({ id: section.id, start_on_right: !section.start_on_right })}
+            onToggleStartOnRight={(section) => updateSection.mutate({ id: section.id, start_on_right: !(isPerfectBound ? section.start_on_right !== false : section.start_on_right === true) })}
           />
         </div>
       </div>

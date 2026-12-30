@@ -36,6 +36,7 @@ import {
 import { selectedBindingArt } from "@/lib/orders/selectedBindingArt";
 import { sortSectionsByRole } from "@/lib/orders/sectionOrdering";
 import { perfectBodyLayout } from "@/lib/perfectBinding/bodyLayout";
+import { rightHandStartBlanks } from "@/lib/orders/rightHandStarts";
 
 interface DocLike {
   id: string;
@@ -274,6 +275,7 @@ function buildPageSequence(
   documents: DocLike[],
   isBound: boolean,
   productType: ProductPreviewType,
+  rightStarts = false,
 ): PageInfo[] {
   if (productType === "perfect_bound") {
     return perfectBodyLayout(sections, documents).map((face) => {
@@ -286,6 +288,7 @@ function buildPageSequence(
     });
   }
   const forceDuplex = productType === "saddle_stitched";
+  const rightStartBlanks = rightStarts && isBound && !forceDuplex ? rightHandStartBlanks(sections, documents, productType === "ring_binder") : new Set<string>();
   const bodySections = sections.filter(
     (s) => s.section_type !== "tab" && s.section_type !== "insert",
   );
@@ -382,6 +385,10 @@ function buildPageSequence(
       result.push({
         thumbnailUrl: "", pageIndex: -1, isColor: true, section,
       });
+    }
+
+    if (rightStartBlanks.has(section.id)) {
+      result.push({ thumbnailUrl: "", pageIndex: -1, isColor: false, section });
     }
 
     for (let i = rangeStart; i <= boundedEnd; i++) {
@@ -505,6 +512,7 @@ export interface PreviewSnapshot {
 
 export function buildPreviewSnapshot(input: {
   productType: ProductPreviewType;
+  productFamilySlug?: string | null;
   selectedOptions: Record<string, string>;
   productOptions: OptionLike[];
   sections: SectionLike[];
@@ -525,7 +533,7 @@ export function buildPreviewSnapshot(input: {
   const bindingArt = selectedBindingArt(selectedOptions, productOptions);
 
   const sortedSections = sortSectionsByRole(sections);
-  const pages = buildPageSequence(sortedSections, documents, isBound, productType);
+  const pages = buildPageSequence(sortedSections, documents, isBound, productType, input.productFamilySlug === "presentations");
 
 
   // Apply role enrichment + physical covers (mirrors PreviewPanel)

@@ -26,6 +26,71 @@ function sortSectionsByRole(sections) {
     return a.originalIndex - b.originalIndex;
   }).map((x) => x.s);
 }
+function rightHandStartBlanks(sections, documents, ringBinder = false) {
+  const ordered = sortSectionsByRole(sections);
+  const files = ordered.filter((s) => s.section_type !== "tab" && s.section_type !== "insert");
+  const anchors = /* @__PURE__ */ new Map();
+  for (const s of ordered.filter((s2) => s2.section_type === "tab" || s2.section_type === "insert")) {
+    const anchor = s.page_range_start ?? 0;
+    anchors.set(anchor, (anchors.get(anchor) ?? 0) + 1);
+  }
+  const blanks = /* @__PURE__ */ new Set();
+  let faces = 0, sourcePages = 0, pending = 0;
+  const flush = () => {
+    if (faces % 2 === 0) {
+      faces += pending * 2;
+      pending = 0;
+    }
+  };
+  for (const [idx, s] of files.entries()) {
+    const doc = documents.find((d) => d.id === s.document_id);
+    if (!doc) continue;
+    const count = doc.page_count ?? 0;
+    const start = s.page_range_start ?? 0;
+    const end = Math.min(s.page_range_end ?? count - 1, count - 1);
+    if (end < start) continue;
+    const cover = s.section_type === "front_cover" || s.section_type === "back_cover";
+    const simplexCover = cover && !s.is_duplex && end - start + 1 === 1;
+    if (simplexCover && s.section_type === "back_cover") faces++;
+    flush();
+    if (s.section_type === "body" && s.start_on_right === true && faces % 2) {
+      blanks.add(s.id);
+      faces++;
+      flush();
+    }
+    for (let page = start; page <= end; page++) {
+      sourcePages++;
+      flush();
+      faces++;
+      pending += anchors.get(sourcePages) ?? 0;
+      const last = page === end;
+      const next = files[idx + 1];
+      const boundary = last && (!next || next.document_id && next.document_id !== doc.id);
+      if (!s.is_duplex && !cover && (ringBinder || !boundary || pending > 0)) faces++;
+    }
+    if (simplexCover && s.section_type === "front_cover") faces++;
+  }
+  return blanks;
+}
+function rightHandProductionBlanks(sections, documents) {
+  var _a;
+  const blanks = /* @__PURE__ */ new Set();
+  let faces = 0;
+  for (const s of sortSectionsByRole(sections).filter((s2) => s2.section_type !== "tab" && s2.section_type !== "insert")) {
+    const count = ((_a = documents.find((d) => d.id === s.document_id)) == null ? void 0 : _a.page_count) ?? 0;
+    const start = s.page_range_start ?? 0;
+    const end = Math.min(s.page_range_end ?? count - 1, count - 1);
+    const pages = Math.max(0, end - start + 1);
+    if (!pages) continue;
+    if (s.section_type === "body" && s.start_on_right === true && faces % 2) {
+      blanks.add(s.id);
+      faces++;
+    }
+    faces += pages;
+    if (!s.is_duplex && pages % 2) faces++;
+  }
+  return blanks;
+}
 function perfectBodyLayout(sections, documents) {
   var _a;
   const faces = [];
@@ -324,9 +389,10 @@ function perfectMergeDirectives(sections, documents) {
   }
   return out;
 }
-function buildMergeDirectives(sections, documents, isSaddleStitched = false) {
+function buildMergeDirectives(sections, documents, isSaddleStitched = false, isPresentation = false) {
   var _a;
   const directives = [];
+  const rightStartBlanks = isPresentation ? rightHandProductionBlanks(sections, documents) : /* @__PURE__ */ new Set();
   const ordered = sortSectionsByRole(
     sections.filter((s) => s.section_type !== "tab" && s.section_type !== "insert")
   );
@@ -354,6 +420,7 @@ function buildMergeDirectives(sections, documents, isSaddleStitched = false) {
     if (isSimplexCover && s.section_type === "back_cover") {
       directives.push({ kind: "blank_page", reason: "simplex_back_cover_front" });
     }
+    if (rightStartBlanks.has(s.id)) directives.push({ kind: "blank_page", reason: "chapter_recto" });
     directives.push({
       kind: "section",
       section_id: s.id,
@@ -399,7 +466,7 @@ function buildSourceAssets(documents) {
 }
 const SECTION_CONTROLLED_KEYS = /* @__PURE__ */ new Set(["Print Colour", "Print Sides"]);
 function buildJobSnapshot(input) {
-  var _a, _b, _c, _d, _e, _f, _g, _h;
+  var _a, _b, _c, _d, _e, _f, _g, _h, _i;
   const { item, productOptions, documents } = input;
   const sections = sortSectionsByRole(input.sections);
   const spec = item.spec || {};
@@ -426,7 +493,7 @@ function buildJobSnapshot(input) {
     if (filesSection) groupedSections.push(filesSection);
   }
   const isSaddleStitched = ((_d = item.product_families) == null ? void 0 : _d.kind) === "saddle_stitched" || ((_e = item.product_families) == null ? void 0 : _e.slug) === "booklets";
-  const mergeDirectives = isRasterProduct ? [] : spec.perfect_bound_cover || isPerfectBoundFamily(item.product_families) ? perfectMergeDirectives(sections, documents) : buildMergeDirectives(sections, documents, isSaddleStitched);
+  const mergeDirectives = isRasterProduct ? [] : spec.perfect_bound_cover || isPerfectBoundFamily(item.product_families) ? perfectMergeDirectives(sections, documents) : buildMergeDirectives(sections, documents, isSaddleStitched, ((_f = item.product_families) == null ? void 0 : _f.slug) === "presentations");
   const sourceAssets = isRasterProduct ? [] : buildSourceAssets(documents);
   if (spec.perfect_bound_cover) {
     for (const side of ["front", "back", "wrap"]) {
@@ -443,7 +510,7 @@ function buildJobSnapshot(input) {
       sections: groupedSections,
       // Shipping weight stamped when the item entered the cart, so production
       // and courier bookings read the same number the customer was quoted on.
-      ...((_f = spec == null ? void 0 : spec.weight) == null ? void 0 : _f.grams) ? { weight: spec.weight } : {},
+      ...((_g = spec == null ? void 0 : spec.weight) == null ? void 0 : _g.grams) ? { weight: spec.weight } : {},
       // Surface the full photo_prints block so PhotoPrintsAdminGallery can render
       // cropped tile previews + the print-ready PDF download button.
       ...isPhotoPrints && (spec == null ? void 0 : spec.photo_prints) ? { photo_prints: spec.photo_prints } : {},
@@ -477,8 +544,8 @@ function buildJobSnapshot(input) {
     product_snapshot: {
       product_family: {
         id: item.product_family_id,
-        slug: ((_g = item.product_families) == null ? void 0 : _g.slug) ?? null,
-        name: ((_h = item.product_families) == null ? void 0 : _h.name) ?? item.title ?? "Document"
+        slug: ((_h = item.product_families) == null ? void 0 : _h.slug) ?? null,
+        name: ((_i = item.product_families) == null ? void 0 : _i.name) ?? item.title ?? "Document"
       },
       selected_options: resolved.map((r) => ({
         option_id: r.option_id,
@@ -741,7 +808,7 @@ function resolveBindingEdge(selectedOptions, productOptions, documents) {
   if (meta.orientation === "landscape") return "top";
   return "left";
 }
-function buildPageSequence(sections, documents, isBound, productType) {
+function buildPageSequence(sections, documents, isBound, productType, rightStarts = false) {
   if (productType === "perfect_bound") {
     return perfectBodyLayout(sections, documents).map((face) => {
       const section = face.section;
@@ -753,6 +820,7 @@ function buildPageSequence(sections, documents, isBound, productType) {
     });
   }
   const forceDuplex = productType === "saddle_stitched";
+  const rightStartBlanks = rightStarts && isBound && !forceDuplex ? rightHandStartBlanks(sections, documents, productType === "ring_binder") : /* @__PURE__ */ new Set();
   const bodySections = sections.filter(
     (s) => s.section_type !== "tab" && s.section_type !== "insert"
   );
@@ -844,6 +912,9 @@ function buildPageSequence(sections, documents, isBound, productType) {
         section
       });
     }
+    if (rightStartBlanks.has(section.id)) {
+      result.push({ thumbnailUrl: "", pageIndex: -1, isColor: false, section });
+    }
     for (let i = rangeStart; i <= boundedEnd; i++) {
       pageNum++;
       tryFlush();
@@ -921,7 +992,7 @@ function buildPreviewSnapshot(input) {
   const bindingEdge = resolveBindingEdge(selectedOptions, productOptions, sizingDocs);
   const bindingArt = selectedBindingArt(selectedOptions, productOptions);
   const sortedSections = sortSectionsByRole(sections);
-  const pages = buildPageSequence(sortedSections, documents, isBound, productType);
+  const pages = buildPageSequence(sortedSections, documents, isBound, productType, input.productFamilySlug === "presentations");
   const fp = [...pages];
   const roles = fp.map((p) => {
     var _a2, _b, _c, _d, _e, _f;

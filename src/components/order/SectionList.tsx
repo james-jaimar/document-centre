@@ -120,6 +120,7 @@ export default function SectionList({
   onToggleStartOnRight,
 }: SectionListProps) {
   const labels = getLabels(familySlug);
+  const supportsRightStart = perfectBound || familySlug === "presentations";
   const hideDuplex = HIDE_DUPLEX.has(familySlug ?? "");
   const hideColour = HIDE_COLOUR.has(familySlug ?? "");
 
@@ -306,10 +307,10 @@ export default function SectionList({
                   : "Single-page cover — back is blank. Upload a 2-page PDF for a printed inside."}
               </p>
             )}
-            {perfectBound && section.section_type === "body" && idx > 0 && onToggleStartOnRight && (
+            {supportsRightStart && section.section_type === "body" && fileSections.slice(0, idx).some((s) => s.section_type === "body") && onToggleStartOnRight && (
               <label className="flex items-center justify-between gap-2 mt-2 text-xs" onClick={(e) => e.stopPropagation()}>
                 Start on right-hand page
-                <Switch aria-label={`Start ${doc?.file_name ?? "chapter"} on right-hand page`} checked={section.start_on_right !== false} onCheckedChange={() => onToggleStartOnRight(section)} />
+                <Switch aria-label={`Start ${doc?.file_name ?? "chapter"} on right-hand page`} checked={perfectBound ? section.start_on_right !== false : section.start_on_right === true} onCheckedChange={() => onToggleStartOnRight(section)} />
               </label>
             )}
           </div>

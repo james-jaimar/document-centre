@@ -1,3 +1,6 @@
+## Presentation right-hand starts (30 Dec 2026)
+- [x] Restore the presentation section choice; keep live/saved previews and print instructions aligned, verify the 35+18 page case and preserve other families. Order service deployed; signed-in confirmation waits on the owner.
+
 ## Self-service company setup (30 Dec 2026)
 - [x] Customer company creation, invitation acceptance and team management with confirmed-email and last-administrator safeguards.
 - [x] Customer screens and account/company bookshelf entry points; desktop/mobile checked with simulated service responses.

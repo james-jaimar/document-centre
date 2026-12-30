@@ -9,6 +9,7 @@ import type { JobConfiguration, ConfigSection, ConfigSummary } from "./types";
 import type { StructuredOptionValue } from "@/lib/productOptionTypes";
 import { isStructuredValues } from "@/lib/productOptionTypes";
 import { sortSectionsByRole } from "./sectionOrdering";
+import { rightHandProductionBlanks } from "./rightHandStarts";
 import { perfectBodyLayout } from "../perfectBinding/bodyLayout";
 import { isPerfectBoundFamily } from "../perfectBinding/workflow";
 
@@ -505,8 +506,10 @@ function buildMergeDirectives(
   sections: DocumentSectionRow[],
   documents: DocumentRow[],
   isSaddleStitched = false,
+  isPresentation = false,
 ): MergeDirective[] {
   const directives: MergeDirective[] = [];
+  const rightStartBlanks = isPresentation ? rightHandProductionBlanks(sections, documents) : new Set<string>();
   const ordered = sortSectionsByRole(
     sections.filter((s) => s.section_type !== "tab" && s.section_type !== "insert"),
   );
@@ -545,6 +548,8 @@ function buildMergeDirectives(
     if (isSimplexCover && s.section_type === "back_cover") {
       directives.push({ kind: "blank_page", reason: "simplex_back_cover_front" });
     }
+
+    if (rightStartBlanks.has(s.id)) directives.push({ kind: "blank_page", reason: "chapter_recto" });
 
     directives.push({
       kind: "section",
@@ -652,7 +657,7 @@ export function buildJobSnapshot(input: BuildSnapshotInput): JobSnapshot {
     ? []
     : spec.perfect_bound_cover || isPerfectBoundFamily(item.product_families)
     ? perfectMergeDirectives(sections, documents)
-    : buildMergeDirectives(sections, documents, isSaddleStitched);
+    : buildMergeDirectives(sections, documents, isSaddleStitched, item.product_families?.slug === "presentations");
 
   const sourceAssets: Array<{ asset_id: string | null; file_name: string; storage_path: string | null; page_count: number | null }> = isRasterProduct ? [] : buildSourceAssets(documents);
   if (spec.perfect_bound_cover) {

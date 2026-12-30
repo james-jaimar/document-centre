@@ -24,6 +24,7 @@ import { sortSectionsByRole } from "@/lib/orders/sectionOrdering";
 import PerfectBoundBook3D from "@/components/preview/PerfectBoundBook3D";
 import { calculateSpine } from "@/lib/perfectBinding/spine";
 import { perfectBodyLayout } from "@/lib/perfectBinding/bodyLayout";
+import { rightHandStartBlanks } from "@/lib/orders/rightHandStarts";
 
 type Document = Tables<"documents">;
 type DocumentSection = Tables<"document_sections">;
@@ -128,6 +129,7 @@ function buildPageSequence(
   documents: Document[],
   isBound: boolean,
   productType?: ProductPreviewType,
+  rightStarts = false,
 ): PageInfo[] {
   if (productType === "perfect_bound") {
     return perfectBodyLayout(sections, documents).map((face) => {
@@ -141,6 +143,7 @@ function buildPageSequence(
   }
   // Saddle-stitched booklets are always duplex — skip blank_back injection
   const forceDuplex = productType === "saddle_stitched";
+  const rightStartBlanks = rightStarts && isBound && !forceDuplex ? rightHandStartBlanks(sections, documents, productType === "ring_binder") : new Set<string>();
   // Sort by role so Front Cover always renders before Body, regardless of
   // the order the user added them in Step 1.
   const orderedSections = sortSectionsByRole(sections);
@@ -226,6 +229,10 @@ function buildPageSequence(
         thumbnailUrl: "", pageIndex: -1, documentName: "",
         section, isColor: true,
       });
+    }
+
+    if (rightStartBlanks.has(section.id)) {
+      result.push({ thumbnailUrl: "", pageIndex: -1, documentName: "Blank page", isColor: false, section });
     }
 
     for (let i = rangeStart; i <= rangeEnd && i < fullPageCount; i++) {
@@ -484,8 +491,8 @@ export default function PreviewPanel({
   // Build flat page list using anchor-based injection (only for non-fold types)
   const pages = useMemo(() => {
     if (isFold) return [];
-    return buildPageSequence(sections, documents, isBound, productType);
-  }, [sections, documents, isBound, isFold, productType]);
+    return buildPageSequence(sections, documents, isBound, productType, productFamilySlug === "presentations");
+  }, [sections, documents, isBound, isFold, productType, productFamilySlug]);
 
   // Build final page sequence with explicit roles + enforce physical alignment
   const { finalPages, pageRoles: computedPageRoles, pocketCoverPath } = useMemo(() => {

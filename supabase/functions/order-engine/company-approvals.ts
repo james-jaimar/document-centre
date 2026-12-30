@@ -29,7 +29,7 @@ export async function companyCheckout(admin:any, actor:string, tenant:string, pa
       const job=payload.jobs?.find((j:any)=>j.source_order_item_id===item.id);
       if(sectionError||optionError||!job||job.quantity!==item.quantity)throw new Error('The company book changed. Reload checkout.');
       const canonical=buildJobSnapshot({item,productOptions:options??[],sections:sections??[],documents:(docs??[]).map((d:any)=>({...d,asset_id:d.backend_asset_id,storage_path:d.backend_asset_id?null:d.file_path}))});
-      const preview=buildPreviewSnapshot({productType:resolvePreviewType({product_category:item.product_families?.slug,product_snapshot:canonical.product_snapshot}),selectedOptions:item.spec?.selected_options??{},productOptions:options??[],sections:sections??[],documents:docs??[],scaleMode:item.spec?.scale_mode});
+      const preview=buildPreviewSnapshot({productType:resolvePreviewType({product_category:item.product_families?.slug,product_snapshot:canonical.product_snapshot}),productFamilySlug:item.product_families?.slug,selectedOptions:item.spec?.selected_options??{},productOptions:options??[],sections:sections??[],documents:docs??[],scaleMode:item.spec?.scale_mode});
       job.configuration={...canonical.configuration,preview,company_library:{bookshelf_id:copy.bookshelf_id,company_id:copy.company_id,revision:copy.revision}};
       job.product_snapshot=canonical.product_snapshot;
 
@@ -118,7 +118,7 @@ export async function createApprovalOrder(admin:any,auth:string,actor:string,par
       const [{data:sections,error:sectionError},{data:docs,error:docError},{data:options,error:optionError}]=await Promise.all([admin.from('document_sections').select('*').eq('order_item_id',item.id).order('sort_order'),admin.from('documents').select('*').eq('order_item_id',item.id).order('sort_order'),admin.from('product_options').select('id,name,option_type,values,sort_order').eq('product_family_id',item.product_family_id).order('sort_order')]);
       if(sectionError||docError||optionError)throw new Error('Could not verify print specifications');
       const authoritative=buildJobSnapshot({item,productOptions:options??[],sections:sections??[],documents:(docs??[]).map((d:any)=>({...d,asset_id:d.backend_asset_id,storage_path:d.backend_asset_id?null:d.file_path}))});
-      const preview=buildPreviewSnapshot({productType:resolvePreviewType({product_category:item.product_families?.slug,product_snapshot:authoritative.product_snapshot}),selectedOptions:item.spec?.selected_options??{},productOptions:options??[],sections:sections??[],documents:docs??[],scaleMode:item.spec?.scale_mode});
+      const preview=buildPreviewSnapshot({productType:resolvePreviewType({product_category:item.product_families?.slug,product_snapshot:authoritative.product_snapshot}),productFamilySlug:item.product_families?.slug,selectedOptions:item.spec?.selected_options??{},productOptions:options??[],sections:sections??[],documents:docs??[],scaleMode:item.spec?.scale_mode});
       const {data:library}=await admin.from('company_library_copies').select('bookshelf_id,company_id,revision').eq('item_id',item.id).maybeSingle();
       rebuilt.push({...job,quantity:item.quantity,net_price:Number(item.unit_price)*item.quantity,gross_price:Number(item.unit_price)*item.quantity,configuration:{...authoritative.configuration,preview,company_library:library?{bookshelf_id:library.bookshelf_id,company_id:library.company_id,revision:library.revision}:undefined},product_snapshot:authoritative.product_snapshot});
     }

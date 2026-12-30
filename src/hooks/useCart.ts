@@ -648,6 +648,7 @@ export function usePlaceOrder() {
         try {
           previewSnapshot = buildPreviewSnapshot({
             productType: previewType,
+            productFamilySlug: item.product_families?.slug,
             selectedOptions,
             productOptions: familyOptions as any,
             sections: itemSections as any,
