@@ -4,7 +4,8 @@
 .proof-switch button[aria-pressed=true]{background:#174e80;color:white}
 .proof-switch button:focus-visible,.proof-image:focus-visible{outline:3px solid #75a44b;outline-offset:-3px}
 .proof-image{display:flex;align-items:center;justify-content:center;background:#edf2f3;height:350px;overflow:hidden}
-.proof-image img{display:block;width:100%;height:100%;object-fit:contain}
+.proof-image img,.proof-image video{display:block;width:100%;height:100%;object-fit:contain}
+.proof-image video{background:#fff}
 .proof-order img{width:auto;max-width:100%}
 .product-proof figcaption{padding:22px 26px;color:#183641}
 .product-proof figcaption strong{font-size:20px}
