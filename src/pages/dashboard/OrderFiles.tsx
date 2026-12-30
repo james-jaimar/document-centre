@@ -12,6 +12,7 @@ import {
 import { useDocumentUpload, recoverThumbnailGaps, reconcileStuckDocument } from "@/hooks/useDocumentUpload";
 import { isPerfectBoundFamily, sectionPageCount } from "@/lib/perfectBinding/workflow";
 import { checkPageLimits } from "@/lib/perfectBinding/spine";
+import { moveSectionUpdates, nextSortOrder } from "@/lib/orders/sectionOrdering";
 import FileUploader from "@/components/order/FileUploader";
 import FileList from "@/components/order/FileList";
 import SectionActions from "@/components/order/SectionActions";
@@ -2156,7 +2157,7 @@ export default function OrderFiles() {
           order_item_id: orderItem.id,
           document_id: selectedDocId,
           section_type: type,
-          sort_order: sections.length,
+          sort_order: nextSortOrder(sections),
           ...extraFields,
         });
         const labelMap: Record<string, string> = {
@@ -2182,7 +2183,7 @@ export default function OrderFiles() {
         order_item_id: orderItem.id,
         document_id: coverLimitPrompt.docId,
         section_type: coverLimitPrompt.type,
-        sort_order: sections.length,
+        sort_order: nextSortOrder(sections),
         page_range_start: 0,
         page_range_end: 1,
         is_duplex: true,
@@ -2196,7 +2197,7 @@ export default function OrderFiles() {
     } finally {
       setCoverLimitBusy(false);
     }
-  }, [coverLimitPrompt, orderItem, addSection, sections.length]);
+  }, [coverLimitPrompt, orderItem, addSection, sections]);
 
 
   // Auto-assign a 2-3 page document as Outside (page 1) + Inside (page 2) for brochures
@@ -2224,7 +2225,7 @@ export default function OrderFiles() {
         order_item_id: orderItem.id,
         document_id: selectedDocId,
         section_type: "front_cover" as any,
-        sort_order: sections.length,
+        sort_order: nextSortOrder(sections),
         page_range_start: 0,
         is_duplex: true,
         is_color: true,
@@ -2233,7 +2234,7 @@ export default function OrderFiles() {
         order_item_id: orderItem.id,
         document_id: selectedDocId,
         section_type: "back_cover" as any,
-        sort_order: sections.length + 1,
+        sort_order: nextSortOrder(sections) + 1,
         page_range_start: 1,
         is_duplex: true,
         is_color: true,
@@ -2242,7 +2243,7 @@ export default function OrderFiles() {
     } catch (err: any) {
       toast.error("Failed to auto-assign", { description: err.message });
     }
-  }, [selectedDocId, orderItem, documents, sections.length, addSection, assertSizeMatchesActive, assertOrientationOk]);
+  }, [selectedDocId, orderItem, documents, sections, addSection, assertSizeMatchesActive, assertOrientationOk]);
 
   // Auto-assign a 4+ page PDF where each page is a panel
   // Bi-fold (4 pages): Outside = pages [0, 3], Inside = pages [1, 2]
@@ -2268,7 +2269,7 @@ export default function OrderFiles() {
         order_item_id: orderItem.id,
         document_id: selectedDocId,
         section_type: "front_cover" as any,
-        sort_order: sections.length,
+        sort_order: nextSortOrder(sections),
         page_range_start: 0,
         page_range_end: isNonContiguous ? pageCount - 1 : half - 1,
         is_duplex: true,
@@ -2278,7 +2279,7 @@ export default function OrderFiles() {
         order_item_id: orderItem.id,
         document_id: selectedDocId,
         section_type: "back_cover" as any,
-        sort_order: sections.length + 1,
+        sort_order: nextSortOrder(sections) + 1,
         page_range_start: isNonContiguous ? 1 : half,
         page_range_end: isNonContiguous ? pageCount - 2 : pageCount - 1,
         is_duplex: true,
@@ -2288,7 +2289,7 @@ export default function OrderFiles() {
     } catch (err: any) {
       toast.error("Failed to auto-assign panels", { description: err.message });
     }
-  }, [selectedDocId, orderItem, documents, sections.length, addSection, assertSizeMatchesActive, assertOrientationOk]);
+  }, [selectedDocId, orderItem, documents, sections, addSection, assertSizeMatchesActive, assertOrientationOk]);
 
   // Auto-assign Front + Back for flyers with a 2-page document
   const handleAutoAssignFlyer = useCallback(async () => {
@@ -2302,7 +2303,7 @@ export default function OrderFiles() {
         order_item_id: orderItem.id,
         document_id: selectedDocId,
         section_type: "front_cover" as any,
-        sort_order: sections.length,
+        sort_order: nextSortOrder(sections),
         page_range_start: 0,
         page_range_end: 0,
         is_color: true,
@@ -2311,7 +2312,7 @@ export default function OrderFiles() {
         order_item_id: orderItem.id,
         document_id: selectedDocId,
         section_type: "back_cover" as any,
-        sort_order: sections.length + 1,
+        sort_order: nextSortOrder(sections) + 1,
         page_range_start: 1,
         page_range_end: 1,
         is_color: true,
@@ -2320,7 +2321,7 @@ export default function OrderFiles() {
     } catch (err: any) {
       toast.error("Failed to auto-assign", { description: err.message });
     }
-  }, [selectedDocId, orderItem, documents, sections.length, addSection, assertSizeMatchesActive, assertOrientationOk]);
+  }, [selectedDocId, orderItem, documents, sections, addSection, assertSizeMatchesActive, assertOrientationOk]);
 
   // Auto-assign Front + Back for business cards with a 2-page document
   const handleAutoAssignBusinessCard = useCallback(async () => {
@@ -2334,7 +2335,7 @@ export default function OrderFiles() {
         order_item_id: orderItem.id,
         document_id: selectedDocId,
         section_type: "front_cover" as any,
-        sort_order: sections.length,
+        sort_order: nextSortOrder(sections),
         page_range_start: 0,
         page_range_end: 0,
         is_color: true,
@@ -2343,7 +2344,7 @@ export default function OrderFiles() {
         order_item_id: orderItem.id,
         document_id: selectedDocId,
         section_type: "back_cover" as any,
-        sort_order: sections.length + 1,
+        sort_order: nextSortOrder(sections) + 1,
         page_range_start: 1,
         page_range_end: 1,
         is_color: true,
@@ -2352,7 +2353,7 @@ export default function OrderFiles() {
     } catch (err: any) {
       toast.error("Failed to auto-assign", { description: err.message });
     }
-  }, [selectedDocId, orderItem, documents, sections.length, addSection, assertSizeMatchesActive, assertOrientationOk]);
+  }, [selectedDocId, orderItem, documents, sections, addSection, assertSizeMatchesActive, assertOrientationOk]);
 
   const handleRemoveSection = useCallback(async () => {
     if (!selectedSectionId || !orderItem) return;
@@ -2475,7 +2476,7 @@ export default function OrderFiles() {
             order_item_id: orderItem.id,
             document_id: doc.id,
             section_type: "front_cover" as any,
-            sort_order: sections.length,
+            sort_order: nextSortOrder(sections),
             page_range_start: 0,
             page_range_end: 0,
             is_color: true,
@@ -2484,7 +2485,7 @@ export default function OrderFiles() {
             order_item_id: orderItem.id,
             document_id: doc.id,
             section_type: "back_cover" as any,
-            sort_order: sections.length + 1,
+            sort_order: nextSortOrder(sections) + 1,
             page_range_start: 1,
             page_range_end: 1,
             is_color: true,
@@ -2498,7 +2499,7 @@ export default function OrderFiles() {
         setFlyerChoiceBusy(false);
       }
     },
-    [documents, reprocessDocument, refetchDocuments, orderItem, addSection, sections.length],
+    [documents, reprocessDocument, refetchDocuments, orderItem, addSection, sections],
   );
 
   const handleFlyerSingleSided = useCallback(
@@ -2518,7 +2519,7 @@ export default function OrderFiles() {
             order_item_id: orderItem.id,
             document_id: doc.id,
             section_type: "front_cover" as any,
-            sort_order: sections.length,
+            sort_order: nextSortOrder(sections),
             page_range_start: 0,
             page_range_end: 0,
             is_color: true,
@@ -2532,7 +2533,7 @@ export default function OrderFiles() {
         setFlyerChoiceBusy(false);
       }
     },
-    [documents, reprocessDocument, refetchDocuments, orderItem, addSection, sections.length],
+    [documents, reprocessDocument, refetchDocuments, orderItem, addSection, sections],
   );
 
   // ── Brochure multi-page choice handlers ───────────────────────────
@@ -2551,7 +2552,7 @@ export default function OrderFiles() {
             order_item_id: orderItem.id,
             document_id: doc.id,
             section_type: "front_cover" as any,
-            sort_order: sections.length,
+            sort_order: nextSortOrder(sections),
             page_range_start: 0,
             page_range_end: 0,
             is_duplex: true,
@@ -2561,7 +2562,7 @@ export default function OrderFiles() {
             order_item_id: orderItem.id,
             document_id: doc.id,
             section_type: "back_cover" as any,
-            sort_order: sections.length + 1,
+            sort_order: nextSortOrder(sections) + 1,
             page_range_start: 1,
             page_range_end: 1,
             is_duplex: true,
@@ -2576,7 +2577,7 @@ export default function OrderFiles() {
         setBrochureChoiceBusy(false);
       }
     },
-    [documents, reprocessDocument, refetchDocuments, orderItem, addSection, sections.length],
+    [documents, reprocessDocument, refetchDocuments, orderItem, addSection, sections],
   );
 
   const handleBrochureSingleSided = useCallback(
@@ -2594,7 +2595,7 @@ export default function OrderFiles() {
             order_item_id: orderItem.id,
             document_id: doc.id,
             section_type: "front_cover" as any,
-            sort_order: sections.length,
+            sort_order: nextSortOrder(sections),
             page_range_start: 0,
             page_range_end: 0,
             is_duplex: false,
@@ -2609,7 +2610,7 @@ export default function OrderFiles() {
         setBrochureChoiceBusy(false);
       }
     },
-    [documents, reprocessDocument, refetchDocuments, orderItem, addSection, sections.length],
+    [documents, reprocessDocument, refetchDocuments, orderItem, addSection, sections],
   );
 
   const handleRerenderGaps = useCallback(
@@ -2676,21 +2677,13 @@ export default function OrderFiles() {
 
   const handleMoveSection = useCallback(
     async (sectionId: string, direction: "up" | "down") => {
-      const idx = sections.findIndex((s) => s.id === sectionId);
-      if (idx < 0) return;
-      const swapIdx = direction === "up" ? idx - 1 : idx + 1;
-      if (swapIdx < 0 || swapIdx >= sections.length) return;
-
-      await Promise.all([
-        updateSection.mutateAsync({
-          id: sections[idx].id,
-          sort_order: sections[swapIdx].sort_order,
-        }),
-        updateSection.mutateAsync({
-          id: sections[swapIdx].id,
-          sort_order: sections[idx].sort_order,
-        }),
-      ]);
+      const updates = moveSectionUpdates(sections, sectionId, direction);
+      if (updates.length === 0) return;
+      try {
+        await Promise.all(updates.map((u) => updateSection.mutateAsync(u)));
+      } catch (error) {
+        toast.error("Could not move that file", { description: error instanceof Error ? error.message : "Please try again." });
+      }
     },
     [sections, updateSection]
   );
@@ -2724,7 +2717,7 @@ export default function OrderFiles() {
         for (const [index, d] of pending.entries()) {
           if (orientationViolations.has(d.id) || !assertOrientationOk(d.id)) continue;
           autoAssigned.current.add(d.id);
-          await addSection.mutateAsync({ order_item_id: orderItem.id, document_id: d.id, section_type: "body", sort_order: sections.length + index, is_duplex: true, is_color: true });
+          await addSection.mutateAsync({ order_item_id: orderItem.id, document_id: d.id, section_type: "body", sort_order: nextSortOrder(sections) + index, is_duplex: true, is_color: true });
         }
       } catch (error) {
         toast.error("Could not assign inner pages", { description: error instanceof Error ? error.message : "Please assign the file as Body Pages." });

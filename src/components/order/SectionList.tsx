@@ -9,7 +9,7 @@ import {
   ArrowDown,
 } from "lucide-react";
 import { useSignedThumbnailUrl } from "@/lib/thumbnailUtils";
-import { sortSectionsByRole } from "@/lib/orders/sectionOrdering";
+import { canMoveSection, sortSectionsByRole } from "@/lib/orders/sectionOrdering";
 import { Switch } from "@/components/ui/switch";
 
 type DocumentSection = Tables<"document_sections">;
@@ -225,7 +225,7 @@ export default function SectionList({
               <div className="flex flex-col gap-0.5 shrink-0">
                 <button
                   className="h-5 w-5 flex items-center justify-center rounded text-muted-foreground hover:text-foreground hover:bg-muted transition-colors disabled:opacity-30"
-                  disabled={idx === 0}
+                  disabled={!canMoveSection(sections, section.id, "up")}
                   onClick={(e) => {
                     e.stopPropagation();
                     onMove(section.id, "up");
@@ -235,7 +235,7 @@ export default function SectionList({
                 </button>
                 <button
                   className="h-5 w-5 flex items-center justify-center rounded text-muted-foreground hover:text-foreground hover:bg-muted transition-colors disabled:opacity-30"
-                  disabled={idx === fileSections.length - 1}
+                  disabled={!canMoveSection(sections, section.id, "down")}
                   onClick={(e) => {
                     e.stopPropagation();
                     onMove(section.id, "down");

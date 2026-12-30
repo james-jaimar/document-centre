@@ -81,3 +81,52 @@ export function nextSortOrderForRole(
   }
   return max + 1;
 }
+
+/** One above the highest stored position, so a new section never shares a
+ * position with an existing one (removing a middle section leaves gaps). */
+export function nextSortOrder(existing: Array<{ sort_order?: number | null }>): number {
+  let max = -1;
+  for (const s of existing) {
+    const so = s.sort_order ?? -1;
+    if (so > max) max = so;
+  }
+  return max + 1;
+}
+
+const isListed = (s: SectionLike) => s.section_type !== "tab" && s.section_type !== "insert";
+
+/** Whether the file list's arrow can move this section: only past a
+ * neighbour of the same role, because covers stay pinned around the body. */
+export function canMoveSection<T extends SectionLike & { id: string }>(
+  sections: T[],
+  sectionId: string,
+  direction: "up" | "down",
+): boolean {
+  return moveSectionUpdates(sections, sectionId, direction).length > 0;
+}
+
+/**
+ * Move a section one place in the list the customer sees (covers → body →
+ * back, tabs and inserts hidden) and renumber every section cleanly, so
+ * duplicate or gapped stored positions can never make an arrow do nothing.
+ * Returns only the sections whose position changes.
+ */
+export function moveSectionUpdates<T extends SectionLike & { id: string }>(
+  sections: T[],
+  sectionId: string,
+  direction: "up" | "down",
+): Array<{ id: string; sort_order: number }> {
+  const visible = sortSectionsByRole(sections.filter(isListed));
+  const idx = visible.findIndex((s) => s.id === sectionId);
+  if (idx < 0) return [];
+  const swapIdx = direction === "up" ? idx - 1 : idx + 1;
+  if (swapIdx < 0 || swapIdx >= visible.length) return [];
+  if (rankFor(visible[swapIdx].section_type) !== rankFor(visible[idx].section_type)) return [];
+  const next = [...visible];
+  [next[idx], next[swapIdx]] = [next[swapIdx], next[idx]];
+  const hidden = sortSectionsByRole(sections.filter((s) => !isListed(s)));
+  return [...next, ...hidden]
+    .map((s, position) => ({ s, position }))
+    .filter(({ s, position }) => s.sort_order !== position)
+    .map(({ s, position }) => ({ id: s.id, sort_order: position }));
+}
