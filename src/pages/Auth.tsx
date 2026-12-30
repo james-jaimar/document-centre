@@ -119,7 +119,7 @@ const Auth = () => {
           if (safeRedirect) {
             const target = new URL(safeRedirect, window.location.origin);
             const prefix = tenantPath("account/company");
-            if (target.origin === window.location.origin && target.pathname === prefix && /^[a-f0-9]{64}$/.test(target.searchParams.get("invite") ?? "")) {
+            if (target.origin === window.location.origin && (target.pathname === prefix || target.pathname === `/t/${tenantSlug}/account/company`) && /^[a-f0-9]{64}$/.test(target.searchParams.get("invite") ?? "")) {
               navigate(safeRedirect, { replace: true });
               return;
             }

@@ -25,7 +25,7 @@ Build a Pack can draw documents from the company bookshelf. Group them into lear
 ## Member guide: Order manuals from your company bookshelf
 Suggested slug: `order-from-company-bookshelf`
 
-1. Sign into your shop account and open Bookshelf → Company bookshelf. If it is not available, ask the shop to link your account to your company.
+1. Sign into your shop account and open Bookshelf → Company bookshelf. If it is not available, ask your company administrator to invite your email address. Sign in using that email and open the invitation to accept it.
 2. Search by title or reference. Open a title to check its cover, revision and print selections.
 3. Choose the number of copies. The company-approved artwork and print specifications are protected; contact your administrator if they need changing.
 4. Continue to checkout and choose an approved company delivery address. For multiple locations, allocate every copy once.
@@ -37,7 +37,11 @@ If declined, read the reason, copy the request and amend it before submitting ag
 ## Administrator guide: Manage your company's approved documents
 Suggested slug: `manage-company-bookshelf`
 
-The company administrator is the main contact designated on the company's account. The shop links team members and identifies administrators during setup.
+Any customer with a confirmed shop account can set up their own company in My Account → Company & team. Enter the company name, contact information and billing address. You become the first company administrator; no shop approval or automatic credit account is needed.
+
+Invite colleagues by email in Company & team. They sign in or create an account using that email, then explicitly accept the invitation. Links expire after seven days and can be withdrawn or resent. You can invite another administrator or promote a colleague later, so someone can cover leave. A company must keep at least one administrator.
+
+Administrators manage company details, shared addresses, approved titles and the approval switch. Team members cannot change those settings. A person belongs to only one company per shop; ask the existing administrator for an invitation instead of creating a duplicate company.
 
 ### Add a title
 Prepare and save the document in My bookshelf. Open it and choose Share with company. This creates an independent company copy; other personal drafts remain private.

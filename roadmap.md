@@ -1,7 +1,7 @@
 ## Self-service company setup (30 Dec 2026)
-- [ ] Customer company creation, invitation acceptance and team management with confirmed-email and last-administrator safeguards.
-- [ ] Customer screens and account/company bookshelf entry points.
-- [ ] Tests, independent security review and deployment.
+- [x] Customer company creation, invitation acceptance and team management with confirmed-email and last-administrator safeguards.
+- [x] Customer screens and account/company bookshelf entry points; desktop/mobile checked with simulated service responses.
+- [x] 396 app tests, seven company-service tests and transactional permission checks passed; independent review finding fixed; company-account and order-engine deployed.
 - [ ] Real signed-in pilot and invitation delivery confirmation; waits on customer accounts and inbox.
 
 ## Company bookshelf Phase 2 (29 Dec 2026)

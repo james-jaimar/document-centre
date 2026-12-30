@@ -10,7 +10,7 @@ vi.mock('@/hooks/useAuth',()=>({useAuth:()=>({user:{id:'me',email:'admin@example
 vi.mock('@/hooks/useTenantSlug',()=>({useTenantSlug:()=>({tenantPath:(p:string)=>'/t/shop/'+p})}));
 vi.mock('@/components/customer/CompanyAddressBook',()=>({CompanyAddressBook:()=>null}));
 const show=(url='/account/company')=>render(<MemoryRouter initialEntries={[url]}><CompanyAccountPanel/></MemoryRouter>);
-beforeEach(()=>{state.company=null;state.mutate.mockClear();vi.spyOn(window,'confirm').mockReturnValue(true);});
+beforeEach(()=>{vi.stubGlobal('ResizeObserver',class{observe(){} unobserve(){} disconnect(){}});state.company=null;state.mutate.mockClear();vi.spyOn(window,'confirm').mockReturnValue(true);});
 const company=(admin=true)=>({companyId:'company',companyName:'Example company',isAdmin:admin,requiresApproval:true,billing:{name:'Example company',email:'admin@example.test',phone:'0211234567'}});
 describe('Self-service company customer experience',()=>{
  it('unlinked customers have their own setup form rather than an admin referral',()=>{show();expect(screen.getByRole('button',{name:'Create company'})).toBeInTheDocument();expect(screen.getByLabelText('Billing city')).toBeRequired();expect(screen.queryByText('Ask the shop to link your account')).not.toBeInTheDocument();});
