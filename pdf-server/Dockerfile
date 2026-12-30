@@ -14,6 +14,32 @@
 # Base image matches the live VPS (Ubuntu 24.04 + Python 3.12) to eliminate
 # wheel / font / LibreOffice rendering drift.
 
+# ───────────────────────────── ghostscript ──────────────────────────────
+# Ubuntu 24.04 is held on Ghostscript 10.02.1, which can drop a page's whole
+# content while rewriting a PDF and still exit cleanly. Build the upstream
+# release instead (its own bundled libraries, checksum-verified) and put it
+# ahead of the Ubuntu one on PATH. To move to a newer release change the three
+# values below; the SHA512 is in that release's SHA512SUMS file.
+FROM ubuntu:24.04 AS ghostscript-build
+ARG GS_VERSION=10.08.0
+ARG GS_TAG=gs10080
+ARG GS_SHA512=8006e2a32d03759a905b9548bdd83d4563173041006750e17e428b9eea24ad519aa4452ceecd7c073d3c420a68bf1b07ccc9e0533b1a05935f6b39ea8d9ce875
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        build-essential ca-certificates curl xz-utils pkg-config libfontconfig1-dev \
+    && rm -rf /var/lib/apt/lists/*
+RUN set -eux; \
+    cd /tmp; \
+    curl -fsSL -o gs.tar.xz \
+      "https://github.com/ArtifexSoftware/ghostpdl-downloads/releases/download/${GS_TAG}/ghostscript-${GS_VERSION}.tar.xz"; \
+    echo "${GS_SHA512}  gs.tar.xz" | sha512sum -c -; \
+    tar -xJf gs.tar.xz; \
+    cd "ghostscript-${GS_VERSION}"; \
+    ./configure --prefix=/opt/ghostscript --without-x --disable-cups --disable-gtk --without-tesseract; \
+    make -j"$(nproc)"; \
+    make install; \
+    test "$(/opt/ghostscript/bin/gs --version)" = "${GS_VERSION}"
+
 # ───────────────────────────────── base ─────────────────────────────────
 FROM ubuntu:24.04 AS base
 
@@ -117,6 +143,19 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         xz-utils \
         tini \
     && rm -rf /var/lib/apt/lists/*
+
+# Ghostscript — upstream build from the stage above. /usr/local/bin comes
+# before /usr/bin, so every `gs` call (ours and ImageMagick's) uses it; the
+# Ubuntu package stays installed only because other packages depend on it.
+COPY --from=ghostscript-build /opt/ghostscript /opt/ghostscript
+RUN set -eux; \
+    ln -sf /opt/ghostscript/bin/gs /usr/local/bin/gs; \
+    hash -r; \
+    v="$(gs --version)"; echo "ghostscript on PATH: $v"; \
+    case "$v" in 10.02.*) echo "Ubuntu Ghostscript is still first on PATH"; exit 1;; esac; \
+    printf '%%!\n/Helvetica findfont 12 scalefont setfont 72 72 moveto (ok) show showpage\n' > /tmp/gs-smoke.ps; \
+    gs -dSAFER -dBATCH -dNOPAUSE -dQUIET -sDEVICE=pdfwrite -o /tmp/gs-smoke.pdf /tmp/gs-smoke.ps; \
+    test -s /tmp/gs-smoke.pdf; rm -f /tmp/gs-smoke.*
 
 # pdfcpu — pinned binary. Build fails loudly if unavailable (don't ship without it).
 RUN set -eux; \

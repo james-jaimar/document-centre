@@ -697,6 +697,27 @@ def _valid_local_image(path) -> bool:
         return False
 
 
+def _rescue_blank_previews(src: Path, preview_dir: Path, page_count: int, *, ext: str = 'jpg', asset_id: str = '') -> list[int]:
+    """Redraw preview pages the renderer left white (see
+    ``font_check.redraw_blank_previews``). Best effort: never fails the
+    render, only repairs and reports."""
+    try:
+        blank = font_check.redraw_blank_previews(
+            src, preview_dir, page_count, ext=ext,
+            dpi=settings.preview_dpi, quality=settings.preview_jpeg_quality,
+            gs_bin=settings.ghostscript_bin,
+        )
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("blank preview check skipped asset=%s: %s", asset_id, exc)
+        return []
+    if blank:
+        logger.error(
+            "generate_previews: asset=%s preview renderer left page(s) %s blank; redrawn with Poppler",
+            asset_id, blank,
+        )
+    return blank
+
+
 def _local_preview_pages(preview_dir, preview_ext: str, expected_pages: set[int]) -> set[int]:
     return {
         p for p in expected_pages
@@ -1441,6 +1462,9 @@ def _generate_previews_batch(task, asset_id: str, job_id: str, render_box: list[
 
             # PHASE 3 — verify locally.
             t = time.monotonic()
+            blank_previews = _rescue_blank_previews(src, preview_dir, page_count, asset_id=asset_id)
+            if blank_previews:
+                render_context['blank_previews_redrawn'] = blank_previews[:50]
             try:
                 manifest = _build_render_manifest(preview_dir, page_count, ext='jpg')
             except _RenderIncomplete as exc:
@@ -1626,6 +1650,9 @@ def _generate_previews_parallel_local(
 
             # PHASE 3 — verify.
             t = time.monotonic()
+            blank_previews = _rescue_blank_previews(src, preview_dir, page_count, asset_id=asset_id)
+            if blank_previews:
+                render_context['blank_previews_redrawn'] = blank_previews[:50]
             try:
                 manifest = _build_render_manifest(preview_dir, page_count, ext='jpg')
             except _RenderIncomplete as exc:

@@ -360,3 +360,106 @@ def test_fix_refuses_a_rewrite_that_blanks_a_page(tmp_path, monkeypatch):
     assert report["mode"] == "failed"
     assert "page(s) 1" in report["error"]
     assert not out.exists()
+
+
+# ── fonts embedded during the colour conversion ──────────────────────────
+def _liberation_library():
+    sans, serif = _real_fonts()
+    return FakeLibrary(
+        ["Liberation Sans", "Liberation Serif", "Liberation Mono"],
+        {"Liberation Sans": sans, "Liberation Serif": serif, "Liberation Mono": sans},
+    )
+
+
+@needs_gs
+def test_prepare_embeds_missing_fonts_in_the_colour_pass(tmp_path, monkeypatch):
+    from app.services.pdf_ops import PdfOps
+
+    lib = _liberation_library()
+    monkeypatch.setattr(fc, "system_library", lambda: lib)
+    src = _pdf_with_fonts(tmp_path / "a.pdf")
+    out = tmp_path / "prepared.pdf"
+
+    stats = PdfOps().prepare_for_product(src, out, dest_profile="fogra39")
+
+    assert stats["fonts"]["mode"] == "embedded" and stats["fonts"]["single_pass"] is True
+    assert stats["steps"] == ["fonts:embedded", "cmyk"]
+    # One rewrite, not two: the separate fonts step never ran.
+    assert not (tmp_path / "prepare_fonts.pdf").exists()
+    assert all(f["embedded"] for f in fc.audit_pdf_fonts(out))
+    assert "Serif bold line" in _text(out)
+    assert stats["page_checks"] == [
+        {"step": "fonts+cmyk", "pages": 1, "blank_pages": [], "ms": stats["page_checks"][0]["ms"]}
+    ]
+
+
+@needs_gs
+def test_prepare_reports_the_step_that_left_a_page_blank(tmp_path, monkeypatch):
+    from app.services.pdf_ops import PdfOps
+
+    lib = _liberation_library()
+    monkeypatch.setattr(fc, "system_library", lambda: lib)
+    src = _pdf_with_fonts(tmp_path / "a.pdf")
+    out = tmp_path / "prepared.pdf"
+    real = PdfOps.to_print_ready_cmyk
+
+    def blanking(self, source, target, **kwargs):
+        result = real(self, source, target, **kwargs)
+        _blank_copy(target, tmp_path / "dropped.pdf").replace(target)
+        return result
+
+    monkeypatch.setattr(PdfOps, "to_print_ready_cmyk", blanking)
+
+    stats = PdfOps().prepare_for_product(src, out, dest_profile="fogra39")
+
+    # The combined pass is refused, the fonts go in on their own, and the
+    # colour conversion that blanks the page is named and left out.
+    assert "single_pass_error" in stats
+    assert stats["fonts"]["mode"] == "embedded" and "single_pass" not in stats["fonts"]
+    assert {"cmyk": [1]}.items() <= {c["step"]: c["blank_pages"] for c in stats["page_checks"]}.items()
+    assert "blank" in stats["cmyk_error"] and "cmyk" not in stats["steps"]
+    assert fc.lost_pages(src, out) == []
+
+
+def test_colour_conversion_never_forces_artwork_to_black(tmp_path, monkeypatch):
+    """-dBlackText / -dBlackVector paint coloured text and panels black, and
+    a true/false BlackPtComp makes Ghostscript reject the whole attempt."""
+    from app.services import icc_profiles, pdf_ops
+
+    src = _pdf_with_fonts(tmp_path / "a.pdf")
+    monkeypatch.setattr(icc_profiles, "resolve_profile", lambda name: tmp_path / f"{name}.icc")
+    commands: list[list[str]] = []
+
+    def record(cmd, **_):
+        commands.append(list(cmd))
+        return subprocess.CompletedProcess(cmd, 1, "", "")
+
+    monkeypatch.setattr(pdf_ops.subprocess, "run", record)
+    with pytest.raises(RuntimeError):
+        pdf_ops.PdfOps().to_print_ready_cmyk(
+            src, tmp_path / "out.pdf", allow_already_cmyk_fast_path=False,
+            gs_args=["-sFONTMAP=/x/Fontmap"], gs_before_input=["-f"],
+        )
+
+    assert len(commands) == 4
+    flat = [flag for cmd in commands for flag in cmd]
+    assert "-dBlackText=true" not in flat and "-dBlackVector=true" not in flat
+    assert "-dBlackPtComp=1" in commands[0] and "-dBlackPtComp=true" not in flat
+    # The font arguments reach every attempt, and the input file stays last.
+    assert all("-sFONTMAP=/x/Fontmap" in cmd and cmd[-2:] == ["-f", str(src)] for cmd in commands)
+
+
+@needs_gs
+def test_blank_preview_image_is_redrawn_from_the_pdf(tmp_path):
+    from PIL import Image
+
+    src = _pdf_with_fonts(tmp_path / "a.pdf")
+    previews = tmp_path / "previews"
+    previews.mkdir()
+    Image.new("RGB", (625, 417), "white").save(previews / "page-001.jpg")
+
+    assert fc.redraw_blank_previews(src, previews, 1) == [1]
+    assert fc.image_ink(previews / "page-001.jpg") > 0.002
+    assert [f.name for f in previews.iterdir()] == ["page-001.jpg"]
+    # A page that was drawn properly is left alone.
+    assert fc.redraw_blank_previews(src, previews, 1) == []

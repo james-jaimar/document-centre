@@ -1,3 +1,6 @@
 # pdf-server rules
 - Build marks-only ReportLab overlays through `marks_overlay.without_unused_fonts` (ReportLab seeds an unembedded Helvetica that the production font check refuses); in the perfect-bound wrap, convert picked sRGB colours through the press ICC profile with neutrals kept black-only, and mirror placed artwork only across gaps within reach of the cut line so placement maths still matches the preview.
-- Check every Ghostscript rewrite with `font_check.lost_pages` (fonts step and the end of `prepare_for_product`) and refuse a result with a page left blank; Ghostscript can drop a page's content and still exit cleanly.
+- Check every rewriting step with `font_check.lost_pages` as it finishes (`prepare_for_product` records each in `stats.page_checks`) and refuse a page left blank; Ghostscript can drop a page's content and still exit cleanly. Measure pages with Poppler, never the Ghostscript being checked, and redraw white preview images through `font_check.redraw_blank_previews`.
+- Embed missing fonts inside the CMYK pass (`font_check.single_pass_fonts`), falling back to the separate fonts step; each extra Ghostscript rewrite re-encodes the fonts already in the file and risks damaging them.
+- Never pass `-dBlackText` or `-dBlackVector` in the CMYK conversion (they paint all coloured text and line art black) and give `-dBlackPtComp` a number, not true/false.
+- Ghostscript is the upstream release built in the Dockerfile's `ghostscript-build` stage, ahead of Ubuntu's on PATH; Ubuntu 24.04's 10.02.1 must not be used.

@@ -507,7 +507,7 @@ def _run_gs(args: list[str], src: Path, out: Path, timeout: int) -> None:
     proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
     diagnostics = (proc.stdout + proc.stderr).lower()
     if proc.returncode != 0 or not out.exists() or out.stat().st_size == 0 or any(
-        message in diagnostics for message in ("error executing pdf token", "errors were encountered", "undefined glyph")
+        message in diagnostics for message in _GS_DAMAGE
     ):
         raise RuntimeError(f"ghostscript failed ({proc.returncode}): {(proc.stderr or proc.stdout)[-400:]}")
 
@@ -516,11 +516,20 @@ def _unembedded(path: Path) -> list[dict[str, Any]]:
     return [f for f in audit_pdf_fonts(path) if not f["embedded"]]
 
 
-def page_ink(src: Path, *, gs_bin: str = "gs", timeout: int = 900) -> list[float]:
-    """Share of each page that is not white paper, read from tiny renders."""
-    from PIL import Image
+def _ink_renders(src: Path, tmp: str, gs_bin: str, timeout: int) -> list[Path]:
+    """Tiny greyscale renders of every page, in page order.
 
-    with tempfile.TemporaryDirectory(prefix="dc-ink-") as tmp:
+    Drawn with Poppler, not Ghostscript: a check must not share the faults of
+    the tool it is checking. A page Ghostscript cannot draw would otherwise
+    measure as empty before *and* after, and pass. Ghostscript is used only
+    where Poppler is not installed.
+    """
+    try:
+        proc = subprocess.run(
+            ["pdftoppm", "-r", "24", "-gray", "-png", str(src), f"{tmp}/p"],
+            capture_output=True, text=True, timeout=timeout,
+        )
+    except FileNotFoundError:
         proc = subprocess.run(
             [
                 gs_bin, "-dSAFER", "-dBATCH", "-dNOPAUSE", "-dQUIET",
@@ -529,15 +538,26 @@ def page_ink(src: Path, *, gs_bin: str = "gs", timeout: int = 900) -> list[float
             ],
             capture_output=True, text=True, timeout=timeout,
         )
-        files = sorted(Path(tmp).glob("p-*.png"))
-        if proc.returncode != 0 or not files:
-            raise RuntimeError(f"could not render pages to compare ({proc.returncode})")
-        ink: list[float] = []
-        for file in files:
-            with Image.open(file) as im:
-                hist = im.convert("L").histogram()
-            ink.append(sum(hist[:250]) / max(1, sum(hist)))
-        return ink
+    files = sorted(Path(tmp).glob("p-*.png"), key=lambda f: int(f.stem.rsplit("-", 1)[1]))
+    if proc.returncode != 0 or not files:
+        raise RuntimeError(f"could not render pages to compare ({proc.returncode})")
+    return files
+
+
+def image_ink(path: Path) -> float:
+    """Share of an image that is not white paper."""
+    from PIL import Image
+
+    with Image.open(path) as im:
+        im.draft("L", (200, 200))
+        hist = im.convert("L").histogram()
+    return sum(hist[:250]) / max(1, sum(hist))
+
+
+def page_ink(src: Path, *, gs_bin: str = "gs", timeout: int = 900) -> list[float]:
+    """Share of each page that is not white paper, read from tiny renders."""
+    with tempfile.TemporaryDirectory(prefix="dc-ink-") as tmp:
+        return [image_ink(f) for f in _ink_renders(src, tmp, gs_bin, timeout)]
 
 
 #: A page counts as carrying artwork above this share of non-white pixels.
@@ -575,6 +595,49 @@ def _require_pages_kept(before: Path | list[float], after: Path, gs_bin: str, ti
     lost = lost_pages(before, after, gs_bin=gs_bin, timeout=timeout)
     if lost:
         raise RuntimeError("Artwork disappeared from page(s) " + ", ".join(map(str, lost[:20])))
+
+
+def redraw_blank_previews(
+    src: Path,
+    preview_dir: Path,
+    page_count: int,
+    *,
+    ext: str = "jpg",
+    dpi: int = 150,
+    quality: int = 85,
+    gs_bin: str = "gs",
+) -> list[int]:
+    """Redraw, with Poppler, every ``page-NNN`` preview image that came out
+    white although its page in ``src`` carries artwork; returns those pages.
+
+    The preview renderer can write a clean, valid, all-white image for a page
+    it failed to draw, and nothing else would notice.
+    """
+    ink = page_ink(src, gs_bin=gs_bin)
+    blank: list[int] = []
+    for page in range(1, min(page_count, len(ink)) + 1):
+        path = preview_dir / f"page-{page:03d}.{ext}"
+        want = ink[page - 1]
+        if want < 0.002 or not path.exists() or image_ink(path) >= want * 0.02:
+            continue
+        blank.append(page)
+        redo = preview_dir / f"redo-{page:03d}"
+        drawn = redo.with_suffix(".jpg")
+        try:
+            subprocess.run(
+                [
+                    "pdftoppm", "-r", str(dpi), "-jpeg", "-jpegopt", f"quality={int(quality)}",
+                    "-f", str(page), "-l", str(page), "-singlefile", str(src), str(redo),
+                ],
+                capture_output=True, timeout=120, check=True,
+            )
+            if image_ink(drawn) >= want * 0.02:
+                drawn.replace(path)
+        except Exception as exc:  # noqa: BLE001
+            log.warning("font_check: could not redraw blank preview page %s: %s", page, exc)
+        finally:
+            drawn.unlink(missing_ok=True)
+    return blank
 
 
 def outline_pdf_fonts(src: Path, out_pdf: Path, *, gs_bin: str = "gs", timeout: int = 900) -> None:
@@ -646,6 +709,68 @@ def fix_pdf_fonts(
         return {"mode": "failed", "fonts": names, "error": str(exc)[:300]}
 
 
+def _stage_fontmap(
+    src: Path, missing: list[dict[str, Any]], library: FontLibrary, work: Path,
+) -> tuple[Path, Path, list[str]] | None:
+    """Write, into ``work``, a copy of ``src`` whose missing fonts carry
+    Fontmap-safe names and the Fontmap that points each at a chosen file.
+
+    Returns ``(pdf, fontmap, folders Ghostscript must be allowed to read)``,
+    or None when a font has no file we may use.
+
+    A custom Fontmap replaces Ghostscript's own, so *every* missing font must
+    have an entry: one without would be dropped from the page.
+    """
+    by_name: dict[str, str] = {}
+    for row in missing:
+        if row["type"] == "Type0":
+            return None
+        path, _ = _replacement_file(row, library)
+        if not path:
+            return None
+        by_name[row["name"]] = path
+
+    aliased = work / "aliased.pdf"
+    entries: dict[str, str] = {}
+    with pikepdf.open(str(src)) as pdf:
+        counter = 0
+        for font in _iter_fonts(pdf):
+            if _is_embedded(font):
+                continue
+            name = _SUBSET_PREFIX.sub("", str(font.get("/BaseFont", "/Unnamed")).lstrip("/"))
+            path = by_name.get(name)
+            if not path:
+                return None
+            alias = name
+            if not _SAFE_PS_NAME.match(name):
+                # A Fontmap cannot name fonts with spaces or symbols.
+                counter += 1
+                alias = f"DCFont{counter:04d}"
+                font["/BaseFont"] = pikepdf.Name("/" + alias)
+                fd = font.get("/FontDescriptor")
+                if fd is not None:
+                    fd["/FontName"] = pikepdf.Name("/" + alias)
+            entries[alias] = path
+        pdf.save(str(aliased))
+
+    fontmap = work / "Fontmap"
+    fontmap.write_text(
+        "".join(f"/{alias} ({path}) ;\n" for alias, path in sorted(entries.items())),
+        encoding="utf-8",
+    )
+    return aliased, fontmap, [str(work), *sorted({str(Path(p).parent) for p in entries.values()})]
+
+
+def _require_text_kept(src: Path, staged: Path) -> None:
+    """A damaged or incomplete Fontmap can produce a valid PDF while dropping
+    whole lines. Compare the characters, not their order: embedding can change
+    the order text is read out in without moving anything on the page."""
+    before = _pdf_text(src)
+    after = _pdf_text(staged)
+    if before is None or after is None or sorted(before) != sorted(after):
+        raise RuntimeError("Text changed or disappeared while embedding fonts")
+
+
 def _embed_with_fontmap(
     src: Path,
     out_pdf: Path,
@@ -658,65 +783,21 @@ def _embed_with_fontmap(
     ink: list[float] | None = None,
 ) -> bool:
     """Embed a chosen file for every missing font. False = could not be done
-    safely (the caller outlines instead).
-
-    A custom Fontmap replaces Ghostscript's own, so *every* missing font must
-    have an entry: one without would be dropped from the page.
-    """
-    by_name: dict[str, str] = {}
-    for row in missing:
-        if row["type"] == "Type0":
-            return False
-        path, _ = _replacement_file(row, library)
-        if not path:
-            return False
-        by_name[row["name"]] = path
-
+    safely (the caller outlines instead)."""
     with tempfile.TemporaryDirectory(prefix="dc-fonts-") as tmp:
         work = Path(tmp)
-        aliased = work / "aliased.pdf"
-        entries: dict[str, str] = {}
-        with pikepdf.open(str(src)) as pdf:
-            counter = 0
-            for font in _iter_fonts(pdf):
-                if _is_embedded(font):
-                    continue
-                name = _SUBSET_PREFIX.sub("", str(font.get("/BaseFont", "/Unnamed")).lstrip("/"))
-                path = by_name.get(name)
-                if not path:
-                    return False
-                alias = name
-                if not _SAFE_PS_NAME.match(name):
-                    # A Fontmap cannot name fonts with spaces or symbols.
-                    counter += 1
-                    alias = f"DCFont{counter:04d}"
-                    font["/BaseFont"] = pikepdf.Name("/" + alias)
-                    fd = font.get("/FontDescriptor")
-                    if fd is not None:
-                        fd["/FontName"] = pikepdf.Name("/" + alias)
-                entries[alias] = path
-            pdf.save(str(aliased))
-
-        fontmap = work / "Fontmap"
-        fontmap.write_text(
-            "".join(f"/{alias} ({path}) ;\n" for alias, path in sorted(entries.items())),
-            encoding="utf-8",
-        )
+        plan = _stage_fontmap(src, missing, library, work)
+        if plan is None:
+            return False
+        aliased, fontmap, read_dirs = plan
         staged = work / "embedded.pdf"
         boxes = _snapshot_boxes(src)
-        args = _gs_base(gs_bin, [str(work), *{str(Path(p).parent) for p in entries.values()}])
+        args = _gs_base(gs_bin, read_dirs)
         _run_gs([*args, f"-sFONTMAP={fontmap}", *(["-dNoOutputFonts"] if outline else [])], aliased, staged, timeout)
         if _unembedded(staged):
             return False
-        # A damaged or incomplete Fontmap can produce a valid PDF while
-        # dropping whole lines. Check text survival before publishing it.
         if not outline:
-            before = _pdf_text(src)
-            after = _pdf_text(staged)
-            # Compare the characters, not their order: embedding can change
-            # the order text is read out in without moving anything on the page.
-            if before is None or after is None or sorted(before) != sorted(after):
-                raise RuntimeError("Text changed or disappeared while embedding fonts")
+            _require_text_kept(src, staged)
         _require_pages_kept(ink if ink is not None else src, staged, gs_bin, timeout)
         with pikepdf.open(str(staged)) as check:
             if len(check.pages) != len(boxes):
@@ -724,6 +805,58 @@ def _embed_with_fontmap(
         _restore_boxes(staged, boxes)
         shutil.copy2(str(staged), str(out_pdf))
     return True
+
+
+#: Ghostscript messages that mean a page was written with something missing,
+#: even though the run reports success.
+_GS_DAMAGE = ("error executing pdf token", "errors were encountered", "undefined glyph")
+
+
+def single_pass_fonts(src: Path, work: Path, *, library: FontLibrary | None = None) -> dict[str, Any] | None:
+    """What another Ghostscript rewrite of ``src`` needs to embed the missing
+    fonts itself, so the file is rewritten once instead of twice.
+
+    Every Ghostscript rewrite re-encodes the fonts already in the file, and
+    each one is a chance to damage them; the colour conversion rewrites the
+    file anyway, so the missing fonts go in during that pass.
+
+    Returns None when nothing is missing, or when the fonts cannot be embedded
+    from our own files (the caller then takes the separate fonts step, which
+    reports the reason). Otherwise ``{"src", "args", "before_input", "fonts"}``:
+    run Ghostscript on ``src`` with ``args`` added and ``before_input`` placed
+    just before the input file, then call :func:`check_single_pass`.
+    """
+    library = library or system_library()
+    missing = _unembedded(src)
+    if not missing:
+        return None
+    if any(m["type"] == "Type0" or classify_font(m["family"], library)["action"] == "missing" for m in missing):
+        return None
+    work.mkdir(parents=True, exist_ok=True)
+    plan = _stage_fontmap(src, missing, library, work)
+    if plan is None:
+        return None
+    aliased, fontmap, read_dirs = plan
+    return {
+        "src": aliased,
+        "fonts": sorted({m["name"] for m in missing}),
+        "args": [
+            "-dEmbedAllFonts=true", "-dSubsetFonts=true", f"-sFONTMAP={fontmap}",
+            *(f"--permit-file-read={d.rstrip('/')}/" for d in read_dirs),
+        ],
+        "before_input": ["-c", "<</NeverEmbed [ ]>> setdistillerparams", "-f"],
+    }
+
+
+def check_single_pass(src: Path, out_pdf: Path, *, gs_output: str = "") -> None:
+    """Raise unless ``out_pdf`` carries every font embedded and all of
+    ``src``'s text. ``gs_output`` is what Ghostscript printed."""
+    if any(message in gs_output.lower() for message in _GS_DAMAGE):
+        raise RuntimeError("Ghostscript reported damage while embedding fonts")
+    left = _unembedded(out_pdf)
+    if left:
+        raise RuntimeError(f"fonts still not embedded: {sorted({f['name'] for f in left})}")
+    _require_text_kept(src, out_pdf)
 
 
 # ---------------------------------------------------------------------------

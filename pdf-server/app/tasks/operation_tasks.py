@@ -786,7 +786,7 @@ def prepare_for_product(
             "intent": intent,
             "respect_trim_box": respect_trim_box,
             "trim_pipeline": 2,
-            "fonts_pipeline": 2,
+            "fonts_pipeline": 3,
         }
         existing_meta = asset.get("metadata") or {}
         if existing_meta.get("prepare_for_product_sig") == prepare_sig:

@@ -3723,7 +3723,8 @@ class PdfOps:
         intent: str = "relative_colorimetric",
         preserve_black: bool = True,
         allow_already_cmyk_fast_path: bool = True,
-
+        gs_args: list[str] | None = None,
+        gs_before_input: list[str] | None = None,
     ) -> dict:
         """
         Convert a PDF to print-ready CMYK using a staged Ghostscript fallback
@@ -3738,6 +3739,10 @@ class PdfOps:
         copy the source to the output and skip Ghostscript entirely. This
         preserves CMYK fidelity for the customer preview without paying for
         the full pdfwrite rewrite.
+
+        ``gs_args`` are added to every attempt and ``gs_before_input`` goes
+        just before the input file; ``prepare_for_product`` uses them to embed
+        missing fonts in this same pass (``font_check.single_pass_fonts``).
         """
         from app.services.icc_profiles import resolve_profile, resolve_intent
 
@@ -3823,13 +3828,16 @@ class PdfOps:
                 f"-sDefaultRGBProfile={rgb_path}",
                 f"-sDefaultCMYKProfile={dest_path}",
                 f"-dRenderIntent={intent_value}",
-                "-dBlackPtComp=true",
-                # Always preserve K so RGB(0,0,0) text and CMYK rich-black
-                # text both collapse to pure 0/0/0/100. Without these the
-                # converter happily emits 4-colour rich black for body copy.
+                # A number, not true/false: Ghostscript rejects a boolean here
+                # ("typecheck in .putdeviceprops"), which used to fail this
+                # whole attempt on every file.
+                "-dBlackPtComp=1",
+                # Keep neutral blacks on the black plate. Never add
+                # -dBlackText / -dBlackVector here: they paint EVERY piece of
+                # text and line art black, coloured headings and panels
+                # included (they only never took effect because the bad
+                # BlackPtComp value above failed this attempt first).
                 "-dKPreserve=2",
-                "-dBlackText=true",
-                "-dBlackVector=true",
                 "-dPreserveOverprintSettings=true",
                 "-dOverprint=/simulate",
                 "-dHaveTransparency=true",
@@ -3840,9 +3848,7 @@ class PdfOps:
             if not preserve_black:
                 # Drop the K-preserve trio so the call site can request a
                 # colorimetric-only conversion if they really need it.
-                rich_cmd = [f for f in rich_cmd if f not in (
-                    "-dKPreserve=2", "-dBlackText=true", "-dBlackVector=true"
-                )]
+                rich_cmd = [f for f in rich_cmd if f != "-dKPreserve=2"]
             rich_cmd.extend(["-o", str(out_pdf), str(src)])
             attempts.append(("rich_icc", rich_cmd))
 
@@ -3888,6 +3894,13 @@ class PdfOps:
             "-o", str(out_pdf), str(src),
         ]
         attempts.append(("passthrough", passthrough_cmd))
+
+        if gs_args or gs_before_input:
+            # Every command ends with the input file.
+            attempts = [
+                (name, [cmd[0], *(gs_args or []), *cmd[1:-1], *(gs_before_input or []), cmd[-1]])
+                for name, cmd in attempts
+            ]
 
         diagnostics: list[dict] = []
         chosen: tuple[str, subprocess.CompletedProcess] | None = None
@@ -4007,33 +4020,103 @@ class PdfOps:
         """
         import shutil
 
-        stats: dict = {"steps": []}
+        from app.services import font_check
+
+        stats: dict = {"steps": [], "page_checks": []}
         current = src
+        ink_before: list[list[float]] = []
+
+        def blank_after(step: str, path: Path, kept: float) -> list[int]:
+            """Pages that carried artwork in the upload and are empty after
+            ``step``. Every step rewrites the file, and a rewrite can drop a
+            page's content without reporting an error, so each one is checked
+            as it finishes and the result says which step did it."""
+            t_check = time.monotonic()
+            if not ink_before:
+                ink_before.append(font_check.page_ink(src, gs_bin=settings.ghostscript_bin))
+            lost = font_check.lost_pages(
+                ink_before[0], path, gs_bin=settings.ghostscript_bin, min_ink=0.002, kept=kept,
+            )
+            stats["page_checks"].append({
+                "step": step,
+                "pages": len(ink_before[0]),
+                "blank_pages": lost,
+                "ms": int((time.monotonic() - t_check) * 1000),
+            })
+            if lost:
+                logger.error("prepare_for_product: step=%s left page(s) %s blank", step, lost)
+            return lost
+
+        def refuse_blank(step: str, lost: list[int]) -> None:
+            if lost:
+                raise ValueError(
+                    "This file could not be prepared safely: page(s) "
+                    + ", ".join(map(str, lost[:20]))
+                    + " came out blank. Please export the PDF again with its fonts embedded and re-upload it."
+                    + f" [stage: {step}]"
+                )
+
+        cmyk_kwargs = dict(dest_profile=dest_profile, intent=intent, preserve_black=preserve_black)
+        fonts_done = cmyk_done = False
+
+        # ── Steps 0+1 in one pass: fonts and CMYK together ───────────
+        # The colour conversion rewrites the whole file anyway, so missing
+        # fonts are embedded during that pass instead of in a rewrite of
+        # their own: fonts already in the file are re-encoded once, not twice.
+        if dest_profile:
+            cmyk_out = out_pdf.parent / "prepare_cmyk.pdf"
+            try:
+                plan = font_check.single_pass_fonts(src, out_pdf.parent / "prepare_fontmap")
+                if plan:
+                    cmyk_stats = self.to_print_ready_cmyk(
+                        plan["src"], cmyk_out,
+                        allow_already_cmyk_fast_path=False,
+                        gs_args=plan["args"], gs_before_input=plan["before_input"],
+                        **cmyk_kwargs,
+                    )
+                    last = (cmyk_stats.get("diagnostics") or [{}])[-1]
+                    font_check.check_single_pass(
+                        src, cmyk_out,
+                        gs_output=f"{last.get('stderr_tail', '')}{last.get('stdout_tail', '')}",
+                    )
+                    lost = blank_after("fonts+cmyk", cmyk_out, 0.25)
+                    if lost:
+                        raise RuntimeError(f"page(s) {lost} came out blank")
+                    stats["fonts"] = {"mode": "embedded", "fonts": plan["fonts"], "single_pass": True}
+                    stats["cmyk"] = cmyk_stats
+                    stats["steps"] += ["fonts:embedded", "cmyk"]
+                    current = cmyk_out
+                    fonts_done = cmyk_done = True
+            except Exception as exc:  # noqa: BLE001
+                # Not fatal: take the two separate steps below instead.
+                stats["single_pass_error"] = str(exc)[:300]
+                logger.warning("prepare_for_product: single fonts+CMYK pass failed, using separate steps: %s", exc)
+                cmyk_out.unlink(missing_ok=True)
 
         # ── Step 0: Fonts ────────────────────────────────────────────
         # Runs first so the customer's preview and the print file are made
         # from the same embedded fonts. A font we cannot safely repair stops
         # preparation; the upload notice tells the customer to replace it.
-        current, fonts_fix = self.ensure_fonts_embedded(
-            current, out_pdf.parent / "prepare_fonts.pdf"
-        )
-        stats["fonts"] = fonts_fix
-        if fonts_fix.get("mode") in ("embedded", "outlined"):
-            stats["steps"].append(f"fonts:{fonts_fix['mode']}")
+        if not fonts_done:
+            current, fonts_fix = self.ensure_fonts_embedded(
+                current, out_pdf.parent / "prepare_fonts.pdf"
+            )
+            stats["fonts"] = fonts_fix
+            if fonts_fix.get("mode") in ("embedded", "outlined"):
+                stats["steps"].append(f"fonts:{fonts_fix['mode']}")
+                refuse_blank("fonts", blank_after("fonts", current, 0.25))
 
         # ── Step 1: CMYK ─────────────────────────────────────────────
         # to_print_ready_cmyk now snapshots and re-stamps TrimBox/BleedBox/
         # CropBox/ArtBox internally, so every caller (including this one
         # and the standalone print-ready job) gets correct geometry.
-        if dest_profile:
+        if dest_profile and not cmyk_done:
             cmyk_out = out_pdf.parent / "prepare_cmyk.pdf"
             try:
-                cmyk_stats = self.to_print_ready_cmyk(
-                    current, cmyk_out,
-                    dest_profile=dest_profile,
-                    intent=intent,
-                    preserve_black=preserve_black,
-                )
+                cmyk_stats = self.to_print_ready_cmyk(current, cmyk_out, **cmyk_kwargs)
+                lost = blank_after("cmyk", cmyk_out, 0.25)
+                if lost:
+                    raise RuntimeError(f"colour conversion left page(s) {lost} blank")
                 stats["cmyk"] = cmyk_stats
                 stats["steps"].append("cmyk")
                 current = cmyk_out
@@ -4052,6 +4135,9 @@ class PdfOps:
             stats["steps"].append("orientation")
             if not orient_stats.get("skipped"):
                 current = orient_out
+                # Turning or resizing may crop an edge, so from here on only
+                # a page left empty counts.
+                refuse_blank("orientation", blank_after("orientation", current, 0.02))
 
         # ── Step 3: Resize ───────────────────────────────────────────
         if target_width_mm and target_height_mm:
@@ -4069,24 +4155,7 @@ class PdfOps:
             )
             stats["steps"].append("resize")
             current = resize_out
-
-        # ── Guard: no page may lose its artwork ──────────────────────
-        # Every step above rewrites the file, and a rewrite can drop a page's
-        # content without reporting an error. Refuse the result rather than
-        # show or print a blank page.
-        if current != src:
-            from app.services import font_check
-
-            # Resizing may crop an edge, so only a page left empty counts.
-            lost = font_check.lost_pages(
-                src, current, gs_bin=settings.ghostscript_bin, min_ink=0.002, kept=0.02,
-            )
-            if lost:
-                raise ValueError(
-                    "This file could not be prepared safely: page(s) "
-                    + ", ".join(map(str, lost[:20]))
-                    + " came out blank. Please export the PDF again with its fonts embedded and re-upload it."
-                )
+            refuse_blank("resize", blank_after("resize", current, 0.02))
 
         # ── Final: copy to out_pdf ───────────────────────────────────
         if current != out_pdf:

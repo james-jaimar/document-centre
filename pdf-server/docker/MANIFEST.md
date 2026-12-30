@@ -1,5 +1,9 @@
 # Document Centre VPS Manifest
 
+> This is a snapshot of the old VPS. The container image no longer uses the
+> Ubuntu Ghostscript listed below (10.02.1): the Dockerfile builds upstream
+> Ghostscript 10.08.0 and puts it first on PATH. Everything else still matches.
+
 Generated: 2026-06-04T11:36:23Z
 Host: srv1516161
 Kernel: Linux srv1516161 6.8.0-90-generic #91-Ubuntu SMP PREEMPT_DYNAMIC Tue Nov 18 14:14:30 UTC 2025 x86_64 x86_64 x86_64 GNU/Linux
