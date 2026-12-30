@@ -427,6 +427,7 @@ export function useReactivateQuote() {
                 is_duplex: s.is_duplex,
                 lamination: s.lamination,
                 sort_order: s.sort_order,
+                start_on_right: s.start_on_right,
                 label: s.label,
                 color: s.color,
               }))
