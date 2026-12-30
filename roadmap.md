@@ -1,3 +1,6 @@
+## Honest cover previews (30 Dec 2026)
+- [x] Square book artwork corners and add compact CMYK converters for Cover Studio; all three pickers and square wraps/bookshelf covers checked with sample data on desktop/phone, 415 tests passed. Signed-in owner screen awaits Amplify deployment; existing print conversion unchanged.
+
 ## Presentation right-hand starts (30 Dec 2026)
 - [x] Restore the presentation section choice; keep live/saved previews and print instructions aligned, verify the 35+18 page case and preserve other families. Order service deployed; signed-in confirmation waits on the owner.
 

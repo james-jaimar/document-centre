@@ -106,7 +106,7 @@ export default function PerfectBoundFlatWrap({ frontPath, backPath, wrapPath, sp
   return <div className="flex h-full min-h-0 w-full flex-col gap-2">
     {toolbar && <div className="flex justify-center">{toolbar}</div>}
     <div className="flex min-h-[240px] flex-1 items-center justify-center" style={{ containerType: "size" }}>
-    <div ref={root} className="relative overflow-hidden rounded-sm shadow-xl ring-1 ring-foreground/10" style={{ aspectRatio: `${W} / ${H}`, width: `min(100cqw, calc(100cqh * ${W / H}))`, containerType: "inline-size" }} role="group" aria-label="Flat cover wrap preview">
+    <div ref={root} className="relative overflow-hidden shadow-xl ring-1 ring-foreground/10" style={{ aspectRatio: `${W} / ${H}`, width: `min(100cqw, calc(100cqh * ${W / H}))`, containerType: "inline-size" }} role="group" aria-label="Flat cover wrap preview">
       {wrap ? <img src={wrap} alt="" className="absolute inset-0 h-full w-full object-fill" /> : <>
         {panel("back", back, 0, b)}
         {panel("front", front, b + w + s, 0)}

@@ -104,12 +104,12 @@ export function BookshelfCover({ item }: { item: Pick<BookshelfItem, "name" | "s
   if (shape === "ring_binder") {
     return <div className={`bookshelf-book relative shrink-0 rounded-md ${COVER_BOX.ring_binder}`}>
       <img src={ringBinderClosed} alt="" aria-hidden="true" draggable={false} className="absolute inset-0 h-full w-full rounded-md object-fill" />
-      <div className="absolute overflow-hidden rounded-sm bg-card" style={{ left: "5%", top: "2.5%", width: "90%", height: "95%" }}>{artwork}</div>
+      <div className="absolute overflow-hidden bg-card" style={{ left: "5%", top: "2.5%", width: "90%", height: "95%" }}>{artwork}</div>
     </div>;
   }
 
-  return <div className={`bookshelf-book relative shrink-0 rounded-r-sm bg-card ${COVER_BOX[shape]}`}>
-    <div className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-r-sm border border-border">
+  return <div className={`bookshelf-book relative shrink-0 bg-card ${COVER_BOX[shape]}`}>
+    <div className="relative flex h-full w-full items-center justify-center overflow-hidden border border-border">
       {artwork}
       <span aria-hidden="true" className="bookshelf-spine absolute inset-y-0 left-0 w-1.5" />
     </div>

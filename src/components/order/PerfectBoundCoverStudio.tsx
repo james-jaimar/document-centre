@@ -20,6 +20,7 @@ import { Slider } from "@/components/ui/slider";
 import { coverWrapSizeMm, type SpineResult } from "@/lib/perfectBinding/spine";
 import PerfectBoundBook3D from "@/components/preview/PerfectBoundBook3D";
 import { useCoverRaster } from "@/hooks/useCoverRaster";
+import CmykColourPicker from "./CmykColourPicker";
 
 interface Props {
   orderItemId: string;
@@ -208,14 +209,14 @@ export default function PerfectBoundCoverStudio({ orderItemId, documents, sectio
             <Button size="sm" variant={cover.back_blank === "spine" ? "default" : "outline"} onClick={() => change({ back_blank: "spine" })}>Blank (spine colour)</Button>
             <Button size="sm" variant={cover.back_blank === "colour" ? "default" : "outline"} onClick={() => change({ back_blank: "colour", back_colour: cover.back_colour ?? "#FFFFFF" })}>Solid colour</Button>
           </div>
-          {cover.back_blank === "colour" && <div className="flex gap-3 items-center"><Label htmlFor="back-colour">Back colour</Label><Input id="back-colour" type="color" value={cover.back_colour ?? "#FFFFFF"} onChange={(e) => change({ back_colour: e.target.value })} className="w-12 h-10 p-1" /></div>}
+          {cover.back_blank === "colour" && <CmykColourPicker id="back-colour" label="Back colour" value={cover.back_colour ?? "#FFFFFF"} onChange={(hex) => change({ back_colour: hex })} />}
           {!cover.back_blank && selector("back", "Back cover")}
         </div>
       </div>
       {placementControls("front", "Front cover")}
       {placementControls("back", "Back cover")}
       <div className={part === "controls" ? "grid gap-2" : "grid gap-4 sm:grid-cols-2"}>
-        <div className="flex gap-3 items-center"><Label htmlFor="spine-colour">Spine colour</Label><Input id="spine-colour" type="color" value={cover.spine_colour} onChange={(e) => change({ spine_colour: e.target.value })} className="w-12 h-10 p-1" /><Label htmlFor="spine-text-colour">Text colour</Label><Input id="spine-text-colour" type="color" value={cover.text_colour} onChange={(e) => change({ text_colour: e.target.value })} className="w-12 h-10 p-1" /></div>
+        <div className="flex flex-wrap items-center gap-3"><CmykColourPicker id="spine-colour" label="Spine colour" value={cover.spine_colour} onChange={(hex) => change({ spine_colour: hex })} /><CmykColourPicker id="spine-text-colour" label="Text colour" value={cover.text_colour} onChange={(hex) => change({ text_colour: hex })} /></div>
         <div><Label htmlFor="spine-font">Spine font</Label>
           <Select value={cover.spine_font ?? "sans"} onValueChange={(v) => change({ spine_font: v as SpineFont })} disabled={!spine.textAllowed}>
             <SelectTrigger id="spine-font"><SelectValue /></SelectTrigger>
@@ -234,5 +235,5 @@ function boxesOf(d?: Document) { return (d?.preflight_data as { boxes?: PdfBoxes
 function CoverThumb({ path }: { path: string }) {
   const [url, setUrl] = useState<string>();
   useEffect(() => { let alive = true; void resolveUrls([path]).then(([u]) => alive && setUrl(u)).catch(() => {}); return () => { alive = false; }; }, [path]);
-  return url ? <img src={url} alt="" className="h-24 rounded object-contain shadow" /> : <div className="h-24" />;
+  return url ? <img src={url} alt="" className="h-24 object-contain shadow" /> : <div className="h-24" />;
 }
