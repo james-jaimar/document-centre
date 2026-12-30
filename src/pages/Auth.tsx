@@ -113,6 +113,17 @@ const Auth = () => {
             navigate(target, { replace: true });
             return;
           }
+          // A company invitation is itself the way to enrol an existing customer.
+          // Let the authenticated recipient reach acceptance; that service checks
+          // the confirmed email and token before adding any membership.
+          if (safeRedirect) {
+            const target = new URL(safeRedirect, window.location.origin);
+            const prefix = tenantPath("account/company");
+            if (target.origin === window.location.origin && target.pathname === prefix && /^[a-f0-9]{64}$/.test(target.searchParams.get("invite") ?? "")) {
+              navigate(safeRedirect, { replace: true });
+              return;
+            }
+          }
           // Wrong tenant — sign out and explain.
           await supabase.auth.signOut();
           setError(

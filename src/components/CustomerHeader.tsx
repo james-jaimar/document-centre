@@ -85,6 +85,7 @@ export default function CustomerHeader() {
     ...(buildAPackEnabled === true ? [{ to: tenantPath("programmes"), label: "Build a Pack", end: false }] : []),
     { to: tenantPath("quotes"), label: "Quotes", end: false },
     { to: tenantPath("cart"), label: "Cart", end: false },
+    {to:tenantPath("account/company"),label:"Company & team",end:false},
     ...(company ? [{to:tenantPath("account/approvals"),label:"Company approvals",end:false}]:[]),
     { to: tenantPath("account"), label: "My Account", end: false },
   ];

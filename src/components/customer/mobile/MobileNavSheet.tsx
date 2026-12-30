@@ -65,6 +65,7 @@ export default function MobileNavSheet({ open, onOpenChange }: Props) {
     ...(bookshelfEnabled ? [{ to: tenantPath("bookshelf"), icon: BookOpen, label: "My Bookshelf", exact: false }] : []),
     { to: tenantPath("quotes"), icon: FileText, label: "My Quotes", exact: false },
     { to: tenantPath("cart"), icon: ShoppingCart, label: "Cart", exact: false, badge: true as const },
+    {to:tenantPath("account/company"),icon:BookOpen,label:"Company & team",exact:false},
     ...(company ? [{to:tenantPath("account/approvals"),icon:BookOpen,label:"Company approvals",exact:false}]:[]),
     { to: tenantPath("account"), icon: Settings, label: "My Account", exact: false },
   ];

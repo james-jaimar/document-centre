@@ -65,3 +65,5 @@
 
 - Share pack rules and pricing inputs; optimistic saves prevent tab conflicts.
 - Order programmes via normal cart/checkout (cart `metadata.programme_id`); order-engine rebuilds consignments and packing. Quote from bookshelf snapshots; copy files on ordering.
+
+- Keep customer company setup/invites in company-account, verifying the real user and confirmed email; company changes use service-only atomic RPCs with company locks, never grant shop roles or credit through company administration.

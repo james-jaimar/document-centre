@@ -9670,6 +9670,16 @@ export type Database = {
       is_company_admin: { Args: { _company_id: string }; Returns: boolean }
       is_company_member: { Args: { _company_id: string }; Returns: boolean }
       is_demo_tenant: { Args: { p_tenant_id: string }; Returns: boolean }
+      issue_company_invitation: {
+        Args: {
+          _actor: string
+          _admin: boolean
+          _company: string
+          _email: string
+          _hash: string
+        }
+        Returns: string
+      }
       issue_invoice_number: {
         Args: { p_app_id: string; p_branch_id?: string; p_tenant_id: string }
         Returns: string
@@ -9879,6 +9889,10 @@ export type Database = {
       }
       resync_tenant_catalog_from_master: {
         Args: { p_tenant_id: string }
+        Returns: undefined
+      }
+      revoke_company_invitation: {
+        Args: { _actor: string; _company: string; _invite: string }
         Returns: undefined
       }
       rollup_order_status: { Args: { p_order_id: string }; Returns: undefined }

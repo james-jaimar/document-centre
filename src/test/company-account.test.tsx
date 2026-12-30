@@ -1,0 +1,21 @@
+import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import CompanyAccountPanel from '@/components/customer/CompanyAccountPanel';
+const state=vi.hoisted(()=>({company:null as any, mutate:vi.fn().mockResolvedValue({company_id:'company'})}));
+vi.mock('@/hooks/useMyCompany',()=>({useMyCompany:()=>({data:state.company,isLoading:false})}));
+vi.mock('@/hooks/useCompanyAccount',()=>({useCompanyAccount:()=>({data:{members:[{id:'me',email:'admin@example.test',name:'Admin',isAdmin:true},{id:'member',email:'member@example.test',name:'Colleague',isAdmin:false}],invitations:[{id:'invite',email:'pending@example.test',make_admin:false,expires_at:'2027-01-06'}]},operation:{mutateAsync:state.mutate,isPending:false}})}));
+vi.mock('@/hooks/useCompanyApprovals',()=>({useCompanyApprovals:()=>({operation:{mutate:vi.fn(),isPending:false}})}));
+vi.mock('@/hooks/useAuth',()=>({useAuth:()=>({user:{id:'me',email:'admin@example.test'}})}));
+vi.mock('@/hooks/useTenantSlug',()=>({useTenantSlug:()=>({tenantPath:(p:string)=>'/t/shop/'+p})}));
+vi.mock('@/components/customer/CompanyAddressBook',()=>({CompanyAddressBook:()=>null}));
+const show=(url='/account/company')=>render(<MemoryRouter initialEntries={[url]}><CompanyAccountPanel/></MemoryRouter>);
+beforeEach(()=>{state.company=null;state.mutate.mockClear();vi.spyOn(window,'confirm').mockReturnValue(true);});
+const company=(admin=true)=>({companyId:'company',companyName:'Example company',isAdmin:admin,requiresApproval:true,billing:{name:'Example company',email:'admin@example.test',phone:'0211234567'}});
+describe('Self-service company customer experience',()=>{
+ it('unlinked customers have their own setup form rather than an admin referral',()=>{show();expect(screen.getByRole('button',{name:'Create company'})).toBeInTheDocument();expect(screen.getByLabelText('Billing city')).toBeRequired();expect(screen.queryByText('Ask the shop to link your account')).not.toBeInTheDocument();});
+ it('invitation acceptance is explicit, never automatic',()=>{const token='a'.repeat(64);show('/account/company?invite='+token);expect(state.mutate).not.toHaveBeenCalled();fireEvent.click(screen.getByRole('button',{name:'Accept invitation'}));expect(state.mutate).toHaveBeenCalledWith({company_id:undefined,operation:'accept',token});});
+ it('members see their company but cannot invite or promote colleagues',()=>{state.company=company(false);show();expect(screen.getByText('You are a team member')).toBeInTheDocument();expect(screen.queryByRole('button',{name:'Invite colleague'})).not.toBeInTheDocument();expect(screen.queryByLabelText('Team orders need approval')).not.toBeInTheDocument();});
+ it('company administrators can invite another administrator',()=>{state.company=company();show();fireEvent.change(screen.getByLabelText("Colleague's email"),{target:{value:'new@example.test'}});fireEvent.click(screen.getByLabelText('Invite as a company administrator'));fireEvent.click(screen.getByRole('button',{name:'Invite colleague'}));expect(state.mutate).toHaveBeenCalledWith({company_id:'company',operation:'invite',email:'new@example.test',make_admin:true});});
+ it('company administrators can promote a member and withdraw invitations',()=>{state.company=company();show();fireEvent.click(screen.getByRole('button',{name:'Make administrator',exact:true}));expect(state.mutate).toHaveBeenCalledWith({company_id:'company',operation:'role',member_id:'member',make_admin:true});fireEvent.click(screen.getByRole('button',{name:'Withdraw'}));expect(state.mutate).toHaveBeenCalledWith({company_id:'company',operation:'revoke',invitation_id:'invite'});});
+});

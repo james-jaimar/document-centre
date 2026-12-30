@@ -23,7 +23,7 @@ export function useMyCompany() {
     queryFn: async (): Promise<MyCompany | null> => {
       const { data, error } = await (supabase as any)
         .from("tenant_memberships")
-        .select("company_id, is_primary_contact, company:company_id (name, trading_name, is_active, require_order_approval, billing_line1, billing_line2, billing_city, billing_province, billing_postal_code, billing_country, email, phone)")
+        .select("company_id, is_primary_contact, company:company_id (name, trading_name, is_active, require_order_approval, registration_number, vat_number, billing_line1, billing_line2, billing_suburb, billing_city, billing_province, billing_postal_code, billing_country, email, phone)")
         .eq("tenant_id", tenantId!)
         .eq("profile_id", user!.id)
         .eq("is_active", true)

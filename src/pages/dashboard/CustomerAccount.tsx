@@ -1,3 +1,4 @@
+import CompanyAccountPanel from "@/components/customer/CompanyAccountPanel";
 import {Link} from "react-router-dom";
 import {useMyCompany} from "@/hooks/useMyCompany";
 import { useTenantSlug } from "@/hooks/useTenantSlug";
@@ -145,6 +146,7 @@ export default function CustomerAccount() {
         <TabsList className="w-full md:w-auto overflow-x-auto flex">
           <TabsTrigger value="profile">Profile</TabsTrigger>
           <TabsTrigger value="addresses">Addresses</TabsTrigger>
+          <TabsTrigger value="company">Company & team</TabsTrigger>
           <TabsTrigger value="security">Security</TabsTrigger>
           {hasAccount && <TabsTrigger value="statement">Statement</TabsTrigger>}
         </TabsList>
@@ -164,6 +166,8 @@ export default function CustomerAccount() {
 
 
 
+
+        <TabsContent value="company"><CompanyAccountPanel /></TabsContent>
 
         <TabsContent value="profile">
           <Card className="p-4 md:p-6 max-w-2xl">
