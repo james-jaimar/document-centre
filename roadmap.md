@@ -4,7 +4,11 @@
 - [x] Add inactive preparatory company bookshelf access and approval safeguard fields; no company enabled and no book shared.
 - [x] Prepare the complete Phase 2 design for approval, including company library, approval/payment workflow, rollout checks and help/article content after launch.
 - [x] Check inactive safeguards: eight temporary SQL assertions passed; 44 existing bookshelf/programme tests passed; independent review found no critical/high issues.
-- [ ] Implement the reviewed design and publish the help series; waits on approval of the plan.
+- [x] Prepare company bookshelf, member/admin approval screens and payment/production safeguards, kept off for every company.
+- [x] Verify 383 app tests and 17 order-service tests; prototype browser checks passed for admin/member views.
+- [ ] Release blocker: repair the historical 20261229211854 migration’s live-data-dependent test block through supported migration-history tooling; current tools cannot amend a successful generated migration. Do not edit generated migration files manually.
+- [ ] Signed-in pilot: verify sharing, member checkout, approval/rejection, emails, pro forma/EFT and paid production with a real company; user-managed authentication prevents agent sign-in. No company enabled.
+- [ ] Publish the drafted flagship article and four help guides after the pilot; keep draft content unlinked until then.
 
 ## Month-to-month terms and 12-month price hold (2026-12-21)
 - [x] Every subscription records the price it started on and holds it for 12 months from its first payment; later catalogue changes do not touch it

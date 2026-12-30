@@ -1,3 +1,4 @@
+import {copyHeaders} from "../_shared/company-copy-signature.ts";
 import { companyMemberships } from "../_shared/company-library-access.ts";
 import { shelfAccess } from "../_shared/company-library-rules.ts";
 import { assertBookshelfActor, assertBookshelfPdf, assertBookshelfQuantity, copyBookshelfSnapshot, placedJobBookshelfSnapshot } from "./bookshelf-rules.ts";
@@ -102,7 +103,7 @@ export async function bookshelfOperation(admin: any, actor: { id: string; is_ano
         // Track attempted destinations too: storage can time out after a successful write.
         copiedPaths.push(to);
         const response = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/s3-storage`, {
-          method: "POST", headers: { Authorization: authHeader, "Content-Type": "application/json", "X-Company-Copy-Key": Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")! },
+          method: "POST", headers: { Authorization: authHeader, "Content-Type": "application/json", ...await copyHeaders(Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,actor.id,{action:"copy",source_path:from,dest_path:to}) },
           body: JSON.stringify({ action: "copy", source_path: from, dest_path: to }),
         });
         const result = await response.json();

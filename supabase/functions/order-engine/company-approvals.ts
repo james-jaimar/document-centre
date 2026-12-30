@@ -1,3 +1,4 @@
+import {copyHeaders} from "../_shared/company-copy-signature.ts";
 import {buildJobSnapshot,buildPreviewSnapshot,resolvePreviewType} from "../_shared/order-snapshot.generated.js";
 import {copyBookshelfSnapshot, placedJobBookshelfSnapshot} from "./bookshelf-rules.ts";
 import { z } from 'npm:zod@3.25.76';
@@ -85,7 +86,7 @@ async function freezeJobs(admin:any,auth:string,actor:string,tenant:string,cart:
     if(from.includes('..'))throw new Error('Invalid print file');
     const ext=from.split('?')[0].match(/\.[a-z0-9]+$/i)?.[0]||'.pdf';
     const to=`tenants/${tenant}/company-orders/${order}/${crypto.randomUUID()}${ext}`; attempted.push(to);
-    const res=await fetch(`${Deno.env.get('SUPABASE_URL')}/functions/v1/s3-storage`,{method:'POST',headers:{Authorization:auth,'Content-Type':'application/json','X-Company-Copy-Key':Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!},body:JSON.stringify({action:'copy',source_path:from,dest_path:to})});
+    const res=await fetch(`${Deno.env.get('SUPABASE_URL')}/functions/v1/s3-storage`,{method:'POST',headers:{Authorization:auth,'Content-Type':'application/json',...await copyHeaders(Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,actor,{action:'copy',source_path:from,dest_path:to})},body:JSON.stringify({action:'copy',source_path:from,dest_path:to})});
     const result=await res.json(); if(!res.ok||!result.success) throw new Error('Could not freeze this request’s print files. Your cart is still saved.');
     pathMap.set(from,to); return to;
   };
@@ -214,7 +215,7 @@ export async function copyRequest(admin:any,auth:string,actor:string,source:stri
       const ids=[...new Set([...(job.configuration?.merge_directives??[]).map((d:any)=>d.asset_id),...['front','back','wrap'].map(s=>job.configuration?.perfect_bound_cover?.[s]?.asset_id)].filter(Boolean))];
       const {data:assets}=await admin.from('assets').select('*').in('id',ids);
       const snap=placedJobBookshelfSnapshot(job,assets??[],[]);const item=crypto.randomUUID();
-      const copied=await copyBookshelfSnapshot(snap,`order-items/${item}`,async(from,to)=>{paths.push(to);const r=await fetch(`${Deno.env.get('SUPABASE_URL')}/functions/v1/s3-storage`,{method:'POST',headers:{Authorization:auth,'Content-Type':'application/json','X-Company-Copy-Key':Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!},body:JSON.stringify({action:'copy',source_path:from,dest_path:to})});const body=await r.json();if(!r.ok||!body.success)throw new Error('Could not copy the request files');},()=>crypto.randomUUID(),tenant);
+      const copied=await copyBookshelfSnapshot(snap,`order-items/${item}`,async(from,to)=>{paths.push(to);const r=await fetch(`${Deno.env.get('SUPABASE_URL')}/functions/v1/s3-storage`,{method:'POST',headers:{Authorization:auth,'Content-Type':'application/json',...await copyHeaders(Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,actor,{action:'copy',source_path:from,dest_path:to})},body:JSON.stringify({action:'copy',source_path:from,dest_path:to})});const body=await r.json();if(!r.ok||!body.success)throw new Error('Could not copy the request files');},()=>crypto.randomUUID(),tenant);
       rows.order_items.push({id:item,order_id:cart,product_family_id:snap.product_family_id,title:job.job_name||job.product_name,quantity:job.quantity,unit_price:Number(job.net_price)/Number(job.quantity),build_status:'ready',spec:{...copied.spec,quantity:job.quantity}});
       for(const d of copied.documents)rows.documents.push({id:d.id,order_item_id:item,file_name:d.file_name,file_path:d.file_path,mime_type:'application/pdf',page_count:d.page_count,page_width_mm:d.page_width_mm,page_height_mm:d.page_height_mm,document_status:'ready',preflight_data:d.preflight_data,thumbnail_urls:d.thumbnail_urls,sort_order:d.sort_order});
       for(const s of copied.sections)rows.document_sections.push({id:crypto.randomUUID(),order_item_id:item,document_id:s.document_id,section_type:s.section_type,page_range_start:s.page_range_start,page_range_end:s.page_range_end,paper_stock:s.paper_stock,paper_weight_gsm:s.paper_weight_gsm,is_color:s.is_color,is_duplex:s.is_duplex,sort_order:s.sort_order,start_on_right:s.start_on_right,label:s.label,color:s.color});

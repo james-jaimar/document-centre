@@ -4,6 +4,8 @@ import { describe, expect, it, vi } from "vitest";
 import ProgrammeBuilder from "@/pages/dashboard/ProgrammeBuilder";
 import CustomerProgrammes from "@/pages/dashboard/CustomerProgrammes";
 
+vi.mock("@/hooks/useMyCompany", () => ({ useMyCompany: () => ({ data: null }) }));
+
 const draftProgramme = { name: "Health & Safety Training", reference: "", needed_by: "", updated_at: "2026-12-28", status: "draft", plan: { documents: [], packs: [], locations: [] } };
 const mocks = vi.hoisted(() => ({ save: vi.fn(), create: vi.fn(), list: [] as any[], programme: null as any, links: { order: null, quote: null } as any, toCart: vi.fn(), toQuote: vi.fn() }));
 vi.mock("@/hooks/useProgrammeOrdering", () => ({

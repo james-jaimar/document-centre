@@ -1,3 +1,4 @@
+import {verifyCopySignature} from "../_shared/company-copy-signature.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { deleteS3Objects } from "../_shared/s3Delete.ts";
 
@@ -147,7 +148,7 @@ Deno.serve(async (req) => {
     const body = await req.json();
     const { action } = body;
     console.log(`[s3-storage] (ref: ${ref}) action=${action}`);
-    const internalCopy = !!Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") && req.headers.get("X-Company-Copy-Key") === Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    const internalCopy = await verifyCopySignature(Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",claimsData.user.id,body,req.headers.get("X-Company-Copy-Time"),req.headers.get("X-Company-Copy-Signature"));
     const admin = createClient(Deno.env.get("SUPABASE_URL")!,Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
     const check = async (path:unknown,write:boolean) => {
       if(typeof path!=="string")throw new Error("Invalid file path");

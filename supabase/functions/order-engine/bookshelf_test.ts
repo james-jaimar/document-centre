@@ -35,6 +35,8 @@ function adminMock(options: { enabled?: boolean; owner?: string; revision?: numb
 }
 Deno.test("bookshelf restore uses chosen tenant, owner, copies and quantity", async () => {
   const originalFetch = globalThis.fetch;
+  const originalEnvGet = Deno.env.get;
+  Deno.env.get = (name: string) => name === "SUPABASE_SERVICE_ROLE_KEY" ? "test-only-copy-signing-key" : originalEnvGet(name);
   globalThis.fetch = () => Promise.resolve(new Response(JSON.stringify({ success: true }), { status: 200 }));
   try {
     const admin = adminMock();
@@ -47,7 +49,7 @@ Deno.test("bookshelf restore uses chosen tenant, owner, copies and quantity", as
     assertMatch(call[1].p_data.snapshot.documents[0].file_path, /^order-items\//);
     assertEquals(admin.filters.find(f => f.table === "bookshelf_items")?.id, "shelf");
     assertEquals(admin.filters.find(f => f.table === "bookshelf_items")?.tenant_id, "tenant");
-  } finally { globalThis.fetch = originalFetch; }
+  } finally { globalThis.fetch = originalFetch; Deno.env.get = originalEnvGet; }
 });
 Deno.test("bookshelf rejects another customer's product", async () => {
   const admin = adminMock({ owner: "other-customer" });
