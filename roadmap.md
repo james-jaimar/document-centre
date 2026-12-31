@@ -1,5 +1,5 @@
 ## Document Centre Microsoft mailbox (31 Dec 2026)
-- [ ] Allow the platform sender for the real Document Centre tenant only; verify tenant/branch safeguards without changing existing mailboxes.
+- [x] Allow the platform sender for the real Document Centre tenant only; isolated live trigger tests passed for platform/tenant/branch permissions, forbidden tenants and activation. Existing mailboxes unchanged; independent review clean.
 - [ ] Connect and test the separate tenant Microsoft account; waits on James signing in to Microsoft from tenant email settings.
 
 ## Feature walkthrough videos (30 Dec 2026)
