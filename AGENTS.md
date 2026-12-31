@@ -66,3 +66,5 @@
 - Share pack rules and pricing inputs; optimistic saves prevent tab conflicts.
 - Order programmes via normal cart/checkout (cart `metadata.programme_id`); order-engine rebuilds consignments and packing. Quote from bookshelf snapshots; copy files on ordering.
 
+- Treat the `production` membership as the external print partner: decide it via `_shared/psp-access` in the browser and order-engine and `user_is_production_only` in the database (restrictive policies on order commercials, money/cancel guard triggers); screens alone must never be the only barrier.
+- Keep order and job stage lists (status-maps, order-engine maps, `rollup_order_status`, printfloor-rules, DB check constraints) in step when a stage is added; the roll-up shows the slowest item's stage.

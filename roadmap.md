@@ -313,7 +313,9 @@
 ## Official PSP access (31 Dec 2026)
 - [x] Save the chosen partner workflow: full production and shipping, no invoices, hold only (no cancelling).
 - [x] Add Repro and Finishing to database stages and automatic job roll-up; secure invoice/payment records.
-- [ ] Build operational Production login and restrict commercial screens/actions.
-- [ ] Update stage controls, filters, factory integration and tests; deploy changed services.
-- [ ] Verify screens with a Production-role sample session and the owner's existing access.
+- [x] Print partner login: lands on orders, sees Order Manager and Production Queue only; prices, invoices, payments, cancel, quantities and customer sign-in hidden and refused by the order service and database.
+- [x] Stage buttons, filters, production queue and factory mapping updated; order, invoice and factory services deployed; 446 tests pass.
+- [x] Checked with a sample print-partner session and a sample owner session in the browser; stage roll-up dry-run on a real order (undone).
+- [ ] Real print-partner sign-in check after Amplify deploys; waits on the owner (sign-in is not possible from here).
+- [ ] Order totals stored on the order itself are hidden on screen but not sealed at data level for a technical print partner; offer a sealed view if the owner wants it.
 - [ ] Invite the chosen PSP; waits on owner supplying their email and choosing the partner.
