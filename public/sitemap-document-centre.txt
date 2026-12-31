@@ -8,6 +8,7 @@ https://document-centre.com/saddle-stitch-printing
 https://document-centre.com/perfect-bound-printing
 https://document-centre.com/document-library
 https://document-centre.com/document-stores
+https://document-centre.com/company-printing
 https://document-centre.com/how-it-works
 https://document-centre.com/training-providers
 https://document-centre.com/resources
@@ -50,5 +51,10 @@ https://document-centre.com/guides/split-training-print-order-across-venues
 https://document-centre.com/guides/combine-copies-lower-print-cost
 https://document-centre.com/guides/quotes-purchase-orders-eft-print-orders
 https://document-centre.com/guides/choose-packing-method-course-materials
+https://document-centre.com/guides/set-up-company-print-account
+https://document-centre.com/guides/share-documents-company-bookshelf
+https://document-centre.com/guides/team-members-order-company-printing
+https://document-centre.com/guides/approve-pay-team-print-orders
+https://document-centre.com/guides/company-delivery-addresses-split-deliveries
 https://document-centre.com/privacy
 https://document-centre.com/terms

@@ -8,6 +8,8 @@ export const engine = {
   bookshelf: '/t/document-centre/main/bookshelf',
   programmes: '/t/document-centre/main/programmes',
   account: '/t/document-centre/main/account',
+  company: '/t/document-centre/main/account/company',
+  companyBookshelf: '/t/document-centre/main/bookshelf?shelf=company',
   terms: '/t/document-centre/main/terms',
   privacy: '/t/document-centre/main/privacy',
 };

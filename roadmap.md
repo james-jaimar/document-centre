@@ -282,3 +282,7 @@
 - [x] Extend the compact settings, quantity/price bar and side-by-side actions to presentations and all standard product configure screens
 - [x] Verify shared frame, presentation preview panel and ordering controls with sample settings at 1043×677, 1366×768, 1280×1800 and 390×844; 27 regression tests passed
 - [ ] Confirm the owner’s saved presentation after Amplify deployment; user-managed authentication prevents access here
+
+## Company printing page and guides (2026-12-31)
+- [x] `/company-printing` page and five company guides (setup, company bookshelf, team ordering, approval and payment, addresses and split deliveries), linked from the homepage, libraries, Bookshop, training and footer; site paths and sitemap updated; checked on desktop and phone widths
+- [ ] Owner to supply real company bookshelf, company page and approval-request screen grabs; the page currently shows the personal bookshelf captures

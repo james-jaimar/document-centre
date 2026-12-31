@@ -807,5 +807,244 @@ export const knowledgePages = [
         "text": "You choose the packing for each pack, so learner packs can be collated while facilitator packs are boxed. Packing is shown as its own line in the price summary. If a packing option has not been priced yet, it is marked as to be confirmed."
       }
     ]
-  }
+  },
+    {
+      "slug": "set-up-company-print-account",
+      "title": "How to set up a company account for printing",
+      "kind": "guides",
+      "image": "company-profile",
+      "proof": "none",
+      "series": "company",
+      "intro": "Bring your colleagues, your approved documents and your delivery addresses together under one company. You set it up yourself in a few minutes, with no forms to send and no waiting for us.",
+      "sections": [
+        {
+          "title": "What a company account gives you",
+          "text": "A company links the people in your organisation who order printing. Together you get one shared company bookshelf of approved documents, one list of approved delivery addresses and, if you want it, an approval step before anything a team member orders is printed. Each person still signs in with their own email address."
+        },
+        {
+          "title": "Who can create one",
+          "text": "Anyone with a Document Centre shop account can create a company. You do not need to ask us first. The person who creates the company becomes its first company administrator."
+        },
+        {
+          "title": "Step 1: Open Set up a company",
+          "text": "Sign in to the Document Centre shop, open My account and choose the company page. If you do not belong to a company yet, you will see Set up a company with the company and billing details form."
+        },
+        {
+          "title": "Step 2: Enter your company and billing details",
+          "text": "Add the company name, a contact email and phone number, and the billing address: street address, city, province, postal code and country. A trading name, registration number, VAT number, second address line and suburb are optional. These details are used on your company's pro forma invoices and invoices, so enter them the way your accounts team needs to see them."
+        },
+        {
+          "title": "Step 3: Create the company",
+          "text": "Choose Create company. You are now the company administrator. No credit account is opened: company orders are paid before printing, online or by EFT against a pro forma invoice."
+        },
+        {
+          "title": "Step 4: Invite your colleagues",
+          "text": "Under Your team, enter a colleague's email address and choose Invite colleague. Tick Invite as a company administrator if that person should help run the company. The invitation is sent by email and its link works for seven days. Your colleague signs in, or creates an account, with the same email address that received the invitation and chooses Accept invitation."
+        },
+        {
+          "title": "Administrators and team members",
+          "text": "Company administrators can invite and remove colleagues, manage the shared documents and delivery addresses, and approve and pay for orders. Team members can order from the company bookshelf and follow their own requests. You can change a colleague's role at any time with Make administrator or Make team member."
+        },
+        {
+          "title": "Managing invitations and people",
+          "text": "Pending invitations are listed with their expiry date. Resend sends a fresh link and cancels the old one; Withdraw cancels the invitation. Remove takes a person out of the company, and the orders they have already placed stay as they are. A company always needs at least one administrator, so add a second administrator before you remove or change the last one."
+        },
+        {
+          "title": "Joining a company that already exists",
+          "text": "If your organisation already has a company, do not create a second one. Ask one of its administrators to invite your email address, then accept the invitation."
+        },
+        {
+          "title": "What to do next",
+          "text": "Add your approved delivery addresses, share your first documents on the company bookshelf and decide whether team orders need approval. Each of these has its own guide."
+        }
+      ]
+    },
+    {
+      "slug": "share-documents-company-bookshelf",
+      "title": "Share approved documents on your company bookshelf",
+      "kind": "guides",
+      "image": "employee-handbook",
+      "proof": "bookshelf",
+      "series": "company",
+      "intro": "Put your approved manuals, handbooks and forms where your whole team can find them. Colleagues choose how many copies they need; the files and print choices stay exactly as you approved them.",
+      "sections": [
+        {
+          "title": "My bookshelf and the company bookshelf",
+          "text": "My bookshelf is personal: only you see the documents you save there. The company bookshelf is shared: everyone in your company sees the same approved titles. A document only appears on the company bookshelf when a company administrator shares it."
+        },
+        {
+          "title": "Step 1: Build the document and save it",
+          "text": "Build the document in the document builder as usual. Upload the files, arrange the sections, choose the paper, colour, covers and binding, and check the preview. When it is right, save it to your bookshelf with a clear title."
+        },
+        {
+          "title": "Step 2: Share it with the company",
+          "text": "Open the title in My bookshelf and choose Share with company. This option is shown to company administrators. An independent copy is added to the company bookshelf, so your personal copy and the company copy can change separately from then on."
+        },
+        {
+          "title": "What your colleagues see",
+          "text": "Team members open the company bookshelf, search by title or reference, and open a title to see its cover, page count and revision. They enter the number of copies and choose Order copies."
+        },
+        {
+          "title": "The print choices stay protected",
+          "text": "A company title is ordered as it was approved. Team members choose the copies, not the paper, binding or files. If a different specification is needed, an administrator shares a new title or updates the existing one."
+        },
+        {
+          "title": "Updating the artwork",
+          "text": "When the content changes, an administrator opens the company title and chooses Update artwork. Replace the files, check the preview and save. The title moves to the next revision, and the revision number is shown on the bookshelf so everyone can see they are ordering the current version."
+        },
+        {
+          "title": "Titles, shelves and archiving",
+          "text": "Administrators can rename a title and choose which shelf it sits on, so related documents are grouped together, for example Induction, Safety or Sales. Archive title removes a document from the company bookshelf. Orders that were already placed do not change."
+        },
+        {
+          "title": "A simple way to keep it tidy",
+          "text": "Use titles your colleagues will recognise, include the year or version where it matters, and archive superseded documents instead of leaving old and new side by side."
+        }
+      ]
+    },
+    {
+      "slug": "team-members-order-company-printing",
+      "title": "How team members order printing for your company",
+      "kind": "guides",
+      "image": "sop-manual",
+      "proof": "bookshelf",
+      "series": "company",
+      "intro": "You have been invited to your company on Document Centre. Here is how to join, find the approved documents, order the copies you need and follow your request.",
+      "sections": [
+        {
+          "title": "Step 1: Accept your invitation",
+          "text": "Open the link in your invitation email. Sign in, or create your account, using the same email address the invitation was sent to, then choose Accept invitation. The link works for seven days. If it has expired, ask your company administrator to resend it."
+        },
+        {
+          "title": "Step 2: Open the company bookshelf",
+          "text": "From your account, open the company bookshelf. It lists the documents your company has approved for printing. Search by title or reference if the list is long."
+        },
+        {
+          "title": "Step 3: Choose your copies",
+          "text": "Open a title to check the cover, page count and revision. Enter the number of copies and choose Order copies. The paper, binding and files are already set by your company, so there is nothing else to configure."
+        },
+        {
+          "title": "Step 4: Choose where it is delivered",
+          "text": "At checkout, choose from your company's approved delivery addresses. If the copies need to go to more than one office or venue, split the order across those addresses and set the copies for each."
+        },
+        {
+          "title": "Step 5: Add your references",
+          "text": "Add a purchase order number, a cost centre and the date you need the documents by if your company uses them. These are shown to the administrator who reviews your request and appear with the order."
+        },
+        {
+          "title": "If your company approves orders",
+          "text": "When your company has switched on approval, your order is sent as a request instead of being paid for by you. Checkout tells you that the request goes to your company for approval. No payment is taken from you and nothing is printed until an administrator has approved the request and payment has been received."
+        },
+        {
+          "title": "Following your request",
+          "text": "Open Company approvals to see each request and its status: awaiting company approval, approved and awaiting payment, declined or paid. Once it is paid you can open the order and its tracking."
+        },
+        {
+          "title": "If a request is declined",
+          "text": "The administrator gives a reason, which you can read on the request. Choose Copy and amend request to bring the same items back so you can correct the copies or destinations and send it again."
+        },
+        {
+          "title": "Ordering something that is not on the bookshelf",
+          "text": "You can still build and order a new document in the usual way. If your company approves orders, that order goes through the same approval step as everything else."
+        }
+      ]
+    },
+    {
+      "slug": "approve-pay-team-print-orders",
+      "title": "Approve and pay for your team's print orders",
+      "kind": "guides",
+      "image": "report-proposal",
+      "proof": "none",
+      "series": "company",
+      "intro": "Let colleagues request the printing they need while a company administrator checks every request and pays before anything is printed.",
+      "sections": [
+        {
+          "title": "How approval works",
+          "text": "With approval switched on, a team member's checkout creates a request, not a paid order. A company administrator reviews it, approves or declines it, and arranges payment. Printing starts only once payment has been received."
+        },
+        {
+          "title": "Before you switch it on",
+          "text": "Complete the company billing address and add at least one approved company delivery address. Approval cannot be switched on without them, because every request must be delivered to an approved address."
+        },
+        {
+          "title": "Step 1: Switch on Team orders need approval",
+          "text": "On your company page, or at the top of the company bookshelf, switch on Team orders need approval. From then on it applies to everything a team member orders, not only titles from the company bookshelf."
+        },
+        {
+          "title": "Step 2: Open the request",
+          "text": "Company administrators are notified by email when a request arrives. Open Company approvals to see every request with its order number, who asked for it, the date, the purchase order reference and the total. Use the filters to show requests awaiting approval, approved, declined or paid."
+        },
+        {
+          "title": "Step 3: Check what was asked for",
+          "text": "Each request shows the documents and copies, the packing, the delivery destinations with the copies for each, and the price summary: printing and packing, delivery, VAT and the total. The purchase order number, cost centre and required date are shown if they were supplied. Choose Preview on any document to page through the artwork before you decide."
+        },
+        {
+          "title": "Step 4: Approve or decline",
+          "text": "Choose Approve & pay to accept the request. Approval on its own does not start printing; full payment is still required. To refuse a request, enter a reason and choose Decline request. The person who asked sees your reason and can copy the request, amend it and send it again."
+        },
+        {
+          "title": "Step 5: Pay before printing",
+          "text": "An approved request waits for payment. Pay online with one of the payment options shown, or choose Get pro forma for EFT to receive a pro forma invoice for a bank transfer. An EFT is confirmed when the payment is received, and it is not a credit account. The pro forma and invoice are listed on the request."
+        },
+        {
+          "title": "After payment",
+          "text": "Once payment has been received the request becomes a normal order and goes to production. Open View order and tracking to follow it, and the person who made the request can follow it too."
+        },
+        {
+          "title": "Your own orders as an administrator",
+          "text": "Approval applies to team members. Administrators place and pay for their own orders through the normal checkout."
+        },
+        {
+          "title": "Switching approval off",
+          "text": "Turn the switch off at any time. Team members then check out and pay for their own orders as usual."
+        }
+      ]
+    },
+    {
+      "slug": "company-delivery-addresses-split-deliveries",
+      "title": "Manage company delivery addresses and split deliveries",
+      "kind": "guides",
+      "image": "safety-manual",
+      "proof": "none",
+      "series": "company",
+      "intro": "Keep one approved list of your branches, offices and venues, and send one print run to several of them without placing separate orders.",
+      "sections": [
+        {
+          "title": "One address book for the whole company",
+          "text": "Company addresses are shared with everyone in your company. Colleagues choose from them at checkout, so documents go to places your company has approved and nobody retypes an address."
+        },
+        {
+          "title": "Step 1: Add your addresses",
+          "text": "On your company page, under your company's addresses, choose Add company address. Give each one a label people will recognise, such as Durban branch or Head office reception, and add the contact person, phone number and full address including the province and postal code."
+        },
+        {
+          "title": "Who can change them",
+          "text": "Only company administrators can add, edit or delete company addresses. Team members can see and use them but cannot change them."
+        },
+        {
+          "title": "Addresses and approval",
+          "text": "If team orders need approval, every request must be delivered to an approved company address. Add the addresses your team needs before you switch approval on, and add new venues before colleagues need to order for them."
+        },
+        {
+          "title": "Step 2: Split one order across locations",
+          "text": "At checkout, choose to split the delivery and select two or more company addresses. Set how many copies of each document go to each address. Every copy must be given a destination before you can continue."
+        },
+        {
+          "title": "One print run, the combined price",
+          "text": "The split happens at checkout, not when you choose your copies. The documents are still printed as one run, so the price for each document is based on the full quantity. For example, 120 induction manuals sent as 60 to Johannesburg, 40 to Durban and 20 to Cape Town are priced as 120."
+        },
+        {
+          "title": "Delivery for each destination",
+          "text": "Delivery is worked out for each address from what is being sent there, and each destination is shown with its own delivery cost before you pay."
+        },
+        {
+          "title": "Tracking each delivery",
+          "text": "Each destination is dispatched as its own consignment, so you can follow the delivery to each address on the order."
+        },
+        {
+          "title": "Keeping the list current",
+          "text": "Edit an address when a contact person or receiving point changes, and delete addresses you no longer deliver to. Orders already placed keep the address they were placed with."
+        }
+      ]
+    }
 ];

@@ -15,6 +15,7 @@ const EXACT_SITE_PATHS = new Set([
   "/perfect-bound-printing",
   "/document-library",
   "/document-stores",
+  "/company-printing",
   "/how-it-works",
   "/training-providers",
   "/resources",
@@ -46,6 +47,11 @@ const SITE_GUIDE_SLUGS = new Set([
   "combine-copies-lower-print-cost",
   "quotes-purchase-orders-eft-print-orders",
   "choose-packing-method-course-materials",
+  "set-up-company-print-account",
+  "share-documents-company-bookshelf",
+  "team-members-order-company-printing",
+  "approve-pay-team-print-orders",
+  "company-delivery-addresses-split-deliveries",
 ]);
 
 export function isDocumentCentreSiteHost(hostname: string): boolean {
