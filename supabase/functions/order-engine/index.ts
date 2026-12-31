@@ -3438,7 +3438,7 @@ Deno.serve(async (req) => {
     if (!pspActionAllowed(action, payload)) {
       let orderId = payload.order_id;
       if (!orderId && payload.job_id) {
-        const { data: j } = await userClient.from("order_jobs").select("order_id").eq("id", payload.job_id).maybeSingle();
+        const { data: j } = await admin.from("order_jobs").select("order_id").eq("id", payload.job_id).maybeSingle();
         orderId = j?.order_id;
       }
       if (!orderId && payload.adjustment_id) {
@@ -3446,9 +3446,12 @@ Deno.serve(async (req) => {
         orderId = a?.order_id;
       }
       if (orderId) {
-        const { data: o } = await userClient.from("orders").select("tenant_id").eq("id", orderId).maybeSingle();
-        if (!o) return err("Order not found", 404);
-        const { data: restricted, error: roleError } = await userClient.rpc("user_is_production_only", { p_tenant_id: o.tenant_id });
+        // Look the order up with the service client (storefront sessions cannot always read it here);
+        // the role itself is still decided for the signed-in caller.
+        const { data: o } = await admin.from("orders").select("tenant_id").eq("id", orderId).maybeSingle();
+        const { data: restricted, error: roleError } = o?.tenant_id
+          ? await userClient.rpc("user_is_production_only", { p_tenant_id: o.tenant_id })
+          : { data: false, error: null };
         if (roleError) return err("Could not verify order permissions", 403);
         if (restricted) return err("Print partners can manage production and dispatch, but cannot cancel orders or change prices, payments or quantities. Put the order on hold and message the shop.", 403);
       }

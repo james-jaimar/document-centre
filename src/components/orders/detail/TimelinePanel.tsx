@@ -12,6 +12,8 @@ import { toast } from "sonner";
 import MessageAttachmentInput, { type SelectedAttachment } from "@/components/messages/MessageAttachmentInput";
 import MessageAttachmentChips from "@/components/messages/MessageAttachmentChips";
 import { uploadMessageAttachment } from "@/lib/messages/attachments";
+import { usePSPAccess } from "@/hooks/usePSPAccess";
+import { isCommercialTimelineEvent } from "../../../../supabase/functions/_shared/psp-access";
 
 interface Props {
   orderId: string;
@@ -30,10 +32,11 @@ export function TimelinePanel({ orderId, timeline, messages, appId, tenantId, br
   const isPrivate = messageType === "private";
   const queryClient = useQueryClient();
   const { user } = useAuth();
+  const isPSP = usePSPAccess();
 
   // Merge timeline + messages into a unified feed, sorted by date desc
   const feed = [
-    ...timeline.map((t: any) => ({ ...t, _type: "timeline" as const })),
+    ...timeline.filter((t: any) => !isPSP || !isCommercialTimelineEvent(t.event_type)).map((t: any) => ({ ...t, _type: "timeline" as const })),
     ...messages.map((m: any) => ({ ...m, _type: "message" as const })),
   ].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
 
