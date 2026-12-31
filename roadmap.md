@@ -1,7 +1,8 @@
 ## Document Centre communications refresh (31 Dec 2026)
-- [ ] Unify printing-shop orders, accounts, company notices, quotes and enquiry replies without changing sending rules or other shop branding.
-- [ ] Add three editable Document Centre marketing templates with accurate printing, bookshelf and company guidance; do not start campaigns.
-- [ ] Verify email rendering, sender-scope preservation and deployment; actual Outlook/Gmail inbox checks need James.
+- [x] Unify printing-shop orders, accounts, company notices, quotes and enquiry replies without changing sending rules or other shop branding; eleven email services deployed.
+- [x] Add three editable Document Centre marketing templates with accurate printing, bookshelf and company guidance; stored live, no campaigns started or emails sent.
+- [x] Six email previews checked at desktop/phone widths; 39 email/company/contact tests passed, build clean, independent review clean.
+- [ ] Check a real order email and company invitation in Outlook/Gmail, and review the sender postal address before a marketing send; waits on James’s inbox and signed-in account.
 
 ## Document Centre Microsoft mailbox (31 Dec 2026)
 - [x] Allow the platform sender for the real Document Centre tenant only; isolated live trigger tests passed for platform/tenant/branch permissions, forbidden tenants and activation. Existing mailboxes unchanged; independent review clean.

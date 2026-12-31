@@ -1,3 +1,4 @@
+import { isDocumentCentreTenant, renderDocumentCentreEmail, emailEscape } from "../_shared/document-centre-email.ts";
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { enqueueEmail } from '../_shared/email-queue.ts';
@@ -77,6 +78,11 @@ export async function handleCompanyRequest(req: Request) {
       if (tenantError || !tenant) throw new Error('Shop not found');
       await enqueueEmail(admin, { tenant_id: input.tenant_id, app_id: company.app_id, branch_id: company.branch_id,
         to: input.email, subject: `Join ${company.name} on your printing shop`, category: 'transactional',
+        html: isDocumentCentreTenant(input.tenant_id) ? renderDocumentCentreEmail({
+          heading: `You’re invited to join ${company.name}`,
+          bodyHtml: `<p>You have been invited as ${input.make_admin ? 'a company administrator' : 'a team member'}.</p><p>Sign in or create an account using <strong>${emailEscape(input.email)}</strong>, then accept your invitation.</p><p>This invitation expires in <strong>seven days</strong>. Administrators can manage colleagues, shared documents, company addresses and order approvals.</p><p style="font-size:13px;color:#5F6E85">If you weren’t expecting this invitation, you can safely ignore this email.</p>`,
+          ctaLabel: 'Accept your invitation', ctaUrl: invitationUrl(tenant, token),
+        }) : undefined,
         text: `You have been invited to join ${company.name} as ${input.make_admin ? 'a company administrator' : 'a team member'}.\n\nSign in or create an account using ${input.email}, then accept your invitation:\n${invitationUrl(tenant, token)}\n\nThis invitation expires in seven days. Administrators can manage colleagues, shared documents, company addresses and order approvals. If you were not expecting this invitation, ignore this email.`,
         metadata: { company_invitation_id: invitation_id },
       });

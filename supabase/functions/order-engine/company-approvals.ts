@@ -1,3 +1,4 @@
+import { isDocumentCentreTenant, renderDocumentCentreEmail, emailEscape } from "../_shared/document-centre-email.ts";
 import {copyHeaders} from "../_shared/company-copy-signature.ts";
 import {buildJobSnapshot,buildPreviewSnapshot,resolvePreviewType} from "../_shared/order-snapshot.generated.js";
 import {copyBookshelfSnapshot, placedJobBookshelfSnapshot} from "./bookshelf-rules.ts";
@@ -154,7 +155,7 @@ export async function approvalEmail(admin:any,orderId:string,kind:'requested'|'a
     for(const to of recipients){
       const {data:sent,error:sentError}=await admin.from('email_outbox').select('id').eq('related_id',orderId).eq('to_email',to).contains('metadata',{company_approval_event:kind}).limit(1);
       if(sentError)throw sentError;
-      if(!sent?.length)await enqueueEmail(admin,{tenant_id:a.tenant_id,branch_id:o.branch_id,app_id:o.app_id,to:String(to),subject,text,category:'order',related_type:'order',related_id:orderId,metadata:{company_approval_event:kind}});
+      if(!sent?.length)await enqueueEmail(admin,{tenant_id:a.tenant_id,branch_id:o.branch_id,app_id:o.app_id,to:String(to),subject,text,html:isDocumentCentreTenant(a.tenant_id)?renderDocumentCentreEmail({heading:subject,bodyHtml:`<p>${kind==='requested'?'A team-member order is waiting for your review. Check the documents, quantities and delivery details before approving or declining.':kind==='approved'?'Your company order has been approved. Upfront payment is still required before printing starts.':`Your company order was declined.</p><p>Reason: ${emailEscape(a.reason || 'No reason provided')}`}</p>`,ctaLabel:kind==='requested'?'Review the request':'View the request',ctaUrl:link}):undefined,category:'order',related_type:'order',related_id:orderId,metadata:{company_approval_event:kind}});
     }
     await admin.from('company_order_approvals').update({email_error:null}).eq('id',a.id);kickEmailWorker();return null;
   }catch(e){const warning='The request is saved, but its email could not be queued. Use the approval inbox and retry.';await admin.from('company_order_approvals').update({email_error:warning}).eq('id',a.id);return warning;}

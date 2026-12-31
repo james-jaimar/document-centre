@@ -1,3 +1,4 @@
+import { emailEscape } from "../_shared/document-centre-email.ts";
 // Generates the quote PDF (via quote-pdf), then emails the customer with a download link.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
@@ -68,14 +69,14 @@ Deno.serve(async (req) => {
     const subject = `Your quote ${q.quote_number} from ${tenantName}`;
     const html = `
       <div style="font-family:system-ui,sans-serif;color:#1a1a1a;max-width:600px">
-        <h2>Quote ${q.quote_number}</h2>
-        ${introText ? `<p>${introText.replace(/\n/g, "<br>")}</p>` : ""}
-        <p>Hi ${q.customer_name ?? "there"},</p>
-        <p>Please find your quotation attached. It's valid until
+        <p style="font-size:13px;color:#5F6E85">Quote ${emailEscape(q.quote_number)}</p>
+        ${introText ? `<p>${emailEscape(introText).replace(/\n/g, "<br>")}</p>` : ""}
+        <p>Hi ${emailEscape(q.customer_name ?? "there")},</p>
+        <p>Your quotation is ready to review. It's valid until
           <strong>${q.valid_until ? new Date(q.valid_until).toLocaleDateString() : "—"}</strong>.</p>
         <p><strong>Total: ${new Intl.NumberFormat("en-ZA", { style: "currency", currency: q.currency ?? "ZAR" }).format(Number(q.total_amount))}</strong></p>
-        ${downloadUrl ? `<p><a href="${downloadUrl}" style="background:#0ea5e9;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block">Download Quote PDF</a></p>` : ""}
-        <p style="color:#666;font-size:12px;margin-top:24px">— ${tenantName}</p>
+        ${downloadUrl ? `<p><a href="${emailEscape(downloadUrl)}" style="background:#0ea5e9;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block">Download Quote PDF</a></p>` : ""}
+        <p style="color:#666;font-size:12px;margin-top:24px">— ${emailEscape(tenantName)}</p>
       </div>
     `;
 
