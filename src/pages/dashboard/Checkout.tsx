@@ -30,6 +30,7 @@ import { usePriceDisplay } from "@/lib/tax/usePriceDisplay";
 import { useSamplePackConfig } from "@/hooks/useSamplePack";
 import PriceTotals from "@/components/order/PriceTotals";
 import CartProductCover from "@/components/customer/CartProductCover";
+import { PortalHeader } from "@/components/customer/portal/PortalUI";
 import CheckoutAuth from "@/components/checkout/CheckoutAuth";
 import { quoteShipping, listShippingQuotes, type ShippingQuoteResult, type ShippingMethodOption } from "@/lib/delivery/quoteShipping";
 import AddressPicker from "@/components/customer/AddressPicker";
@@ -776,27 +777,23 @@ export default function Checkout() {
   }
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-foreground">Checkout</h1>
-          <p className="text-muted-foreground">Review and place your order</p>
-        </div>
-        <Button variant="ghost" onClick={() => navigate(tenantPath("cart"))}>
-          <ArrowLeft className="h-4 w-4 mr-1" />
+    <div className="max-w-6xl mx-auto space-y-4">
+      <PortalHeader title="Checkout" description="Review your details and place your order" actions={
+        <Button variant="outline" size="sm" onClick={() => navigate(tenantPath("cart"))}>
+          <ArrowLeft className="h-4 w-4 mr-1.5" />
           Back to Cart
         </Button>
-      </div>
+      } />
 
-      <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-6">
+      <div className="grid grid-cols-1 items-start min-[900px]:grid-cols-[minmax(0,1fr)_320px] gap-4">
         {/* Left: Form */}
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-4 [&>div:first-child]:rounded-xl [&>div:first-child]:bg-card [&>div:first-child]:p-3">
           {/* Account — inline auth */}
           <CheckoutAuth />
 
           {/* Delivery Method */}
-          <div className="border border-border rounded-lg p-4 space-y-3">
-            <h3 className="font-semibold text-foreground">Delivery Method</h3>
+          <div className="min-w-0 border border-border bg-card rounded-xl p-4 space-y-3">
+            <h3 className="-mx-4 -mt-4 border-b border-border px-4 py-3 text-sm font-semibold text-foreground">Delivery Method</h3>
             {fulfilment.none ? (
               <p className="text-sm text-destructive">
                 This store isn't accepting online orders at the moment — no delivery or
@@ -812,15 +809,15 @@ export default function Checkout() {
                 onValueChange={(v) => setDeliveryMethod(v as "collection" | "delivery")}
                 className="space-y-2"
               >
-                <div className="flex items-center space-x-2">
+                <div className="flex items-center gap-3 rounded-lg border border-border px-3 has-[[data-state=checked]]:border-primary/50 has-[[data-state=checked]]:bg-primary/5">
                   <RadioGroupItem value="collection" id="collection" />
-                  <Label htmlFor="collection" className="cursor-pointer">
+                  <Label htmlFor="collection" className="min-w-0 flex-1 cursor-pointer py-3 text-sm leading-5">
                     Collection — Pick up from our branch
                   </Label>
                 </div>
-                <div className="flex items-center space-x-2">
+                <div className="flex items-center gap-3 rounded-lg border border-border px-3 has-[[data-state=checked]]:border-primary/50 has-[[data-state=checked]]:bg-primary/5">
                   <RadioGroupItem value="delivery" id="delivery" />
-                  <Label htmlFor="delivery" className="cursor-pointer">
+                  <Label htmlFor="delivery" className="min-w-0 flex-1 cursor-pointer py-3 text-sm leading-5">
                     Delivery — Ship to your address
                   </Label>
                 </div>
@@ -909,8 +906,8 @@ export default function Checkout() {
 
           {/* Delivery Address */}
           {deliveryMethod === "delivery" && (
-            <div className="border border-border rounded-lg p-4 space-y-3">
-              <h3 className="font-semibold text-foreground">{programmeMode ? "Delivery locations" : "Delivery Address"}</h3>
+            <div className="min-w-0 border border-border bg-card rounded-xl p-4 space-y-3">
+              <h3 className="-mx-4 -mt-4 border-b border-border px-4 py-3 text-sm font-semibold text-foreground">{programmeMode ? "Delivery locations" : "Delivery Address"}</h3>
               {!programmeMode && user && splitAddressOptions.length >= 2 && !samplePackCart && (
                 <label className="flex items-center justify-between gap-3 rounded-md border border-border p-3 cursor-pointer">
                   <span>
@@ -975,7 +972,7 @@ export default function Checkout() {
               <p className="text-xs text-muted-foreground">
                 Fields marked * are required so we know exactly where this is going.
               </p>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
                   <Label className="text-xs">Contact Name *</Label>
                   <Input
@@ -1020,7 +1017,7 @@ export default function Checkout() {
                   placeholder="Suite 4B"
                 />
               </div>
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="space-y-1">
                   <Label className="text-xs">City *</Label>
                   <Input
@@ -1072,7 +1069,7 @@ export default function Checkout() {
                   <FieldError message={addrErr("postal_code")} />
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
                   <Label className="text-xs">Phone *</Label>
                   <Input
@@ -1115,8 +1112,8 @@ export default function Checkout() {
 
           {/* Billing Address */}
           {billingRequired && (
-            <div className="border border-border rounded-lg p-4 space-y-3">
-              <h3 className="font-semibold text-foreground">Billing Address</h3>
+            <div className="min-w-0 border border-border bg-card rounded-xl p-4 space-y-3">
+              <h3 className="-mx-4 -mt-4 border-b border-border px-4 py-3 text-sm font-semibold text-foreground">Billing Address</h3>
               <p className="text-xs text-muted-foreground">
                 We need these details for your invoice. You only have to enter them once.
               </p>
@@ -1172,7 +1169,7 @@ export default function Checkout() {
                 </label>
               )}
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
                   <Label className="text-xs">Contact Name *</Label>
                   <Input
@@ -1216,7 +1213,7 @@ export default function Checkout() {
                   onChange={(e) => setBilling((p) => ({ ...p, line2: e.target.value }))}
                 />
               </div>
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="space-y-1">
                   <Label className="text-xs">City *</Label>
                   <Input
@@ -1247,7 +1244,7 @@ export default function Checkout() {
                   <FieldError message={billErr("postal_code")} />
                 </div>
               </div>
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="space-y-1">
                   <Label className="text-xs">Country *</Label>
                   <Input
@@ -1284,8 +1281,8 @@ export default function Checkout() {
 
           {/* Delivery Options */}
           {deliveryMethod === "delivery" && !splitDelivery && shippingOptions.length > 0 && (
-            <div className="border border-border rounded-lg p-4 space-y-3">
-              <h3 className="font-semibold text-foreground">Delivery Option</h3>
+            <div className="min-w-0 border border-border bg-card rounded-xl p-4 space-y-3">
+              <h3 className="-mx-4 -mt-4 border-b border-border px-4 py-3 text-sm font-semibold text-foreground">Delivery Option</h3>
               <RadioGroup
                 value={selectedMethodId ?? ""}
                 onValueChange={setSelectedMethodId}
@@ -1295,7 +1292,7 @@ export default function Checkout() {
                   <div key={o.methodId} className="flex items-center justify-between gap-3 rounded-md border border-border p-3 hover:border-primary/40">
                     <div className="flex items-start gap-2">
                       <RadioGroupItem value={o.methodId} id={`sm-${o.methodId}`} className="mt-1" />
-                      <Label htmlFor={`sm-${o.methodId}`} className="cursor-pointer">
+                      <Label htmlFor={`sm-${o.methodId}`} className="min-w-0 flex-1 cursor-pointer py-3 text-sm leading-5">
                         <div className="text-sm font-medium text-foreground">{o.label}</div>
                         {o.description && (
                           <div className="text-xs text-muted-foreground">{o.description}</div>
@@ -1312,8 +1309,8 @@ export default function Checkout() {
           )}
 
           {/* Payment Method */}
-          <div className="border border-border rounded-lg p-4 space-y-3">
-            <h3 className="font-semibold text-foreground">Payment Method</h3>
+          <div className="min-w-0 border border-border bg-card rounded-xl p-4 space-y-3">
+            <h3 className="-mx-4 -mt-4 border-b border-border px-4 py-3 text-sm font-semibold text-foreground">Payment Method</h3>
             {approvalRequired ? <p className="text-sm text-muted-foreground">This request goes to {company?.companyName} for company approval. Your administrator arranges upfront payment afterwards; nothing goes to production yet.</p> : providersLoading ? (
               <div className="flex items-center gap-2 text-sm text-muted-foreground">
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1326,9 +1323,9 @@ export default function Checkout() {
                 className="space-y-2"
               >
                 {!accountOnly && (onlineProviders ?? []).map((p) => (
-                  <div key={p.provider} className="flex items-center space-x-2">
+                  <div key={p.provider} className="flex items-center gap-3 rounded-lg border border-border px-3 has-[[data-state=checked]]:border-primary/50 has-[[data-state=checked]]:bg-primary/5">
                     <RadioGroupItem value={p.provider} id={`pm-${p.provider}`} />
-                    <Label htmlFor={`pm-${p.provider}`} className="cursor-pointer">
+                    <Label htmlFor={`pm-${p.provider}`} className="min-w-0 flex-1 cursor-pointer py-3 text-sm leading-5">
                       {p.display_label || (p.provider === "stripe" ? "Pay by Card" : "PayFast")}
                       {p.mode === "test" && (
                         <span className="ml-2 text-xs text-muted-foreground">(sandbox)</span>
@@ -1337,9 +1334,9 @@ export default function Checkout() {
                   </div>
                 ))}
                 {!companyMode && credit?.is_active && !requiresPrepayment && canPayOnAccount && (
-                  <div className="flex items-start space-x-2">
-                    <RadioGroupItem value="account" id="pm-account" className="mt-1" />
-                    <Label htmlFor="pm-account" className="cursor-pointer">
+                  <div className="flex items-start gap-3 rounded-lg border border-border px-3 has-[[data-state=checked]]:border-primary/50 has-[[data-state=checked]]:bg-primary/5">
+                    <RadioGroupItem value="account" id="pm-account" className="mt-3.5" />
+                    <Label htmlFor="pm-account" className="min-w-0 flex-1 cursor-pointer py-3 text-sm leading-5">
                       Pay on account
                       {credit.payment_terms_days != null && (
                         <span className="ml-1 text-muted-foreground">
@@ -1356,9 +1353,9 @@ export default function Checkout() {
                   </p>
                 )}
                 {(companyMode || !requiresPrepayment || allowPrepaidInvoice) && !accountOnly && (
-                  <div className="flex items-center space-x-2">
+                  <div className="flex items-center gap-3 rounded-lg border border-border px-3 has-[[data-state=checked]]:border-primary/50 has-[[data-state=checked]]:bg-primary/5">
                     <RadioGroupItem value="offline" id="pm-offline" />
-                    <Label htmlFor="pm-offline" className="cursor-pointer">
+                    <Label htmlFor="pm-offline" className="min-w-0 flex-1 cursor-pointer py-3 text-sm leading-5">
                       Pay by invoice — we'll email a Pro Forma with banking details
                     </Label>
                   </div>
@@ -1382,8 +1379,8 @@ export default function Checkout() {
           </div>
 
           {/* PO / Cost Centre (optional) */}
-          <div className="border border-border rounded-lg p-4 space-y-3">
-            <h3 className="font-semibold text-foreground">Reference (optional)</h3>
+          <div className="min-w-0 border border-border bg-card rounded-xl p-4 space-y-3">
+            <h3 className="-mx-4 -mt-4 border-b border-border px-4 py-3 text-sm font-semibold text-foreground">Reference (optional)</h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1">
                 <Label className="text-xs">PO Number</Label>
@@ -1408,8 +1405,8 @@ export default function Checkout() {
           </div>
 
           {/* Notes */}
-          <div className="border border-border rounded-lg p-4 space-y-3">
-            <h3 className="font-semibold text-foreground">Special Instructions</h3>
+          <div className="min-w-0 border border-border bg-card rounded-xl p-4 space-y-3">
+            <h3 className="-mx-4 -mt-4 border-b border-border px-4 py-3 text-sm font-semibold text-foreground">Special Instructions</h3>
             <Textarea
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
@@ -1420,19 +1417,20 @@ export default function Checkout() {
         </div>
 
         {/* Right: Order Summary */}
-        <div className="border border-border rounded-lg p-4 space-y-4 h-fit sticky top-6">
-          <h3 className="font-semibold text-foreground">Order Summary</h3>
+        <div className="min-w-0 border border-border bg-card rounded-xl p-4 space-y-4 h-fit min-[900px]:sticky min-[900px]:top-6">
+          <h3 className="-mx-4 -mt-4 border-b border-border px-4 py-3 text-sm font-semibold text-foreground">Order Summary</h3>
           <div className="space-y-2">
             {items.map((item: any) => (
-              <div key={item.id} className="flex items-center gap-2 text-sm">
+              <div key={item.id} className="flex items-center gap-3 border-b border-border/60 pb-3 last:border-0 last:pb-0 text-sm">
                 <CartProductCover name={item.title || "Untitled"} productName={item.product_families?.name ?? "Document"}
                   productFamilyId={item.product_family_id} spec={item.spec}
                   documents={[...(item.documents ?? [])].sort((a, b) => a.sort_order - b.sort_order)}
                   sections={[...(item.document_sections ?? [])].sort((a, b) => a.sort_order - b.sort_order)} />
-                <span className="min-w-0 flex-1 break-words text-muted-foreground pr-2">
-                  {item.title || "Untitled"} × {item.quantity}
-                </span>
-                <span className="font-mono text-foreground shrink-0">
+                <div className="min-w-0 flex-1">
+                  <p className="break-words font-medium text-foreground">{item.title || "Untitled"}</p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">{item.product_families?.name ?? "Document"} · Qty {item.quantity}</p>
+                </div>
+                <span className="text-sm tabular-nums font-medium text-foreground shrink-0">
                   {formatPrice(toGross(Number(item.unit_price) * item.quantity), currency)}
                 </span>
               </div>
@@ -1473,11 +1471,11 @@ export default function Checkout() {
               }
             />
             {appliedDiscount && (
-              <div className="mt-2 flex items-center gap-1.5 text-[11px] text-emerald-700 dark:text-emerald-400">
+              <div className="mt-2 flex items-center gap-1.5 text-[11px] text-primary">
                 <TicketPercent className="h-3 w-3" />
                 {appliedDiscount.name}
                 {appliedDiscount.code && (
-                  <code className="text-[10px] bg-emerald-50 dark:bg-emerald-950/40 px-1 rounded">
+                  <code className="text-[10px] bg-primary/5 px-1 rounded">
                     {appliedDiscount.code}
                   </code>
                 )}
@@ -1491,8 +1489,8 @@ export default function Checkout() {
           {/* Promo code */}
           <div className="border-t border-border pt-3 space-y-2">
             {appliedDiscount && appliedDiscount.kind !== "automatic" ? (
-              <div className="flex items-center justify-between text-sm bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900 rounded-md px-3 py-2">
-                <span className="flex items-center gap-2 text-emerald-800 dark:text-emerald-300">
+              <div className="flex items-center justify-between text-sm bg-primary/5 border border-primary/20 rounded-md px-3 py-2">
+                <span className="flex items-center gap-2 text-primary">
                   <TicketPercent className="h-4 w-4" />
                   <span className="font-medium">{appliedDiscount.code ?? appliedDiscount.name}</span>
                   <span className="text-xs text-muted-foreground">applied</span>
@@ -1525,7 +1523,7 @@ export default function Checkout() {
             )}
           </div>
           {storefrontGate.checkoutBlocked && (
-            <div className="rounded-md border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 p-3 text-sm text-amber-900 dark:text-amber-200 flex items-start gap-2">
+            <div className="rounded-md border border-border bg-muted p-3 text-sm text-foreground flex items-start gap-2">
               <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />
               <span>{storefrontGate.reason}</span>
             </div>
@@ -1537,7 +1535,6 @@ export default function Checkout() {
             onChange={setLegalAccept}
           />
           <Button
-            size="lg"
             className="w-full"
             onClick={handlePlaceOrder}
             disabled={

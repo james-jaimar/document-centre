@@ -31,6 +31,7 @@ import {
 import CheckoutAuth from "@/components/checkout/CheckoutAuth";
 import { useTenantContext } from "@/hooks/useTenantContext";
 import { useStorefrontPages } from "@/hooks/useStorefrontPages";
+import { PortalHeader, PortalPanel } from "@/components/customer/portal/PortalUI";
 
 export default function Cart() {
   const { tenantPath } = useTenantSlug();
@@ -155,13 +156,9 @@ export default function Cart() {
   }
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-foreground">Shopping Cart</h1>
-        <p className="text-muted-foreground">
-          {items.length} {items.length === 1 ? "item" : "items"} in your cart
-        </p>
-      </div>
+    <div className="max-w-6xl mx-auto space-y-4">
+      <PortalHeader title="Shopping Cart" description={`${items.length} ${items.length === 1 ? "item" : "items"} in your cart · Review before checkout`}
+        actions={!programmeId && <Button variant="outline" size="sm" onClick={() => navigate(tenantPath("orders/new"))}><Plus className="mr-1.5 h-4 w-4" />Add More Items</Button>} />
 
       {programmeId && (
         <div className="rounded-lg border border-primary/30 bg-primary/5 p-4 text-sm">
@@ -176,48 +173,52 @@ export default function Cart() {
         </div>
       )}
 
-      <Table>
-        <TableHeader>
+      <div className="grid items-start gap-4 min-[900px]:grid-cols-[minmax(0,1fr)_320px]">
+      <PortalPanel title="Your items" icon={ShoppingBag} flush className="min-w-0">
+      <Table className="block [&_td]:p-2 sm:[&_td]:p-4 [&_th]:whitespace-nowrap sm:table">
+        <TableHeader className="hidden bg-muted/40 sm:table-header-group">
           <TableRow>
             <TableHead>Item</TableHead>
             <TableHead className="text-center">Qty</TableHead>
             <TableHead className="text-right">Unit Price {showVatBreakdown && <span className="text-[10px] font-normal text-muted-foreground">({inclSuffix})</span>}</TableHead>
             <TableHead className="text-right">Total</TableHead>
-            <TableHead />
+            <TableHead><span className="sr-only">Item actions</span></TableHead>
           </TableRow>
         </TableHeader>
-        <TableBody>
+        <TableBody className="block sm:table-row-group">
           {items.map((item: any) => {
             const isRemoving = removingIds.has(item.id);
             const isEditing = editingIds.has(item.id);
             const productName = item.product_families?.name ?? "Document";
             return (
-              <TableRow key={item.id}>
-                <TableCell>
+              <TableRow key={item.id} className="grid grid-cols-2 items-center px-2 py-2 sm:table-row sm:p-0">
+                <TableCell className="col-span-2 sm:w-full">
                   <div className="flex items-center gap-3">
                     <CartProductCover name={item.title || "Untitled"} productName={productName}
                       productFamilyId={item.product_family_id} spec={item.spec}
                       documents={[...(item.documents ?? [])].sort((a, b) => a.sort_order - b.sort_order)}
                       sections={[...(item.document_sections ?? [])].sort((a, b) => a.sort_order - b.sort_order)} />
-                    <div>
+                    <div className="min-w-0">
                     <div className="font-medium text-foreground">{item.title || "Untitled"}</div>
                     <div className="text-xs text-muted-foreground">{productName}</div>
                     </div>
                   </div>
                 </TableCell>
-                <TableCell className="text-center text-foreground">{item.quantity}</TableCell>
-                <TableCell className="text-right font-mono text-foreground">
+                <TableCell className="text-sm text-foreground sm:text-center sm:tabular-nums"><span className="mr-1 text-xs text-muted-foreground sm:hidden">Qty</span>{item.quantity}</TableCell>
+                <TableCell className="text-right text-sm tabular-nums text-foreground sm:whitespace-nowrap">
+                  <span className="mr-1 text-xs text-muted-foreground sm:hidden">Each</span>
                   {formatPrice(toGross(Number(item.unit_price)), currency)}
                 </TableCell>
-                <TableCell className="text-right font-mono font-medium text-foreground">
+                <TableCell className="text-sm tabular-nums font-semibold text-foreground sm:whitespace-nowrap sm:text-right">
                   {formatPrice(toGross(Number(item.unit_price) * item.quantity), currency)}
                 </TableCell>
                 <TableCell>
-                  <div className="flex items-center gap-1">
+                  <div className="flex items-center justify-end gap-1">
                     {!programmeId && <button
                       onClick={() => handleEdit(item.id)}
                       disabled={isEditing || isRemoving}
-                      className="h-7 w-7 flex items-center justify-center rounded-lg text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors disabled:opacity-50"
+                      className="h-9 w-9 flex items-center justify-center rounded-md text-muted-foreground hover:text-primary hover:bg-accent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+                      aria-label={`Edit ${item.title || "Untitled"}`}
                       title="Edit item"
                     >
                       {isEditing ? (
@@ -229,7 +230,8 @@ export default function Cart() {
                     <button
                       onClick={() => handleRemove(item.id)}
                       disabled={isRemoving || isEditing}
-                      className="h-7 w-7 flex items-center justify-center rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors disabled:opacity-50"
+                      className="h-9 w-9 flex items-center justify-center rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+                      aria-label={`Remove ${item.title || "Untitled"}`}
                       title="Remove item"
                     >
                       {isRemoving ? (
@@ -245,19 +247,17 @@ export default function Cart() {
           })}
         </TableBody>
       </Table>
+      </PortalPanel>
 
       {/* Cart footer */}
-      <div className="flex flex-col items-end gap-4 border-t border-border pt-4">
-        <div className="w-full sm:w-80">
+      <PortalPanel title="Order summary" className="min-[900px]:sticky min-[900px]:top-6" bodyClassName="space-y-4">
+        <div>
           <PriceTotals currency={currency} subtotalNet={cartTotal} />
         </div>
-        <div className="flex gap-2 flex-wrap justify-end">
-          {!programmeId && <Button variant="outline" onClick={() => navigate(tenantPath("orders/new"))}>
-            <Plus className="h-4 w-4 mr-1" />
-            Add More Items
-          </Button>}
+        <div className="flex flex-col gap-2">
           {!programmeId && <Button
             variant="outline"
+            className="order-2 w-full"
             onClick={handleSaveAsQuote}
             disabled={saveAsQuote.isPending}
           >
@@ -267,20 +267,21 @@ export default function Cart() {
             Save as Quote
           </Button>}
           {softLaunch ? (
-            <div className="flex flex-col items-end gap-1">
-              <Button size="lg" onClick={() => navigate("/contact")}>
+            <div className="flex flex-col gap-2">
+              <Button className="w-full whitespace-normal" onClick={() => navigate("/contact")}>
                 Online ordering opens soon — Enquire
                 <ArrowRight className="h-4 w-4 ml-1" />
               </Button>
-              <p className="max-w-sm text-right text-xs text-muted-foreground">{sfConfig.soft_launch.message}</p>
+              <p className="text-xs text-muted-foreground">{sfConfig.soft_launch.message}</p>
             </div>
           ) : (
-            <Button size="lg" onClick={() => navigate(tenantPath("checkout"))}>
+            <Button className="w-full" onClick={() => navigate(tenantPath("checkout"))}>
               Proceed to Checkout
               <ArrowRight className="h-4 w-4 ml-1" />
             </Button>
           )}
         </div>
+      </PortalPanel>
       </div>
 
       <Dialog open={authOpen} onOpenChange={(open) => {

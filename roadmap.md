@@ -303,4 +303,9 @@
 - [x] Order page: slim top bar with Pay now / Reorder / Save as template / Manage menu, three columns (summary, items, messages), aligned spec rows with a full-specification toggle
 - [x] Quotes, quote page, Company & team, Company approvals, My Account and Bookshelf headers brought to the same look; checked with sample orders at 1440, 1043 and 390 px
 - [ ] Owner to confirm with his own signed-in orders after the Amplify deploy; sign-in is not possible from here
-- [ ] Cart and Checkout were not part of this pass; restyle on request
+- [x] Owner confirmed the customer order layout. Cart and Checkout refresh requested separately.
+
+## Cart and Checkout refinement (31 Dec 2026)
+- [x] Match the calm customer frame, refine cart items and summary, and tighten checkout sections without changing purchasing rules.
+- [x] Sample cart → checkout → delivery/collection → cart and consent checked at 1280×1800, 972×677 and 390×844, with no overflow or page errors; 440 tests passed and build clean.
+- [ ] Confirm real cart covers and a real payment after Amplify deployment; waits on the owner’s signed-in account.
