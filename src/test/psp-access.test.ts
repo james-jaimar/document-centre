@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { isCommercialTimelineEvent, isProductionOnly, pspActionAllowed, pspPathAllowed } from "../../supabase/functions/_shared/psp-access";
+import {
+  isCommercialTimelineEvent,
+  isPrintPartnerMessage,
+  isProductionOnly,
+  pspActionAllowed,
+  pspCanReadMessage,
+  pspCanReadTimelineEvent,
+  pspPathAllowed,
+  resolveMessageAudience,
+} from "../../supabase/functions/_shared/psp-access";
 import { resolveTenantLanding } from "@/lib/auth/landingRoute";
 import { ADMIN_STATUS_CONFIG, JOB_STATUS_CONFIG } from "@/lib/orders/status-maps";
 import { JOB_STATUS_ORDER, FLOOR_SETTABLE_STATUSES } from "../../supabase/functions/_shared/printfloor-rules";
@@ -28,6 +37,34 @@ describe("official PSP access", () => {
     expect(isCommercialTimelineEvent("payment_recorded")).toBe(true);
     expect(isCommercialTimelineEvent("order_status_changed")).toBe(false);
     expect(isCommercialTimelineEvent("message_sent")).toBe(false);
+  });
+  it("forces print-partner messages to internal Document Centre notes", () => {
+    expect(resolveMessageAudience(true, {
+      senderType: "admin",
+      isInternal: false,
+      recipientType: "customer",
+    })).toEqual({
+      senderType: "admin",
+      isInternal: true,
+      recipientType: "admin",
+      senderRole: "production",
+    });
+    expect(resolveMessageAudience(true, { senderType: "customer" })).toBeNull();
+    expect(resolveMessageAudience(false, { senderType: "admin" })).toEqual({
+      senderType: "admin",
+      isInternal: false,
+      recipientType: "thread",
+      senderRole: null,
+    });
+  });
+  it("hides customer conversations and clearly identifies print-partner notes", () => {
+    expect(pspCanReadMessage({ sender_type: "customer", is_internal: false })).toBe(false);
+    expect(pspCanReadMessage({ sender_type: "admin", is_internal: false })).toBe(false);
+    expect(pspCanReadMessage({ sender_type: "admin", is_internal: true })).toBe(true);
+    expect(pspCanReadTimelineEvent({ event_type: "message_sent", visibility: "both" })).toBe(false);
+    expect(pspCanReadTimelineEvent({ event_type: "message_sent", visibility: "admin" })).toBe(true);
+    expect(isPrintPartnerMessage({ sender_role: "production" })).toBe(true);
+    expect(isPrintPartnerMessage({ sender_role: null })).toBe(false);
   });
 });
 

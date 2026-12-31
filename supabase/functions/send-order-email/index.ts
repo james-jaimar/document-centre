@@ -303,6 +303,17 @@ Deno.serve(async (req) => {
         const userId = u?.user?.id;
         if (!userId) return json({ error: "Unauthorized" }, 401);
 
+        // A print partner may leave internal notes, but must never trigger
+        // the customer-facing new-message email directly.
+        const { data: productionOnly, error: productionError } = await userClient.rpc(
+          "user_is_production_only",
+          { p_tenant_id: (order as any).tenant_id },
+        );
+        if (productionError) return json({ error: "Could not verify order permissions" }, 403);
+        if (productionOnly === true && eventKey === "new_message") {
+          return json({ error: "Print partners cannot send customer messages" }, 403);
+        }
+
         const { data: roles } = await admin
           .from("user_roles").select("role").eq("user_id", userId);
         const isPlatformAdmin = (roles ?? []).some((r: any) => r.role === "platform_admin");

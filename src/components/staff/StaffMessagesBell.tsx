@@ -12,6 +12,7 @@ import {
 import { useState } from "react";
 import { formatDistanceToNow } from "date-fns";
 import DesktopAlertSettings from "@/components/staff/DesktopAlertSettings";
+import { usePSPAccess } from "@/hooks/usePSPAccess";
 
 
 const STATUS_LABEL: Record<string, string> = {
@@ -34,6 +35,7 @@ interface Props {
 export default function StaffMessagesBell({ ordersBasePath }: Props) {
   const navigate = useNavigate();
   const { tenantId, branchId } = useTenantContext();
+  const isPSP = usePSPAccess();
   const { data: map = {} } = useUnreadMessagesStaff(tenantId, branchId);
   const [open, setOpen] = useState(false);
 
@@ -68,6 +70,8 @@ export default function StaffMessagesBell({ ordersBasePath }: Props) {
     setOpen(false);
     navigate(`${ordersBasePath}?unread=1`);
   };
+
+  if (isPSP) return null;
 
   return (
     <Popover open={open} onOpenChange={setOpen}>

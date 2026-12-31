@@ -12,7 +12,7 @@ import { canCustomerCancel } from "./customer-order-rules.ts";
 import { reopenOrderAsDrafts } from "./reopen-order.ts";
 import { programmeOperation, programmeOrderContext, packingAdjustmentRows, type ProgrammeOrder } from "./programmes.ts";
 import { fontBlocker, type FontGateDoc } from "./font-gate.ts";
-import { pspActionAllowed } from "../_shared/psp-access.ts";
+import { pspActionAllowed, resolveMessageAudience } from "../_shared/psp-access.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -1884,6 +1884,7 @@ const ALLOWED_ATTACHMENT_EXT = /\.(pdf|jpe?g|png|webp|gif|heic|heif|docx?|xlsx?|
  */
 async function signMessageAttachment(
   admin: SupabaseClient<any>,
+  userClient: SupabaseClient<any>,
   userId: string,
   payload: any,
 ) {
@@ -1899,7 +1900,7 @@ async function signMessageAttachment(
 
   const { data: message } = await admin
     .from("messages")
-    .select("id, is_internal")
+    .select("id, is_internal, sender_type")
     .eq("id", (att as any).message_id)
     .maybeSingle();
   if (!message) return err("Attachment not found", 404);
@@ -1910,6 +1911,18 @@ async function signMessageAttachment(
     .eq("id", (att as any).order_id)
     .maybeSingle();
   if (!order) return err("Attachment not found", 404);
+
+  const { data: pspAttachment, error: pspAttachmentError } = await userClient.rpc(
+    "user_is_production_only",
+    { p_tenant_id: (order as any).tenant_id },
+  );
+  if (pspAttachmentError) return err("Could not verify message permissions", 403);
+  if (
+    pspAttachment === true
+    && (!(message as any).is_internal || (message as any).sender_type === "customer")
+  ) {
+    return err("Print partners can only open internal-note attachments", 403);
+  }
 
   const isOwner = (order as any).ordered_by_profile_id === userId;
   if (!isOwner || (message as any).is_internal) {
@@ -1943,6 +1956,7 @@ async function signMessageAttachment(
 
 async function sendMessage(
   admin: SupabaseClient<any>,
+  userClient: SupabaseClient<any>,
   userId: string,
   payload: any
 ) {
@@ -1971,6 +1985,20 @@ async function sendMessage(
     if (denied) return err(denied, 403);
   }
 
+  const { data: pspMessage, error: pspMessageError } = await userClient.rpc(
+    "user_is_production_only",
+    { p_tenant_id: order.tenant_id },
+  );
+  if (pspMessageError) return err("Could not verify message permissions", 403);
+  const audience = resolveMessageAudience(pspMessage === true, {
+    senderType: sender_type,
+    isInternal: is_internal,
+    recipientType: payload.recipient_type,
+  });
+  if (!audience) {
+    return err("Print partners can only add internal notes for Document Centre", 403);
+  }
+
   const { data: msg, error: msgErr } = await admin
     .from("messages")
     .insert({
@@ -1980,10 +2008,11 @@ async function sendMessage(
       order_id,
       job_id: job_id || null,
       sender_profile_id: userId,
-      sender_type,
-      recipient_type: payload.recipient_type || "thread",
+      sender_type: audience.senderType,
+      sender_role: audience.senderRole,
+      recipient_type: audience.recipientType,
       message_body,
-      is_internal: is_internal ?? false,
+      is_internal: audience.isInternal,
     })
     .select("id, created_at")
     .single();
@@ -2036,16 +2065,30 @@ async function sendMessage(
     order_id,
     job_id: job_id || null,
     event_type: "message_sent",
-    visibility: is_internal ? "admin" : "both",
-    actor_type: sender_type,
+    visibility: audience.isInternal ? "admin" : "both",
+    actor_type: audience.senderType,
     actor_profile_id: userId,
-    description: is_internal
-      ? `Internal note added on order ${order.order_number}`
+    actor_name: pspMessage === true ? "Print partner" : null,
+    description: audience.isInternal
+      ? pspMessage === true
+        ? `Print partner internal note added on order ${order.order_number}`
+        : `Internal note added on order ${order.order_number}`
       : `Message sent on order ${order.order_number}`,
-    metadata: { message_id: msg?.id, is_internal, attachment_count: rawAttachments.length },
+    metadata: {
+      message_id: msg?.id,
+      is_internal: audience.isInternal,
+      sender_role: audience.senderRole,
+      attachment_count: rawAttachments.length,
+    },
   });
 
-  return json({ success: true, message_id: msg?.id, created_at: msg?.created_at }, 201);
+  return json({
+    success: true,
+    message_id: msg?.id,
+    created_at: msg?.created_at,
+    is_internal: audience.isInternal,
+    sender_role: audience.senderRole,
+  }, 201);
 }
 
 async function reorderOrder(
@@ -3602,11 +3645,20 @@ Deno.serve(async (req) => {
         response = await createJobProof(admin, userId, payload);
         break;
       case "signMessageAttachment":
-        response = await signMessageAttachment(admin, userId, payload);
+        response = await signMessageAttachment(admin, userClient, userId, payload);
         break;
-      case "sendMessage":
-        response = await sendMessage(admin, userId, payload);
-        if (response.ok && payload.order_id && !payload.is_internal && payload.sender_type !== "customer") {
+      case "sendMessage": {
+        response = await sendMessage(admin, userClient, userId, payload);
+        const messageData = response.ok ? await response.clone().json() : null;
+        // Use the server-resolved audience, not the caller's flags, before
+        // sending any customer email. PSP notes are always internal.
+        if (
+          response.ok
+          && payload.order_id
+          && messageData?.is_internal === false
+          && messageData?.sender_role !== "production"
+          && payload.sender_type !== "customer"
+        ) {
           sideEffects = async () => {
             await triggerEmail(authHeader, payload.order_id, "new_message", {
               force: true,
@@ -3615,6 +3667,7 @@ Deno.serve(async (req) => {
           };
         }
         break;
+      }
 
 
       case "cancelOrder": {

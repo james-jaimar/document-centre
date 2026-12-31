@@ -3,6 +3,52 @@ export function isProductionOnly(role: string | null | undefined, platformAdmin 
   return !platformAdmin && role === "production";
 }
 
+export interface ResolvedMessageAudience {
+  senderType: string;
+  isInternal: boolean;
+  recipientType: string;
+  senderRole: string | null;
+}
+
+/** Resolve the only message shape a print partner may create. */
+export function resolveMessageAudience(
+  isPSP: boolean,
+  input: { senderType: string; isInternal?: boolean; recipientType?: string },
+): ResolvedMessageAudience | null {
+  if (isPSP) {
+    // Never let a crafted request turn a PSP note into a customer message.
+    if (input.senderType !== "admin") return null;
+    return { senderType: "admin", isInternal: true, recipientType: "admin", senderRole: "production" };
+  }
+  return {
+    senderType: input.senderType,
+    isInternal: input.isInternal ?? false,
+    recipientType: input.recipientType || "thread",
+    senderRole: null,
+  };
+}
+
+/** PSPs can read internal staff notes, never customer conversations. */
+export function pspCanReadMessage(message: {
+  is_internal?: boolean | null;
+  sender_type?: string | null;
+}): boolean {
+  return message.is_internal === true && message.sender_type !== "customer";
+}
+
+/** Customer-message timeline entries are hidden; internal-note entries remain. */
+export function pspCanReadTimelineEvent(event: {
+  event_type?: string | null;
+  visibility?: string | null;
+}): boolean {
+  return !/^message_/.test(event.event_type ?? "") || event.visibility === "admin";
+}
+
+/** A persisted role keeps the sender label correct for owners as well as PSPs. */
+export function isPrintPartnerMessage(message: { sender_role?: string | null }): boolean {
+  return message.sender_role === "production";
+}
+
 /** Payment and pricing notes stay with the shop; PSPs see production and messages. */
 export function isCommercialTimelineEvent(eventType: string | null | undefined): boolean {
   return /payment|refund|pric|invoice|adjust|quantit|fulfil/i.test(eventType ?? "");

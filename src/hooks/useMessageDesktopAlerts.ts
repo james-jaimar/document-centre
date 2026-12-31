@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { usePSPAccess } from "@/hooks/usePSPAccess";
 
 export type AlertPrefs = { desktop: boolean; sound: boolean; newOrders: boolean };
 
@@ -120,6 +121,7 @@ interface Options {
  */
 export function useMessageDesktopAlerts({ tenantId, branchId, ordersBasePath }: Options) {
   const { prefs } = useAlertPrefs();
+  const isPSP = usePSPAccess();
   const seen = useRef<Set<string>>(new Set());
   const prefsRef = useRef(prefs);
   prefsRef.current = prefs;
@@ -129,7 +131,7 @@ export function useMessageDesktopAlerts({ tenantId, branchId, ordersBasePath }: 
   branchRef.current = branchId;
 
   useEffect(() => {
-    if (!tenantId) return;
+    if (!tenantId || isPSP) return;
 
     const channel = supabase
       .channel(`msg-desktop-alerts-${tenantId}-${branchId ?? "any"}`)
@@ -188,5 +190,5 @@ export function useMessageDesktopAlerts({ tenantId, branchId, ordersBasePath }: 
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [tenantId, branchId]);
+  }, [tenantId, branchId, isPSP]);
 }

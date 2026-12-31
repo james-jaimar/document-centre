@@ -259,6 +259,8 @@ export async function sendMessage(payload: {
     success: boolean;
     message_id: string;
     created_at: string;
+    is_internal: boolean;
+    sender_role: string | null;
   }>("sendMessage", payload);
 }
 

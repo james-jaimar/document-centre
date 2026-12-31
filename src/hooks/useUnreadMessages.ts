@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { usePSPAccess } from "@/hooks/usePSPAccess";
 
 const CUSTOMER_KEY = "unread-msgs-customer";
 const STAFF_KEY = "unread-msgs-staff";
@@ -76,10 +77,11 @@ export function useMarkOrderReadCustomer(orderId: string | undefined) {
 /** Staff-side: per-order unread customer messages, scoped to tenant/branch. */
 export function useUnreadMessagesStaff(tenantId: string | null | undefined, branchId?: string | null) {
   const qc = useQueryClient();
+  const isPSP = usePSPAccess();
 
   const query = useQuery({
     queryKey: [STAFF_KEY, tenantId, branchId ?? null],
-    enabled: !!tenantId,
+    enabled: !!tenantId && !isPSP,
     staleTime: 30_000,
     queryFn: async () => {
       const { data, error } = await supabase.rpc("get_unread_message_counts_for_staff", {
@@ -93,7 +95,7 @@ export function useUnreadMessagesStaff(tenantId: string | null | undefined, bran
 
   const staffSuffixRef = useRef<string>(Math.random().toString(36).slice(2));
   useEffect(() => {
-    if (!tenantId) return;
+    if (!tenantId || isPSP) return;
     const channel = supabase
       .channel(`unread-msgs-staff-${tenantId}-${branchId ?? "any"}-${staffSuffixRef.current}`)
       .on(
@@ -109,15 +111,16 @@ export function useUnreadMessagesStaff(tenantId: string | null | undefined, bran
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [tenantId, branchId, qc]);
+  }, [tenantId, branchId, qc, isPSP]);
 
   return query;
 }
 
 export function useMarkOrderReadStaff(orderId: string | undefined) {
   const qc = useQueryClient();
+  const isPSP = usePSPAccess();
   useEffect(() => {
-    if (!orderId) return;
+    if (!orderId || isPSP) return;
     let cancelled = false;
     (async () => {
       await supabase.rpc("mark_order_messages_read_staff", { p_order_id: orderId });
@@ -128,5 +131,5 @@ export function useMarkOrderReadStaff(orderId: string | undefined) {
     return () => {
       cancelled = true;
     };
-  }, [orderId, qc]);
+  }, [orderId, qc, isPSP]);
 }

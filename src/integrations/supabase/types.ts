@@ -3840,6 +3840,7 @@ export type Database = {
           read_by_staff_at: string | null
           recipient_type: string
           sender_profile_id: string | null
+          sender_role: string | null
           sender_type: string
           tenant_id: string
         }
@@ -3858,6 +3859,7 @@ export type Database = {
           read_by_staff_at?: string | null
           recipient_type?: string
           sender_profile_id?: string | null
+          sender_role?: string | null
           sender_type: string
           tenant_id: string
         }
@@ -3875,6 +3877,7 @@ export type Database = {
           read_by_staff_at?: string | null
           recipient_type?: string
           sender_profile_id?: string | null
+          sender_role?: string | null
           sender_type?: string
           tenant_id?: string
         }

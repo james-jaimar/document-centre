@@ -249,6 +249,7 @@ export interface MessageRecord {
   order_id?: UUID | null;
   job_id?: UUID | null;
   sender_profile_id?: UUID | null;
+  sender_role?: string | null;
   sender_type: SenderType;
   recipient_type: RecipientType;
   message_body: string;

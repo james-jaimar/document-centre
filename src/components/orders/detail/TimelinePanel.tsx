@@ -5,7 +5,6 @@ import { MessageSquare, Clock, Send, Lock, MailCheck } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { sendMessage } from "@/lib/orders/mutations";
 import { useQueryClient } from "@tanstack/react-query";
-import { useAuth } from "@/hooks/useAuth";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
@@ -13,7 +12,12 @@ import MessageAttachmentInput, { type SelectedAttachment } from "@/components/me
 import MessageAttachmentChips from "@/components/messages/MessageAttachmentChips";
 import { uploadMessageAttachment } from "@/lib/messages/attachments";
 import { usePSPAccess } from "@/hooks/usePSPAccess";
-import { isCommercialTimelineEvent } from "../../../../supabase/functions/_shared/psp-access";
+import {
+  isCommercialTimelineEvent,
+  isPrintPartnerMessage,
+  pspCanReadMessage,
+  pspCanReadTimelineEvent,
+} from "../../../../supabase/functions/_shared/psp-access";
 
 interface Props {
   orderId: string;
@@ -29,15 +33,18 @@ export function TimelinePanel({ orderId, timeline, messages, appId, tenantId, br
   const [pendingFiles, setPendingFiles] = useState<SelectedAttachment[]>([]);
   const [sending, setSending] = useState(false);
   const [messageType, setMessageType] = useState<"customer" | "private">("customer");
-  const isPrivate = messageType === "private";
   const queryClient = useQueryClient();
-  const { user } = useAuth();
   const isPSP = usePSPAccess();
+  const isPrivate = isPSP || messageType === "private";
 
   // Merge timeline + messages into a unified feed, sorted by date desc
   const feed = [
-    ...timeline.filter((t: any) => !isPSP || !isCommercialTimelineEvent(t.event_type)).map((t: any) => ({ ...t, _type: "timeline" as const })),
-    ...messages.map((m: any) => ({ ...m, _type: "message" as const })),
+    ...timeline
+      .filter((t: any) => !isPSP || (!isCommercialTimelineEvent(t.event_type) && pspCanReadTimelineEvent(t)))
+      .map((t: any) => ({ ...t, _type: "timeline" as const })),
+    ...messages
+      .filter((m: any) => !isPSP || pspCanReadMessage(m))
+      .map((m: any) => ({ ...m, _type: "message" as const })),
   ].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
 
   const handleSend = async () => {
@@ -57,14 +64,15 @@ export function TimelinePanel({ orderId, timeline, messages, appId, tenantId, br
         order_id: orderId,
         message_body: body,
         sender_type: "admin",
+        recipient_type: isPSP ? "admin" : undefined,
         is_internal: isPrivate,
         attachments: attachments.length > 0 ? attachments : undefined,
       });
       setMessageText("");
       setPendingFiles([]);
-      setMessageType("customer");
+      setMessageType(isPSP ? "private" : "customer");
       queryClient.invalidateQueries({ queryKey: ["order-detail", orderId] });
-      toast.success(isPrivate ? "Private note saved" : "Message sent");
+      toast.success(isPSP ? "Internal note saved for Document Centre" : isPrivate ? "Private note saved" : "Message sent");
     } catch (err: any) {
       toast.error(err.message || "Failed to send message");
     } finally {
@@ -100,28 +108,37 @@ export function TimelinePanel({ orderId, timeline, messages, appId, tenantId, br
           isPrivate ? "bg-muted border-amber-300" : "bg-card",
         )}
       >
-        <div className="flex items-center gap-2">
-          <span className="text-[11px] text-muted-foreground shrink-0">Message type</span>
-          <Select value={messageType} onValueChange={(v) => setMessageType(v as "customer" | "private")}>
-            <SelectTrigger className="h-7 text-xs w-[190px]">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="customer">Message customer</SelectItem>
-              <SelectItem value="private">Private note (internal)</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
+        {isPSP ? (
+          <div className="flex items-center gap-1.5 text-[11px] font-medium text-amber-700">
+            <Lock className="h-3 w-3" />
+            Internal note to Document Centre
+          </div>
+        ) : (
+          <div className="flex items-center gap-2">
+            <span className="text-[11px] text-muted-foreground shrink-0">Message type</span>
+            <Select value={messageType} onValueChange={(v) => setMessageType(v as "customer" | "private")}>
+              <SelectTrigger className="h-7 text-xs w-[190px]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="customer">Message customer</SelectItem>
+                <SelectItem value="private">Private note (internal)</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        )}
         {isPrivate && (
           <p className="flex items-center gap-1 text-[11px] font-medium text-amber-700">
             <Lock className="h-3 w-3" />
-            Private note — internal only, the customer will not see this.
+            {isPSP
+              ? "Only Document Centre can see this — it is never sent to the customer."
+              : "Private note — internal only, the customer will not see this."}
           </p>
         )}
         <Textarea
           value={messageText}
           onChange={(e) => setMessageText(e.target.value)}
-          placeholder={isPrivate ? "Internal note for the team..." : "Type a message..."}
+          placeholder={isPSP ? "Internal note for Document Centre..." : isPrivate ? "Internal note for the team..." : "Type a message..."}
           className="min-h-[60px] text-sm resize-none bg-background"
         />
         <MessageAttachmentInput
@@ -137,7 +154,7 @@ export function TimelinePanel({ orderId, timeline, messages, appId, tenantId, br
             className="h-7 gap-1 text-xs"
           >
             {isPrivate ? <Lock className="h-3 w-3" /> : <Send className="h-3 w-3" />}
-            {sending ? "Saving..." : isPrivate ? "Save note" : "Send"}
+            {sending ? "Saving..." : isPSP ? "Save internal note" : isPrivate ? "Save note" : "Send"}
           </Button>
         </div>
       </div>
@@ -156,7 +173,16 @@ export function TimelinePanel({ orderId, timeline, messages, appId, tenantId, br
                   <div className="flex items-center justify-between mb-1">
                     <span className="flex items-center gap-1 text-xs font-semibold">
                       {item.is_internal && <Lock className="h-3 w-3 text-muted-foreground" />}
-                      {item.sender_type === "customer" ? "Customer" : "Admin"}
+                      {isPrintPartnerMessage(item)
+                        ? "Print partner"
+                        : item.sender_type === "customer"
+                        ? "Customer"
+                        : "Admin"}
+                      {isPrintPartnerMessage(item) && (
+                        <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary">
+                          PSP
+                        </span>
+                      )}
                       {item.is_internal && (
                         <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
                           Internal
