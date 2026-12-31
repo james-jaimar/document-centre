@@ -2,6 +2,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { enqueueEmail } from '../_shared/email-queue.ts';
 import { kickEmailWorker } from '../_shared/email-kick.ts';
+import { withProfiles } from '../_shared/company-members.ts';
 import { CompanyRequest, hashToken, newToken, requireRealAccount, invitationUrl } from './rules.ts';
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
 export async function handleCompanyRequest(req: Request) {
@@ -40,12 +41,12 @@ export async function handleCompanyRequest(req: Request) {
     if (permissionError || companyError || !isAdmin || !company?.is_active) return json({ error: 'Only an active company administrator can manage this company.' }, 403);
     if (input.operation === 'list') {
       const [{ data: rows, error: memberError }, { data: invitations, error: inviteError }] = await Promise.all([
-        admin.from('tenant_memberships').select('profile_id,is_primary_contact,profile:profile_id(display_name,email,first_name,last_name)').eq('company_id', company.id).eq('tenant_id', input.tenant_id).eq('is_active', true),
+        admin.from('tenant_memberships').select('profile_id,is_primary_contact').eq('company_id', company.id).eq('tenant_id', input.tenant_id).eq('is_active', true),
         admin.from('company_invitations').select('id,email,make_admin,status,expires_at,created_at').eq('company_id', company.id).eq('status', 'pending').order('created_at', { ascending: false }),
       ]);
-      if (memberError || inviteError) throw new Error('Could not load your team.');
+      if (memberError || inviteError) { console.error('company team list failed', memberError?.message ?? inviteError?.message); throw new Error('Could not load your team.'); }
       const members = new Map<string, any>();
-      for (const m of rows ?? []) {
+      for (const m of await withProfiles(admin, rows)) {
         const old = members.get(m.profile_id);
         const p: any = m.profile;
         members.set(m.profile_id, { id: m.profile_id, email: p?.email, name: p?.display_name || [p?.first_name, p?.last_name].filter(Boolean).join(' ') || p?.email, isAdmin: !!old?.isAdmin || m.is_primary_contact });

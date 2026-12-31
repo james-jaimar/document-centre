@@ -9,6 +9,7 @@ import { packingAdjustmentRows } from './programmes.ts';
 import { enqueueEmail } from '../_shared/email-queue.ts';
 import { kickEmailWorker } from '../_shared/email-kick.ts';
 import { deleteS3Objects } from '../_shared/s3Delete.ts';
+import { withProfiles } from '../_shared/company-members.ts';
 
 export async function companyCheckout(admin:any, actor:string, tenant:string, payload:any) {
   const party = await actorCompany(admin,actor,tenant);
@@ -38,8 +39,10 @@ export async function companyCheckout(admin:any, actor:string, tenant:string, pa
   if (!party?.requiresApproval) return null;
   const c = party.company;
   if (c.tenant_id !== tenant) throw new Error('Invalid company tenant');
-  const { data: admins, error } = await admin.from('tenant_memberships').select('profile_id,profiles:profile_id(email)').eq('company_id',party.id).eq('tenant_id',tenant).eq('is_active',true).eq('is_primary_contact',true);
-  if (error || !admins?.some((a:any)=>a.profiles?.email)) throw new Error('Your company needs an administrator with an email address before ordering.');
+  const { data: adminRows, error } = await admin.from('tenant_memberships').select('profile_id').eq('company_id',party.id).eq('tenant_id',tenant).eq('is_active',true).eq('is_primary_contact',true);
+  if (error) console.error('company administrator lookup failed', error.message);
+  const admins = error ? [] : await withProfiles(admin, adminRows);
+  if (!admins.some((a:any)=>a.profile?.email)) throw new Error('Your company needs an administrator with an email address before ordering.');
   const { data: addresses, error: addressError } = await admin.from('customer_addresses').select('*').eq('company_id',party.id).eq('tenant_id',tenant);
   if (addressError || !addresses?.length) throw new Error('Ask your company administrator to add an approved company delivery address.');
   const match = (a:any) => addresses.some((b:any)=>['line1','line2','city','province','postal_code'].every(k=>String(a?.[k]??'').trim().toLowerCase()===String(b[k]??'').trim().toLowerCase()));
@@ -139,7 +142,9 @@ export async function approvalEmail(admin:any,orderId:string,kind:'requested'|'a
   const {data:a}=await admin.from('company_order_approvals').select('*').eq('order_id',orderId).single();
   const {data:o}=await admin.from('orders').select('order_number,customer_email,app_id,branch_id,tenant:tenant_id(slug,custom_domain)').eq('id',orderId).single();
   if(!a||!o)throw new Error('Approval request not found');
-  const {data:members}=await admin.from('tenant_memberships').select('profile_id,profile:profile_id(email)').eq('company_id',a.company_id).eq('tenant_id',a.tenant_id).eq('is_primary_contact',true).eq('is_active',true);
+  const {data:memberRows,error:memberError}=await admin.from('tenant_memberships').select('profile_id').eq('company_id',a.company_id).eq('tenant_id',a.tenant_id).eq('is_primary_contact',true).eq('is_active',true);
+  if(memberError)console.error('company administrator lookup failed',memberError.message);
+  const members=memberError?[]:await withProfiles(admin,memberRows);
   const recipients=kind==='requested'?[...new Set((members??[]).map((m:any)=>m.profile?.email).filter(Boolean))]:[o.customer_email];
   const origin=o.tenant?.custom_domain?`https://${o.tenant.custom_domain.replace(/^https?:\/\//,'').replace(/\/$/,'')}`:'https://document-centre.com';
   const link=`${origin}/t/${o.tenant.slug}/account/approvals/${orderId}`;
