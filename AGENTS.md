@@ -66,4 +66,4 @@
 - Share pack rules and pricing inputs; optimistic saves prevent tab conflicts.
 - Order programmes via normal cart/checkout (cart `metadata.programme_id`); order-engine rebuilds consignments and packing. Quote from bookshelf snapshots; copy files on ordering.
 
-- `production` membership = external print partner: gate via `_shared/psp-access` (browser, order-engine) and `user_is_production_only` (DB policies, guard triggers), never screens alone.
+- `production` role = external print partner: enforce via `_shared/psp-access` and DB `user_is_production_only`, never screens alone.
