@@ -9710,6 +9710,10 @@ export type Database = {
         }
         Returns: number
       }
+      order_commercials_hidden: {
+        Args: { p_order_id: string }
+        Returns: boolean
+      }
       platform_backfill_branch_seeding: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -10133,6 +10137,10 @@ export type Database = {
       }
       user_is_member_admin: {
         Args: { p_app_id: string; p_tenant_id: string }
+        Returns: boolean
+      }
+      user_is_production_only: {
+        Args: { p_tenant_id: string }
         Returns: boolean
       }
       user_is_staff_for: {
