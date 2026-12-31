@@ -51,10 +51,10 @@ Deno.serve(async (req) => {
   ]);
   const tmRows = (tm as any[]) ?? [];
   const tenantWide = tmRows.some((m: any) =>
-    ["owner", "admin", "accounts", "sales", "production"].includes(m.role) && !m.branch_id,
+    ["owner", "admin", "accounts", "sales"].includes(m.role) && !m.branch_id,
   );
   const branchScoped = tmRows.some((m: any) =>
-    m.branch_id && m.branch_id === (order as any).branch_id,
+    m.role !== "production" && m.branch_id && m.branch_id === (order as any).branch_id,
   );
   if (!platform && !tenantWide && !branchScoped) {
     return json({ error: "Forbidden" }, 403);

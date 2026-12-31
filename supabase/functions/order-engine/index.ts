@@ -3436,22 +3436,29 @@ Deno.serve(async (req) => {
     // The caller's authenticated client checks their server-owned membership.
     // Scope the restriction to the target order, not another shop they belong to.
     if (!pspActionAllowed(action, payload)) {
-      let orderId = payload.order_id;
-      if (!orderId && payload.job_id) {
-        const { data: j } = await admin.from("order_jobs").select("order_id").eq("id", payload.job_id).maybeSingle();
-        orderId = j?.order_id;
+      // Check every order the request could touch (order, item, adjustment), so a
+      // decoy id cannot hide the real target. Lookups use the service client;
+      // the role itself is decided for the signed-in caller.
+      const tenantIds = new Set<string>();
+      const orderIds = new Set<string>();
+      if (payload.order_id) orderIds.add(String(payload.order_id));
+      if (payload.job_id) {
+        const { data: j } = await admin.from("order_jobs").select("order_id, tenant_id").eq("id", payload.job_id).maybeSingle();
+        if (!j) return err("Job not found", 404);
+        if (j.tenant_id) tenantIds.add(j.tenant_id);
+        if (j.order_id) orderIds.add(j.order_id);
       }
-      if (!orderId && payload.adjustment_id) {
+      if (payload.adjustment_id) {
         const { data: a } = await admin.from("order_adjustments").select("order_id").eq("id", payload.adjustment_id).maybeSingle();
-        orderId = a?.order_id;
+        if (!a) return err("Adjustment not found", 404);
+        if (a.order_id) orderIds.add(a.order_id);
       }
-      if (orderId) {
-        // Look the order up with the service client (storefront sessions cannot always read it here);
-        // the role itself is still decided for the signed-in caller.
-        const { data: o } = await admin.from("orders").select("tenant_id").eq("id", orderId).maybeSingle();
-        const { data: restricted, error: roleError } = o?.tenant_id
-          ? await userClient.rpc("user_is_production_only", { p_tenant_id: o.tenant_id })
-          : { data: false, error: null };
+      for (const id of orderIds) {
+        const { data: o } = await admin.from("orders").select("tenant_id").eq("id", id).maybeSingle();
+        if (o?.tenant_id) tenantIds.add(o.tenant_id);
+      }
+      for (const tenant of tenantIds) {
+        const { data: restricted, error: roleError } = await userClient.rpc("user_is_production_only", { p_tenant_id: tenant });
         if (roleError) return err("Could not verify order permissions", 403);
         if (restricted) return err("Print partners can manage production and dispatch, but cannot cancel orders or change prices, payments or quantities. Put the order on hold and message the shop.", 403);
       }

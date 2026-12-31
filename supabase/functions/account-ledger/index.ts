@@ -15,7 +15,8 @@ function json(data: unknown, status = 200) {
   });
 }
 
-const STAFF_ROLES = ["owner", "admin", "sales", "accounts", "production"];
+// The print partner (production role) never posts to customer accounts.
+const STAFF_ROLES = ["owner", "admin", "sales", "accounts"];
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
