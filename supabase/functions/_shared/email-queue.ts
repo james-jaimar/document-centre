@@ -1,3 +1,4 @@
+import { presentDocumentCentreMessage } from "./document-centre-email.ts";
 // Shared helper: enqueue an email into public.email_outbox.
 // Used by send-email, send-order-email, manage-user, invite-member,
 // invite-platform-admin, request-password-reset, request-signup.
@@ -212,7 +213,7 @@ export async function enqueueEmail(
     from_name: input.from_name ?? null,
     from_email: input.from_email ?? null,
     subject: input.subject,
-    html: input.html ?? null,
+    html: presentDocumentCentreMessage(input),
     text_body: input.text ?? null,
     category: input.category ?? "transactional",
     related_type: input.related_type ?? null,

@@ -1,3 +1,4 @@
+import { isDocumentCentreTenant, renderDocumentCentreEmail } from "../_shared/document-centre-email.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { resolveAppOrigin, buildAppVerifyLink } from "../_shared/buildAuthLink.ts";
 
@@ -33,6 +34,7 @@ function escapeHtml(s: string) {
 import { pickEmailLogoUrl } from "../_shared/emailLogo.ts";
 
 interface BrandInfo {
+  tenantId: string;
   tenantName: string;
   primaryColor: string;
   logoUrl: string | null;
@@ -53,6 +55,7 @@ async function getTenantBranding(admin: any, tenantId: string): Promise<BrandInf
   for (const row of (settings ?? []) as Array<{ setting_key: string; setting_value: any }>) map[row.setting_key] = row.setting_value;
 
   return {
+    tenantId,
     tenantName: (tenant as any)?.name ?? "Your account",
     primaryColor: typeof map.primary_color === "string" ? map.primary_color : "#1a1a2e",
     logoUrl: pickEmailLogoUrl(map),
@@ -79,7 +82,7 @@ function buildInviteEmail(brand: BrandInfo, actionLink: string, isNewAccount: bo
     ? `<img src="${escapeHtml(brand.logoUrl)}" alt="${escapeHtml(brand.portalName)}" style="max-height:48px;margin-bottom:24px;" />`
     : `<div style="font-size:20px;font-weight:600;color:${brand.primaryColor};margin-bottom:24px;">${escapeHtml(brand.portalName)}</div>`;
 
-  const html = `<!doctype html>
+  const html = isDocumentCentreTenant(brand.tenantId) ? renderDocumentCentreEmail({heading: isNewAccount ? "Welcome to Document Centre" : "Your account access is ready", bodyHtml: `<p>${intro}</p><p style="font-size:13px;color:#5F6E85">If you weren’t expecting this, you can safely ignore this email.</p><p style="word-break:break-all;font-size:13px">If the button doesn’t work, copy this link:<br><a href="${escapeHtml(actionLink)}">${escapeHtml(actionLink)}</a></p>`, ctaLabel: cta, ctaUrl: actionLink, logoUrl: brand.logoUrl ?? undefined}) : `<!doctype html>
 <html><body style="margin:0;padding:0;background:#f5f5f7;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f5f5f7;padding:40px 16px;">
     <tr><td align="center">

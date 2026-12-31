@@ -1,3 +1,4 @@
+import { isDocumentCentreTenant, renderDocumentCentreEmail, emailEscape } from "../_shared/document-centre-email.ts";
 // Renders a branded transactional email for an order and enqueues it into
 // email_outbox (which the email-dispatcher then sends via the tenant's SMTP).
 // Idempotent on (order_id, event_key) — won't double-send.
@@ -215,6 +216,16 @@ function renderHtml(opts: {
     opts.branch?.accounts_email ||
     opts.tenant.support_email;
   const footerPhone = opts.branch?.phone || opts.tenant.support_phone;
+
+  if (isDocumentCentreTenant(opts.tenant.id)) {
+    return renderDocumentCentreEmail({
+      heading: headline, preheader: `${headline} — ${opts.ctx.orderNo}`,
+      bodyHtml: `<p>${body}</p>${bankBlock}`,
+      ctaLabel: opts.event === "proof_ready" ? "Review your proof" : opts.event === "new_message" ? "Read your message" : "View your order",
+      ctaUrl: opts.ctaUrl, logoUrl: logoSrc,
+      footerHtml: `${emailEscape(footerName || "Document Centre")}${footerEmail ? ` · <a href="mailto:${emailEscape(footerEmail)}">${emailEscape(footerEmail)}</a>` : ""}${footerPhone ? ` · ${emailEscape(footerPhone)}` : ""}`,
+    });
+  }
 
   return `<!doctype html><html><body style="margin:0;background:#f6f7f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#111827">
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f6f7f9;padding:24px 0">

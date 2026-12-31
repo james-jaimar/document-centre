@@ -1,3 +1,4 @@
+import { renderDocumentCentreEmail } from "../_shared/document-centre-email.ts";
 // Public contact-form submission endpoint.
 // - Accepts an unauthenticated POST from the marketing site.
 // - Validates input, then runs bot/spam defences:
@@ -199,15 +200,17 @@ Deno.serve(async (req) => {
         ${nl2br(message)}
       </div>
     `;
-    const internalHtml = renderBrandedEmail({
-      siteLinkUrl: site.siteUrl,
-      siteLinkLabel: site.name,
+    const printingSite = site.siteUrl === "https://document-centre.com";
+    const renderSiteEmail = printingSite ? renderDocumentCentreEmail : renderBrandedEmail;
+    const internalHtml = renderSiteEmail({
+      ...(printingSite ? {} : {siteLinkUrl: site.siteUrl, siteLinkLabel: site.name}),
+
       preheader: `New enquiry from ${name}`,
-      heading: "📬 New website enquiry",
+      heading: "New website enquiry",
       bodyHtml: internalBodyHtml,
       ctaLabel: "Reply now",
       ctaUrl: `mailto:${email}?subject=${encodeURIComponent("Re: " + (subject || `Your ${site.name} enquiry`))}`,
-      footerNote: `Submission ID: ${submissionId}`,
+      ...(printingSite ? {footerHtml: `Submission ID: ${submissionId}`} : {footerNote: `Submission ID: ${submissionId}`}),
     });
     const internalText = renderBrandedText({
       heading: "New website enquiry",
@@ -240,24 +243,24 @@ Deno.serve(async (req) => {
         ${nl2br(message)}
       </div>
       <p style="margin:0 0 14px;">
-        In the meantime, feel free to explore the platform or take a no-signup test drive.
+        ${printingSite ? "In the meantime, explore our printing guides for help with your files, finishing options and company orders." : "In the meantime, feel free to explore the platform or take a no-signup test drive."}
       </p>
     `;
-    const replyHtml = renderBrandedEmail({
-      siteLinkUrl: site.siteUrl,
-      siteLinkLabel: site.name,
+    const replyHtml = renderSiteEmail({
+      ...(printingSite ? {} : {siteLinkUrl: site.siteUrl, siteLinkLabel: site.name}),
+
       preheader: `Thanks ${name.split(" ")[0]} — we'll be in touch shortly.`,
       heading: "Thanks — we've got your message",
       bodyHtml: replyBodyHtml,
-      ctaLabel: `Try ${site.name}`,
-      ctaUrl: `${site.siteUrl}/try`,
-      footerNote: "If you didn't submit this enquiry, you can safely ignore this email.",
+      ctaLabel: printingSite ? "Explore printing guides" : `Try ${site.name}`,
+      ctaUrl: `${site.siteUrl}/${printingSite ? "guides" : "try"}`,
+      ...(printingSite ? {footerHtml: "If you didn’t submit this enquiry, you can safely ignore this email."} : {footerNote: "If you didn’t submit this enquiry, you can safely ignore this email."}),
     });
     const replyText = renderBrandedText({
       heading: "Thanks — we've got your message",
       bodyText: `Hi ${name.split(" ")[0]},\n\nThanks for reaching out to ${site.name}. We've received your enquiry and will get back to you shortly (usually within one business day).\n\nYour message:\n${message}`,
-      ctaLabel: `Try ${site.name}`,
-      ctaUrl: `${site.siteUrl}/try`,
+      ctaLabel: printingSite ? "Explore printing guides" : `Try ${site.name}`,
+      ctaUrl: `${site.siteUrl}/${printingSite ? "guides" : "try"}`,
     });
 
     await enqueueEmail(admin, {

@@ -1,3 +1,4 @@
+import { isDocumentCentreTenant, renderDocumentCentreEmail } from "../_shared/document-centre-email.ts";
 // Customer self-service signup on a tenant portal.
 // Creates the user via admin API, attaches tenant membership, and enqueues a
 // branded "set your password" email via the tenant's SMTP account.
@@ -204,7 +205,7 @@ Deno.serve(async (req) => {
     const ctaUrl = hasPassword ? `${appOrigin}/t/${tenant.slug}/print-centre` : (actionLink ?? appOrigin);
     const ctaLabel = hasPassword ? "Go to My Print Centre" : "Set your password";
 
-    const html = `<!doctype html><html><body style="margin:0;padding:0;background:#f5f5f7;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;">
+    const html = isDocumentCentreTenant(tenant.id) ? renderDocumentCentreEmail({heading: isNewAccount ? "Welcome to Document Centre" : "Account access confirmed", bodyHtml: `<p>${intro}</p>`, ctaLabel, ctaUrl, logoUrl}) : `<!doctype html><html><body style="margin:0;padding:0;background:#f5f5f7;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f5f5f7;padding:40px 16px;"><tr><td align="center">
 <table role="presentation" width="560" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:12px;padding:40px;box-shadow:0 1px 3px rgba(0,0,0,0.06);"><tr><td>
 ${logo}<h1 style="font-size:22px;font-weight:600;color:#111;margin:0 0 16px;">${heading}</h1>

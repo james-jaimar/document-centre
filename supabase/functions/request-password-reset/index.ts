@@ -1,3 +1,4 @@
+import { isDocumentCentreTenant, renderDocumentCentreEmail } from "../_shared/document-centre-email.ts";
 // Customer self-service password reset.
 // - Generates a recovery link via auth.admin.generateLink (no Supabase email).
 // - Enqueues a branded email via email_outbox using the tenant's SMTP account.
@@ -121,7 +122,7 @@ Deno.serve(async (req) => {
       ? `<img src="${escapeHtml(logoUrl)}" alt="${escapeHtml(portalName)}" style="max-height:48px;margin-bottom:24px;" />`
       : `<div style="font-size:20px;font-weight:600;color:${primary};margin-bottom:24px;">${escapeHtml(portalName)}</div>`;
 
-    const html = `<!doctype html><html><body style="margin:0;padding:0;background:#f5f5f7;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;">
+    const html = isDocumentCentreTenant(tenant?.id) ? renderDocumentCentreEmail({heading, bodyHtml: `<p>${intro}</p><p style="font-size:13px;color:#5F6E85">If you didn’t request this, you can safely ignore this email.</p><p style="font-size:13px;word-break:break-all">If the button doesn’t work, copy this link:<br><a href="${escapeHtml(actionLink)}">${escapeHtml(actionLink)}</a></p>`, ctaLabel: "Reset password", ctaUrl: actionLink, logoUrl}) : `<!doctype html><html><body style="margin:0;padding:0;background:#f5f5f7;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f5f5f7;padding:40px 16px;"><tr><td align="center">
 <table role="presentation" width="560" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:12px;padding:40px;box-shadow:0 1px 3px rgba(0,0,0,0.06);"><tr><td>
 ${logo}<h1 style="font-size:22px;font-weight:600;color:#111;margin:0 0 16px;">${heading}</h1>
