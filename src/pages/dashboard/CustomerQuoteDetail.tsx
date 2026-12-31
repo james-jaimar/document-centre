@@ -3,7 +3,8 @@ import { useTenantSlug } from "@/hooks/useTenantSlug";
 import { useQuote, useDeclineQuote, useReactivateQuote, useDownloadQuotePdf, useSendQuoteEmail } from "@/hooks/useQuotes";
 import { useProgrammeOrdering } from "@/hooks/useProgrammeOrdering";
 import { formatPrice } from "@/lib/formatCurrency";
-import { Badge } from "@/components/ui/badge";
+import { PortalHeader, PortalPanel, StatusPill } from "@/components/customer/portal/PortalUI";
+import { quotePill } from "@/pages/dashboard/CustomerQuotes";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import {
@@ -56,30 +57,25 @@ export default function CustomerQuoteDetail() {
     }
   };
 
-  return (
-    <div className="space-y-6">
-      <Button variant="ghost" size="sm" onClick={() => navigate(tenantPath("quotes"))}>
-        <ArrowLeft className="h-4 w-4 mr-1" /> Back to Quotes
-      </Button>
+  const head = "h-9 px-4 text-xs font-medium uppercase tracking-wide text-muted-foreground";
+  const cell = "px-4 py-3";
 
-      <div className="flex items-start justify-between flex-wrap gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-foreground">
-            {quote.quote_number}
-          </h1>
-          <p className="text-muted-foreground">{quote.name ?? "Saved quote"}</p>
-          <div className="mt-2 flex items-center gap-3 text-sm">
-            <Badge variant="outline" className="capitalize">{status}</Badge>
-            {quote.valid_until && (
-              <span className="text-muted-foreground">
-                Valid until {new Date(quote.valid_until).toLocaleDateString()}
-              </span>
-            )}
-          </div>
-        </div>
-        <div className="flex flex-wrap gap-2">
+  return (
+    <div className="space-y-5">
+      <PortalHeader
+        leading={
+          <Button variant="outline" size="icon" className="h-9 w-9" aria-label="Back to quotes" onClick={() => navigate(tenantPath("quotes"))}>
+            <ArrowLeft className="h-4 w-4" />
+          </Button>
+        }
+        title={<>Quote <span className="font-mono">{quote.quote_number}</span></>}
+        meta={<StatusPill {...quotePill(status)} />}
+        description={[quote.name ?? "Saved quote", quote.valid_until ? `valid until ${new Date(quote.valid_until).toLocaleDateString()}` : null].filter(Boolean).join(" · ")}
+        actions={
+          <>
           <Button
             variant="outline"
+            size="sm"
             onClick={() => downloadPdf.mutate(quote.id, {
               onError: (e: any) => toast.error("Couldn't download PDF", { description: e.message }),
             })}
@@ -92,6 +88,7 @@ export default function CustomerQuoteDetail() {
           </Button>
           <Button
             variant="outline"
+            size="sm"
             onClick={() => sendEmail.mutate(quote.id, {
               onSuccess: () => toast.success(quote.customer_email ? `Quote emailed to ${quote.customer_email}` : "Quote emailed"),
               onError: (e: any) => { if (!e?.handled) toast.error("Couldn't email quote", { description: e.message }); },
@@ -105,10 +102,10 @@ export default function CustomerQuoteDetail() {
           </Button>
           {isActive && (
             <>
-              <Button variant="outline" onClick={handleDecline} disabled={decline.isPending}>
+              <Button variant="outline" size="sm" onClick={handleDecline} disabled={decline.isPending}>
                 <XCircle className="h-4 w-4 mr-1" /> Decline
               </Button>
-              <Button onClick={handleAddToCart} disabled={adding}>
+              <Button size="sm" onClick={handleAddToCart} disabled={adding}>
                 {adding
                   ? <Loader2 className="h-4 w-4 mr-1 animate-spin" />
                   : <ShoppingCart className="h-4 w-4 mr-1" />}
@@ -116,49 +113,47 @@ export default function CustomerQuoteDetail() {
               </Button>
             </>
           )}
-        </div>
-      </div>
+          </>
+        }
+      />
 
       {programmeOrdering.fromQuote.isPending && (
         <p className="text-sm text-muted-foreground" role="status">{programmeOrdering.progress || "Working…"}</p>
       )}
 
+      <PortalPanel flush title={`Items (${items.length})`}>
       <Table>
         <TableHeader>
-          <TableRow>
-            <TableHead>Item</TableHead>
-            <TableHead className="text-center">Qty</TableHead>
-            <TableHead className="text-right">Unit Price</TableHead>
-            <TableHead className="text-right">Total</TableHead>
+          <TableRow className="hover:bg-transparent">
+            <TableHead className={head}>Item</TableHead>
+            <TableHead className={`${head} text-right`}>Qty</TableHead>
+            <TableHead className={`${head} text-right`}>Unit price</TableHead>
+            <TableHead className={`${head} text-right`}>Total</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {items.map((i) => (
             <TableRow key={i.id}>
-              <TableCell>
+              <TableCell className={cell}>
                 <div className="font-medium text-foreground">{i.job_name ?? i.product_name}</div>
                 <div className="text-xs text-muted-foreground">{i.product_name}</div>
               </TableCell>
-              <TableCell className="text-center">{i.quantity}</TableCell>
-              <TableCell className="text-right font-mono">
+              <TableCell className={`${cell} text-right tabular-nums`}>{i.quantity}</TableCell>
+              <TableCell className={`${cell} text-right tabular-nums`}>
                 {formatPrice(Number(i.unit_price), currency)}
               </TableCell>
-              <TableCell className="text-right font-mono">
+              <TableCell className={`${cell} text-right tabular-nums`}>
                 {formatPrice(Number(i.net_price), currency)}
               </TableCell>
             </TableRow>
           ))}
         </TableBody>
       </Table>
-
-      <div className="flex justify-end border-t pt-4">
-        <div className="text-right">
-          <div className="text-sm text-muted-foreground">Total</div>
-          <div className="text-2xl font-bold">
-            {formatPrice(Number(quote.total_amount), currency)}
-          </div>
+        <div className="flex items-baseline justify-end gap-6 border-t border-border px-4 py-3">
+          <span className="text-sm text-muted-foreground">Total</span>
+          <span className="text-lg font-semibold tabular-nums">{formatPrice(Number(quote.total_amount), currency)}</span>
         </div>
-      </div>
+      </PortalPanel>
     </div>
   );
 }

@@ -9,6 +9,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Card } from "@/components/ui/card";
+import { PortalHeader } from "@/components/customer/portal/PortalUI";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -134,13 +135,8 @@ export default function CustomerAccount() {
   };
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-foreground">My Account</h1>
-        <p className="text-sm text-muted-foreground mt-1">
-          Manage your profile, addresses, and security.
-        </p>
-      </div>
+    <div className="space-y-5">
+      <PortalHeader title="My Account" description="Manage your profile, addresses, and security." />
 
       <Tabs defaultValue="profile">
         <TabsList className="w-full md:w-auto overflow-x-auto flex">
@@ -152,7 +148,7 @@ export default function CustomerAccount() {
         </TabsList>
 
         {hasAccount && (
-          <TabsContent value="statement">
+          <TabsContent value="statement" className="mt-4">
             <AccountLedgerPanel
               companyId={ledgerCompanyId ?? undefined}
               profileId={ledgerProfileId ?? undefined}
@@ -167,10 +163,10 @@ export default function CustomerAccount() {
 
 
 
-        <TabsContent value="company"><CompanyAccountPanel /></TabsContent>
+        <TabsContent value="company" className="mt-4"><CompanyAccountPanel /></TabsContent>
 
-        <TabsContent value="profile">
-          <Card className="p-4 md:p-6 max-w-2xl">
+        <TabsContent value="profile" className="mt-4">
+          <Card className="max-w-2xl rounded-xl p-4 shadow-none md:p-5">
             {isLoading ? (
               <div className="space-y-3">
                 <Skeleton className="h-10 w-full" />
@@ -243,11 +239,11 @@ export default function CustomerAccount() {
           </Card>
         </TabsContent>
 
-        <TabsContent value="addresses">
-          <Card className="p-4 md:p-6 space-y-4">
+        <TabsContent value="addresses" className="mt-4">
+          <Card className="space-y-4 rounded-xl p-4 shadow-none md:p-5">
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="font-semibold">Saved addresses</h3>
+                <h3 className="text-sm font-semibold">Saved addresses</h3>
                 <p className="text-xs text-muted-foreground">
                   Use these at checkout for faster delivery.
                 </p>
@@ -266,9 +262,9 @@ export default function CustomerAccount() {
                 No saved addresses yet. Add one to speed up checkout.
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
                 {(addressBook.data ?? []).map((a) => (
-                  <div key={a.id} className="rounded-lg border p-4 text-sm relative group">
+                  <div key={a.id} className="group relative rounded-lg border border-border p-3 text-sm">
                     <div className="flex items-center justify-between mb-1">
                       <div className="flex items-center gap-1.5">
                         <span className="text-xs uppercase text-muted-foreground">
@@ -322,7 +318,7 @@ export default function CustomerAccount() {
         </TabsContent>
 
 
-        <TabsContent value="security">
+        <TabsContent value="security" className="mt-4">
           <SecurityPanel
             user={user}
             pwd={pwd}
@@ -465,8 +461,8 @@ function SecurityPanel({
   return (
     <div className="space-y-4 max-w-md">
       {onlySocial && primarySocial ? (
-        <Card className="p-4 md:p-6 space-y-3">
-          <h3 className="font-semibold">Sign-in method</h3>
+        <Card className="space-y-3 rounded-xl p-4 shadow-none md:p-5">
+          <h3 className="text-sm font-semibold">Sign-in method</h3>
           <p className="text-sm text-muted-foreground">
             You sign in with <span className="font-medium text-foreground">{primarySocial.meta.label}</span>
             {user?.email ? <> as <span className="font-medium text-foreground">{user.email}</span></> : null}.
@@ -497,8 +493,8 @@ function SecurityPanel({
         </Card>
 
       ) : (
-        <Card className="p-4 md:p-6 space-y-4">
-          <h3 className="font-semibold">Change password</h3>
+        <Card className="space-y-4 rounded-xl p-4 shadow-none md:p-5">
+          <h3 className="text-sm font-semibold">Change password</h3>
           <div>
             <Label htmlFor="pwd-new">New password</Label>
             <Input

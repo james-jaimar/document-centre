@@ -3,7 +3,7 @@ import { useMyCompany } from "@/hooks/useMyCompany";
 import { useSearchParams } from "react-router-dom";
 import { useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
-import { BookOpen, Plus, Search, Pencil, Trash2, Loader2, ShoppingCart, RefreshCw } from "lucide-react";
+import { ArrowLeft, BookOpen, Plus, Search, Pencil, Trash2, Loader2, ShoppingCart, RefreshCw } from "lucide-react";
 import { format } from "date-fns";
 import { useBookshelf, type BookshelfItem } from "@/hooks/useBookshelf";
 import { useTenantSlug } from "@/hooks/useTenantSlug";
@@ -16,6 +16,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
+import { PortalHeader } from "@/components/customer/portal/PortalUI";
 
 export default function CustomerBookshelf() {
   const allShelf = useBookshelf();
@@ -91,16 +92,15 @@ export default function CustomerBookshelf() {
   if (shelf.feature.isLoading) return <Skeleton className="h-40 w-full" />;
   if (shelf.feature.isError) return <div className="space-y-3"><p className="text-destructive">Could not load your bookshelf.</p><Button variant="outline" onClick={() => shelf.feature.refetch()}>Retry</Button></div>;
   if (shelf.feature.data !== true) return <Navigate to={tenantPath("orders")} replace />;
-  if(params.get("shelf")==="company")return <div className="space-y-5"><Button variant="ghost" onClick={()=>setParams(prev=>{const next=new URLSearchParams(prev);next.delete("shelf");return next;})}>My bookshelf</Button><CompanyBookshelf/></div>;
-  return <div className="min-w-0 space-y-8">
-    <header className="flex flex-wrap items-center justify-between gap-4">
-      <div><h1 className="text-2xl font-bold text-foreground flex items-center gap-3"><BookOpen className="h-6 w-6 text-primary" />My Bookshelf</h1><p className="text-sm text-muted-foreground mt-1">{shelf.data?.length ?? 0} saved products · {categories.length} {categories.length === 1 ? "category" : "categories"}</p></div>
-      <Button onClick={() => navigate(tenantPath("orders/new"))}><Plus className="mr-2 h-4 w-4" />New product</Button>
-    </header>
-    {company && <Button variant="outline" onClick={()=>setParams(prev=>{const next=new URLSearchParams(prev);next.set("shelf","company");return next;})}>Company bookshelf · {company.companyName}</Button>}
-    <div className="flex flex-col gap-3 border-b border-border pb-5 sm:flex-row">
-      <div className="relative w-full sm:max-w-md"><Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" /><Input className="pl-9" aria-label="Search bookshelf" placeholder="Search by name or SKU" value={search} onChange={e => setSearch(e.target.value)} /></div>
-      <Select value={category} onValueChange={setCategory}><SelectTrigger className="w-full sm:w-56" aria-label="Bookshelf category"><SelectValue placeholder="All categories" /></SelectTrigger><SelectContent><SelectItem value="all">All categories</SelectItem>{categories.map(group => <SelectItem key={group.name} value={group.name}>{group.name}</SelectItem>)}</SelectContent></Select>
+  if(params.get("shelf")==="company")return <div className="space-y-5"><Button variant="outline" size="sm" onClick={()=>setParams(prev=>{const next=new URLSearchParams(prev);next.delete("shelf");return next;})}><ArrowLeft className="mr-1.5 h-4 w-4" />My bookshelf</Button><CompanyBookshelf/></div>;
+  return <div className="min-w-0 space-y-5">
+    <PortalHeader title="My Bookshelf" description={`${shelf.data?.length ?? 0} saved products · ${categories.length} ${categories.length === 1 ? "category" : "categories"}`} actions={<>
+      {company && <Button size="sm" variant="outline" onClick={()=>setParams(prev=>{const next=new URLSearchParams(prev);next.set("shelf","company");return next;})}>Company bookshelf · {company.companyName}</Button>}
+      <Button size="sm" onClick={() => navigate(tenantPath("orders/new"))}><Plus className="mr-1.5 h-4 w-4" />New product</Button>
+    </>} />
+    <div className="flex flex-col gap-3 sm:flex-row">
+      <div className="relative w-full sm:max-w-sm"><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input className="h-9 pl-9" aria-label="Search bookshelf" placeholder="Search by name or SKU" value={search} onChange={e => setSearch(e.target.value)} /></div>
+      <Select value={category} onValueChange={setCategory}><SelectTrigger className="h-9 w-full sm:w-56" aria-label="Bookshelf category"><SelectValue placeholder="All categories" /></SelectTrigger><SelectContent><SelectItem value="all">All categories</SelectItem>{categories.map(group => <SelectItem key={group.name} value={group.name}>{group.name}</SelectItem>)}</SelectContent></Select>
     </div>
     {shelf.isLoading ? <div className="space-y-8">{[1, 2].map(i => <Skeleton key={i} className="h-72 w-full" />)}</div> : shelf.isError ? <div className="space-y-3"><p className="text-destructive">Could not load your saved products.</p><Button variant="outline" onClick={() => shelf.refetch()}>Retry</Button></div> : groups.length === 0 ? <div className="py-16 text-center border-y border-border"><BookOpen className="h-12 w-12 mx-auto text-muted-foreground/50 mb-4" /><h2 className="font-semibold text-lg">{search || category !== "all" ? "No matching products" : "Your bookshelf is empty"}</h2>{!search && category === "all" && <Button className="mt-5" variant="outline" onClick={() => navigate(tenantPath("orders/new"))}><Plus className="mr-2 h-4 w-4" />New product</Button>}</div> : <div className="space-y-10">{groups.map(group => <BookshelfRow key={group.name} name={group.name} items={group.products} onSelect={setSelected} moveDisabled={reordering} onMove={(item, direction) => moveWithinShelf(group.products, item, direction)} onRenameShelf={() => { setShelfEdit({ from: group.name, items: group.products }); setShelfRename(group.name); }} onDeleteShelf={() => { setShelfDelete({ from: group.name, items: group.products }); setShelfTarget(categories.find(c => c.name !== group.name)?.name ?? ""); }} />)}</div>}
     <Dialog open={!!selected} onOpenChange={open => { if (!open && !shelf.operation.isPending) setSelected(null); }}><DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl" aria-describedby={undefined}>

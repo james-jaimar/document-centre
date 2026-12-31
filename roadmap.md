@@ -296,3 +296,11 @@
 ## Company printing page and guides (2026-12-31)
 - [x] `/company-printing` page and five company guides (setup, company bookshelf, team ordering, approval and payment, addresses and split deliveries), linked from the homepage, libraries, Bookshop, training and footer; site paths and sitemap updated; checked on desktop and phone widths
 - [ ] Owner to supply real company bookshelf, company page and approval-request screen grabs; the page currently shows the personal bookshelf captures
+
+## Customer account pages restyle (2026-12-31)
+- [x] Calm centred frame for orders, bookshelf, quotes, company and account pages; shop, builders, cart, checkout and Build a Pack unchanged
+- [x] My Orders as a searchable, filterable table (compact rows on phones); drafts and templates as tidy lists
+- [x] Order page: slim top bar with Pay now / Reorder / Save as template / Manage menu, three columns (summary, items, messages), aligned spec rows with a full-specification toggle
+- [x] Quotes, quote page, Company & team, Company approvals, My Account and Bookshelf headers brought to the same look; checked with sample orders at 1440, 1043 and 390 px
+- [ ] Owner to confirm with his own signed-in orders after the Amplify deploy; sign-in is not possible from here
+- [ ] Cart and Checkout were not part of this pass; restyle on request

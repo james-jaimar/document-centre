@@ -1,67 +1,28 @@
 import { useTenantSlug } from "@/hooks/useTenantSlug";
-import { useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { useTenantContext } from "@/hooks/useTenantContext";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { Plus, ArrowRight, Trash2, Loader2, FileText, Package, Clock, Info, MessageSquare, Bookmark, Repeat } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Plus, ChevronRight, Trash2, Loader2, FileText, Package, MessageSquare, Bookmark, Repeat, Search } from "lucide-react";
 import { format, differenceInDays } from "date-fns";
 import { useState, useCallback } from "react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { resolveDisplayPaymentStatus } from "@/lib/orders/status-maps";
+import { CUSTOMER_STATUS_LABEL, PAYMENT_LABEL, paymentPill, statusPill } from "@/lib/orders/customerStatus";
 import { formatPrice } from "@/lib/formatCurrency";
 import { useUnreadMessagesCustomer } from "@/hooks/useUnreadMessages";
 import { useCustomerSavedOrders } from "@/hooks/useCustomerSavedOrders";
 import ReorderPaymentDialog from "@/components/customer/ReorderPaymentDialog";
 import ReorderReviewDialog from "@/components/customer/ReorderReviewDialog";
-
-
-const CUSTOMER_STATUS_LABEL: Record<string, string> = {
-  pending_approval: "Awaiting company approval",
-  awaiting_payment: "Awaiting Payment",
-  proof_pending: "Proof Pending",
-  in_production: "In Production",
-  on_hold: "On Hold",
-  ready: "Ready",
-  dispatched: "Dispatched",
-  completed: "Completed",
-  cancelled: "Cancelled",
-};
-
-const CUSTOMER_STATUS_COLOR: Record<string, string> = {
-  awaiting_payment: "bg-amber-100 text-amber-800 border-amber-200",
-  proof_pending: "bg-purple-100 text-purple-800 border-purple-200",
-  in_production: "bg-indigo-100 text-indigo-800 border-indigo-200",
-  on_hold: "bg-orange-100 text-orange-800 border-orange-200",
-  ready: "bg-teal-100 text-teal-800 border-teal-200",
-  dispatched: "bg-sky-100 text-sky-800 border-sky-200",
-  completed: "bg-emerald-100 text-emerald-800 border-emerald-200",
-  cancelled: "bg-gray-100 text-gray-800 border-gray-200",
-};
-
-const PAYMENT_LABEL: Record<string, string> = {
-  unpaid: "Unpaid",
-  part_paid: "Part Paid",
-  paid: "Paid",
-  refunded: "Refunded",
-  failed: "Payment Failed",
-  requested: "Payment Requested",
-  on_account: "On Account · 30d",
-};
-
-const PAYMENT_COLOR: Record<string, string> = {
-  unpaid: "bg-red-100 text-red-700 border-red-200",
-  part_paid: "bg-amber-100 text-amber-800 border-amber-200",
-  paid: "bg-green-100 text-green-700 border-green-200",
-  refunded: "bg-gray-100 text-gray-700 border-gray-200",
-  failed: "bg-red-100 text-red-700 border-red-200",
-  requested: "bg-amber-100 text-amber-800 border-amber-200",
-  on_account: "bg-sky-100 text-sky-800 border-sky-200",
-};
+import { FilterChip, PortalEmpty, PortalHeader, PortalPanel, StatusPill } from "@/components/customer/portal/PortalUI";
 
 const isPlaced = (o: any) => !!o.order_number && !!o.app_id;
 
@@ -73,7 +34,7 @@ function useUserOrders(userId: string | undefined, tenantId: string | null) {
       let query = supabase
         .from("orders")
         .select(
-          "*, branch:branch_id(id, name), order_items(id, product_family_id, build_status, title, spec, quantity, unit_price), order_jobs(id, product_name, quantity, gross_price, customer_job_status)"
+          "*, branch:branch_id(id, name), order_items(id, product_family_id, build_status, title, spec, quantity, unit_price), order_jobs(id, product_name, job_name, quantity, gross_price, customer_job_status)"
         )
         .eq("user_id", userId)
         .order("created_at", { ascending: false });
@@ -125,7 +86,7 @@ async function deleteDraftOrder(orderId: string) {
 
 const CustomerOrders = () => {
   const navigate = useNavigate();
-  const { slug, tenantPath } = useTenantSlug();
+  const { tenantPath } = useTenantSlug();
   const { user } = useAuth();
   const { tenantId } = useTenantContext();
   const queryClient = useQueryClient();
@@ -135,6 +96,19 @@ const CustomerOrders = () => {
   const [deletingIds, setDeletingIds] = useState<Set<string>>(new Set());
   const [reviewSourceId, setReviewSourceId] = useState<string | null>(null);
   const [reorderResult, setReorderResult] = useState<{ id: string; number: string; currency?: string } | null>(null);
+  // Tab, search and filters live in the address bar so Back and refresh keep them.
+  const [params, setParams] = useSearchParams();
+  const tab = params.get("tab") ?? "placed";
+  const search = params.get("q") ?? "";
+  const statusFilter = params.get("status") ?? "all";
+  const payFilter = params.get("pay") ?? "all";
+  const setParam = (key: string, value: string) =>
+    setParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (!value || value === "all" || (key === "tab" && value === "placed")) next.delete(key);
+      else next.set(key, value);
+      return next;
+    }, { replace: true });
 
   const handleReorder = useCallback((sourceOrderId: string) => {
     setReviewSourceId(sourceOrderId);
@@ -204,297 +178,338 @@ const CustomerOrders = () => {
     toast.success("All drafts cleared");
   }, [draftOrders, queryClient]);
 
-  const PlacedOrderCard = ({ order }: { order: any }) => {
-    const total = Number(order.total_amount ?? order.total_price ?? 0);
+  const templates = savedOrders.data ?? [];
+  const needle = search.trim().toLowerCase();
+  const matchesSearch = (o: any) =>
+    !needle ||
+    [
+      o.order_number,
+      o.po_number,
+      ...(o.order_jobs ?? []).flatMap((j: any) => [j.product_name, j.job_name]),
+      ...(o.order_items ?? []).map((i: any) => i.title),
+    ].some((value) => String(value ?? "").toLowerCase().includes(needle));
+
+  const statusOptions = Object.keys(CUSTOMER_STATUS_LABEL).filter((key) => placedOrders.some((o: any) => o.customer_status === key));
+  const payOptions = Object.keys(PAYMENT_LABEL).filter((key) => placedOrders.some((o: any) => resolveDisplayPaymentStatus(o) === key));
+  const shownPlaced = placedOrders.filter(
+    (o: any) =>
+      matchesSearch(o) &&
+      (statusFilter === "all" || o.customer_status === statusFilter) &&
+      (payFilter === "all" || resolveDisplayPaymentStatus(o) === payFilter),
+  );
+  const shownDrafts = draftOrders.filter(matchesSearch);
+  const shownTemplates = templates.filter((t: any) => !needle || String(t.name ?? "").toLowerCase().includes(needle));
+  const filtered = !!needle || statusFilter !== "all" || payFilter !== "all";
+  const clearFilters = () => setParams((prev) => {
+    const next = new URLSearchParams(prev);
+    ["q", "status", "pay"].forEach((key) => next.delete(key));
+    return next;
+  }, { replace: true });
+
+  const describe = (order: any) => {
     const jobs = order.order_jobs ?? [];
-    const itemCount = jobs.length;
-    const productNames = jobs.slice(0, 2).map((j: any) => j.product_name).filter(Boolean);
-    const moreCount = Math.max(itemCount - productNames.length, 0);
-    const statusKey = order.customer_status;
-    const paymentKey = resolveDisplayPaymentStatus(order);
-    const unread = unreadMap[order.id] || 0;
-    return (
-      <button
-        onClick={() => navigate(tenantPath(`orders/${order.id}`))}
-        className={cn(
-          "w-full text-left rounded-lg border bg-card p-4 hover:border-primary/40 hover:shadow-sm transition-all group",
-          unread > 0 && "ring-2 ring-red-500 ring-offset-2 bg-red-50 hover:bg-red-50"
-        )}
-      >
-        <div className="flex items-start justify-between gap-4">
-          <div className="flex items-start gap-3 min-w-0 flex-1">
-            <div className={cn("rounded-md p-2 shrink-0", unread > 0 ? "bg-red-100" : "bg-primary/10")}>
-              <Package className={cn("h-5 w-5", unread > 0 ? "text-red-600" : "text-primary")} />
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="font-mono text-sm font-semibold text-foreground">
-                  {order.order_number}
-                </span>
-                {unread > 0 && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-red-500 px-2.5 py-1 text-xs font-semibold text-white shadow-sm">
-                    <MessageSquare className="h-3.5 w-3.5" />
-                    {unread} new message{unread === 1 ? "" : "s"}
-                  </span>
-                )}
-                <span
-                  className={cn(
-                    "inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-medium",
-                    CUSTOMER_STATUS_COLOR[statusKey] || "bg-muted text-muted-foreground"
-                  )}
-                >
-                  {CUSTOMER_STATUS_LABEL[statusKey] || statusKey}
-                </span>
-                <span
-                  className={cn(
-                    "inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-medium",
-                    PAYMENT_COLOR[paymentKey] || "bg-muted text-muted-foreground"
-                  )}
-                >
-                  {PAYMENT_LABEL[paymentKey] || paymentKey}
-                </span>
-                {order.branch?.name && (
-                  <span className="inline-flex items-center rounded-full border border-border bg-muted/60 px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
-                    📍 {order.branch.name}
-                  </span>
-                )}
-              </div>
-
-              <p className="mt-1 text-sm text-foreground truncate">
-                {productNames.length > 0 ? productNames.join(", ") : "Order"}
-                {moreCount > 0 && (
-                  <span className="text-muted-foreground"> +{moreCount} more</span>
-                )}
-              </p>
-              <p className="mt-0.5 text-xs text-muted-foreground">
-                {itemCount} item{itemCount === 1 ? "" : "s"} · Placed{" "}
-                {format(new Date(order.submitted_at || order.created_at), "dd MMM yyyy")}
-              </p>
-            </div>
-          </div>
-          <div className="text-right shrink-0">
-            <p className="text-base font-semibold text-foreground">{formatPrice(total, (order.currency as string | undefined) ?? "ZAR")}</p>
-            <div className="mt-2 flex items-center justify-end text-xs text-muted-foreground group-hover:text-primary">
-              View order
-              <ArrowRight className="ml-1 h-3 w-3" />
-            </div>
-          </div>
-        </div>
-      </button>
-    );
+    const names = jobs.map((j: any) => j.job_name || j.product_name).filter(Boolean);
+    return {
+      first: names.slice(0, 2).join(", ") || "Order",
+      more: Math.max(names.length - 2, 0),
+      items: jobs.length,
+      copies: jobs.reduce((sum: number, j: any) => sum + Number(j.quantity ?? 0), 0),
+      total: formatPrice(Number(order.total_amount ?? order.total_price ?? 0), (order.currency as string | undefined) ?? "ZAR"),
+      placed: format(new Date(order.submitted_at || order.created_at), "dd MMM yyyy"),
+      status: statusPill(order.customer_status),
+      payment: paymentPill(resolveDisplayPaymentStatus(order)),
+      unread: unreadMap[order.id] || 0,
+    };
   };
 
-  const DraftCard = ({ order }: { order: any }) => {
-    const item = order.order_items?.[0];
-    const productLabel = item?.title || "Untitled draft";
-    const isDeleting = deletingIds.has(order.id);
-    const ageDays = differenceInDays(new Date(), new Date(order.created_at));
-    const daysLeft = Math.max(7 - ageDays, 0);
-    const expiresSoon = daysLeft <= 2;
-    return (
-      <div className="relative rounded-lg border border-dashed bg-muted/30 p-4 hover:bg-muted/50 transition-colors">
-        <div className="flex items-start justify-between gap-4">
-          <button
-            onClick={() => !isDeleting && navigate(tenantPath(`orders/${order.id}/files`))}
-            disabled={isDeleting}
-            className="flex items-start gap-3 min-w-0 flex-1 text-left"
-          >
-            <div className="rounded-md bg-muted p-2 shrink-0">
-              <FileText className="h-5 w-5 text-muted-foreground" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  Draft – not yet placed
-                </span>
-                <span className="inline-flex items-center gap-1 text-[10px] text-muted-foreground">
-                  <Clock className="h-3 w-3" />
-                  {format(new Date(order.created_at), "dd MMM")} · {ageDays}d old
-                </span>
-                {expiresSoon && (
-                  <span className="inline-flex items-center rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[10px] font-medium text-amber-800">
-                    Expires in {daysLeft}d
-                  </span>
-                )}
-                {order.branch?.name && (
-                  <span className="inline-flex items-center rounded-full border border-border bg-muted/60 px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
-                    📍 {order.branch.name}
-                  </span>
-                )}
-              </div>
-              <p className="mt-1 text-sm font-medium text-foreground truncate">{productLabel}</p>
-              <p className="mt-0.5 text-xs text-muted-foreground">
-                Click to resume configuration
-              </p>
-            </div>
-          </button>
-          <div className="flex items-center gap-1 shrink-0">
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                handleDeleteOrder(order.id);
-              }}
-              disabled={isDeleting}
-              className="h-8 w-8 flex items-center justify-center rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors disabled:opacity-50"
-              title="Delete draft"
-            >
-              {isDeleting ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <Trash2 className="h-4 w-4" />
-              )}
-            </button>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => !isDeleting && navigate(tenantPath(`orders/${order.id}/files`))}
-              disabled={isDeleting}
-            >
-              Resume
-            </Button>
-          </div>
-        </div>
-      </div>
-    );
-  };
+  const UnreadBadge = ({ count }: { count: number }) =>
+    count > 0 ? (
+      <span className="inline-flex items-center gap-1 rounded-full bg-destructive px-2 py-0.5 text-xs font-semibold text-destructive-foreground">
+        <MessageSquare className="h-3 w-3" />
+        {count} new
+      </span>
+    ) : null;
+
+  const head = "h-9 px-4 text-xs font-medium uppercase tracking-wide text-muted-foreground";
+  const cell = "px-4 py-3";
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-foreground">My Orders</h1>
-          <p className="text-sm text-muted-foreground">View and manage all your print orders</p>
-        </div>
-        <Button onClick={() => navigate(tenantPath("orders/new"))} className="w-full sm:w-auto">
-          <Plus className="mr-1 h-4 w-4" />
-          New Order
-        </Button>
-      </div>
-
+    <div className="space-y-5">
+      <PortalHeader
+        title="My Orders"
+        description="Track, pay for and reorder your print orders."
+        actions={
+          <Button size="sm" onClick={() => navigate(tenantPath("orders/new"))}>
+            <Plus className="mr-1.5 h-4 w-4" />
+            New order
+          </Button>
+        }
+      />
 
       {isLoading ? (
-        <div className="space-y-3">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <Skeleton key={i} className="h-20 w-full" />
+        <div className="space-y-2">
+          {Array.from({ length: 5 }).map((_, i) => (
+            <Skeleton key={i} className="h-12 w-full" />
           ))}
         </div>
       ) : (
-        <Tabs defaultValue="placed">
-          <TabsList>
-            <TabsTrigger value="placed">
-              Placed Orders ({placedOrders.length})
-            </TabsTrigger>
-            <TabsTrigger value="drafts">
-              Drafts ({draftOrders.length})
-            </TabsTrigger>
-            <TabsTrigger value="templates">
-              Templates ({(savedOrders.data ?? []).length})
-            </TabsTrigger>
-          </TabsList>
-
-          <TabsContent value="placed" className="space-y-3 mt-4">
-            {placedOrders.length === 0 ? (
-              <div className="rounded-lg border bg-card p-12 text-center">
-                <Package className="h-10 w-10 text-muted-foreground mx-auto mb-3" />
-                <p className="font-medium text-foreground">No orders yet</p>
-                <p className="text-sm text-muted-foreground mt-1">
-                  Start by uploading a file or selecting a product.
-                </p>
-                <Button className="mt-4" onClick={() => navigate(tenantPath("orders/new"))}>
-                  <Plus className="mr-1 h-4 w-4" />
-                  New Order
-                </Button>
-              </div>
-            ) : (
-              placedOrders.map((order: any) => (
-                <PlacedOrderCard key={order.id} order={order} />
-              ))
-            )}
-          </TabsContent>
-
-          <TabsContent value="drafts" className="space-y-3 mt-4">
-            <div className="flex items-start gap-2 rounded-md border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-900">
-              <Info className="h-4 w-4 shrink-0 mt-0.5" />
-              <p>
-                Drafts are automatically deleted after <strong>7 days</strong> to keep your
-                workspace tidy. Place your order to keep it.
-              </p>
+        <Tabs value={tab} onValueChange={(value) => setParam("tab", value)}>
+          <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+            <TabsList>
+              <TabsTrigger value="placed">Placed ({placedOrders.length})</TabsTrigger>
+              <TabsTrigger value="drafts">Drafts ({draftOrders.length})</TabsTrigger>
+              <TabsTrigger value="templates">Templates ({templates.length})</TabsTrigger>
+            </TabsList>
+            <div className="relative w-full md:w-72">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                className="h-9 pl-9"
+                aria-label="Search orders"
+                placeholder="Search order number or product"
+                value={search}
+                onChange={(e) => setParam("q", e.target.value)}
+              />
             </div>
-            {draftOrders.length > 1 && (
-              <div className="flex justify-end">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={handleClearAllDrafts}
-                  className="text-destructive hover:text-destructive"
+          </div>
+
+          <TabsContent value="placed" className="mt-4 space-y-3">
+            {placedOrders.length > 0 && (statusOptions.length > 1 || payOptions.length > 1 || filtered) && (
+              <div className="flex flex-wrap items-center gap-2">
+                <FilterChip active={statusFilter === "all"} onClick={() => setParam("status", "all")}>All</FilterChip>
+                {statusOptions.map((key) => (
+                  <FilterChip key={key} active={statusFilter === key} onClick={() => setParam("status", statusFilter === key ? "all" : key)}>
+                    {CUSTOMER_STATUS_LABEL[key]}
+                  </FilterChip>
+                ))}
+                <Select value={payFilter} onValueChange={(value) => setParam("pay", value)}>
+                  <SelectTrigger className="ml-auto h-8 w-44 text-xs" aria-label="Filter by payment">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Any payment</SelectItem>
+                    {payOptions.map((key) => (
+                      <SelectItem key={key} value={key}>{PAYMENT_LABEL[key]}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+
+            <PortalPanel flush>
+              {placedOrders.length === 0 ? (
+                <PortalEmpty
+                  icon={Package}
+                  title="No orders yet"
+                  action={
+                    <Button size="sm" onClick={() => navigate(tenantPath("orders/new"))}>
+                      <Plus className="mr-1.5 h-4 w-4" />
+                      New order
+                    </Button>
+                  }
                 >
-                  <Trash2 className="mr-1 h-3.5 w-3.5" />
-                  Clear All Drafts
-                </Button>
-              </div>
-            )}
-            {draftOrders.length === 0 ? (
-              <div className="rounded-lg border border-dashed bg-muted/20 p-12 text-center">
-                <FileText className="h-10 w-10 text-muted-foreground mx-auto mb-3" />
-                <p className="font-medium text-foreground">No drafts in progress</p>
-                <p className="text-sm text-muted-foreground mt-1">
-                  Drafts appear here while you're configuring an order.
-                </p>
-              </div>
-            ) : (
-              draftOrders.map((order: any) => <DraftCard key={order.id} order={order} />)
-            )}
+                  Start by uploading a file or selecting a product.
+                </PortalEmpty>
+              ) : shownPlaced.length === 0 ? (
+                <PortalEmpty icon={Search} title="No orders match" action={<Button size="sm" variant="outline" onClick={clearFilters}>Clear filters</Button>}>
+                  Try a different search or filter.
+                </PortalEmpty>
+              ) : (
+                <>
+                  {/* Desktop: scannable table */}
+                  <div className="hidden md:block">
+                    <Table>
+                      <TableHeader>
+                        <TableRow className="hover:bg-transparent">
+                          <TableHead className={head}>Order</TableHead>
+                          <TableHead className={head}>Placed</TableHead>
+                          <TableHead className={head}>Items</TableHead>
+                          <TableHead className={cn(head, "text-right")}>Copies</TableHead>
+                          <TableHead className={cn(head, "text-right")}>Total</TableHead>
+                          <TableHead className={head}>Payment</TableHead>
+                          <TableHead className={head}>Status</TableHead>
+                          <TableHead className={cn(head, "w-10")}><span className="sr-only">Open</span></TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {shownPlaced.map((order: any) => {
+                          const d = describe(order);
+                          return (
+                            <TableRow
+                              key={order.id}
+                              className={cn("cursor-pointer", d.unread > 0 && "bg-destructive/5")}
+                              onClick={() => navigate(tenantPath(`orders/${order.id}`))}
+                            >
+                              <TableCell className={cell}>
+                                <div className="flex items-center gap-2">
+                                  <Link
+                                    to={tenantPath(`orders/${order.id}`)}
+                                    onClick={(e) => e.stopPropagation()}
+                                    className="font-mono text-sm font-semibold text-foreground hover:text-primary hover:underline"
+                                  >
+                                    {order.order_number}
+                                  </Link>
+                                  <UnreadBadge count={d.unread} />
+                                </div>
+                              </TableCell>
+                              <TableCell className={cn(cell, "whitespace-nowrap text-muted-foreground")}>{d.placed}</TableCell>
+                              <TableCell className={cn(cell, "max-w-[22rem]")}>
+                                <p className="truncate text-foreground">
+                                  {d.first}
+                                  {d.more > 0 && <span className="text-muted-foreground"> +{d.more} more</span>}
+                                </p>
+                                {order.branch?.name && <p className="truncate text-xs text-muted-foreground">{order.branch.name}</p>}
+                              </TableCell>
+                              <TableCell className={cn(cell, "text-right tabular-nums")}>{d.copies}</TableCell>
+                              <TableCell className={cn(cell, "whitespace-nowrap text-right font-medium tabular-nums")}>{d.total}</TableCell>
+                              <TableCell className={cell}><StatusPill {...d.payment} /></TableCell>
+                              <TableCell className={cell}><StatusPill {...d.status} /></TableCell>
+                              <TableCell className={cn(cell, "text-muted-foreground")}><ChevronRight className="h-4 w-4" /></TableCell>
+                            </TableRow>
+                          );
+                        })}
+                      </TableBody>
+                    </Table>
+                  </div>
+
+                  {/* Phone: compact rows */}
+                  <ul className="divide-y divide-border md:hidden">
+                    {shownPlaced.map((order: any) => {
+                      const d = describe(order);
+                      return (
+                        <li key={order.id}>
+                          <Link to={tenantPath(`orders/${order.id}`)} className={cn("block px-4 py-3 active:bg-muted/50", d.unread > 0 && "bg-destructive/5")}>
+                            <div className="flex items-center justify-between gap-3">
+                              <span className="font-mono text-sm font-semibold text-foreground">{order.order_number}</span>
+                              <span className="text-sm font-medium tabular-nums text-foreground">{d.total}</span>
+                            </div>
+                            <p className="mt-0.5 truncate text-sm text-muted-foreground">
+                              {d.first}{d.more > 0 && ` +${d.more} more`}
+                            </p>
+                            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                              <StatusPill {...d.status} />
+                              <StatusPill {...d.payment} />
+                              <UnreadBadge count={d.unread} />
+                              <span className="ml-auto text-xs text-muted-foreground">{d.placed}</span>
+                            </div>
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </>
+              )}
+            </PortalPanel>
           </TabsContent>
 
-          <TabsContent value="templates" className="space-y-3 mt-4">
-            {(savedOrders.data ?? []).length === 0 ? (
-              <div className="rounded-lg border border-dashed bg-muted/20 p-12 text-center">
-                <Bookmark className="h-10 w-10 text-muted-foreground mx-auto mb-3" />
-                <p className="font-medium text-foreground">No saved templates yet</p>
-                <p className="text-sm text-muted-foreground mt-1">
-                  Open any placed order and choose "Save as template" to re-order it later in one click.
-                </p>
-              </div>
-            ) : (
-              (savedOrders.data ?? []).map((tpl: any) => (
-                <div key={tpl.id} className="flex items-center justify-between gap-3 rounded-lg border bg-card p-4">
-                  <div className="flex items-start gap-3 min-w-0">
-                    <div className="rounded-md bg-primary/10 p-2 shrink-0">
-                      <Bookmark className="h-5 w-5 text-primary" />
-                    </div>
-                    <div className="min-w-0">
-                      <p className="font-medium text-foreground truncate">{tpl.name}</p>
-                      <p className="text-xs text-muted-foreground">
-                        Saved {format(new Date(tpl.created_at), "dd MMM yyyy")}
-                        {tpl.snapshot?.order_number && ` · from ${tpl.snapshot.order_number}`}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      disabled={!tpl.source_order_id}
-                      onClick={() => tpl.source_order_id && handleReorder(tpl.source_order_id)}
-                    >
-                      <Repeat className="h-3.5 w-3.5 mr-1.5" />
-                      Re-order
+          <TabsContent value="drafts" className="mt-4">
+            <PortalPanel
+              flush
+              title="Drafts in progress"
+              actions={
+                <div className="flex items-center gap-3">
+                  <span className="hidden text-xs text-muted-foreground sm:inline">Drafts are deleted automatically after 7 days.</span>
+                  {draftOrders.length > 1 && (
+                    <Button variant="ghost" size="sm" onClick={handleClearAllDrafts} className="h-7 text-destructive hover:text-destructive">
+                      <Trash2 className="mr-1 h-3.5 w-3.5" />
+                      Clear all
                     </Button>
-                    <button
-                      onClick={() => {
-                        if (window.confirm(`Delete template "${tpl.name}"?`)) {
-                          savedOrders.remove.mutate(tpl.id);
-                        }
-                      }}
-                      className="h-8 w-8 flex items-center justify-center rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
-                      title="Delete template"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  </div>
+                  )}
                 </div>
-              ))
-            )}
+              }
+            >
+              {shownDrafts.length === 0 ? (
+                <PortalEmpty icon={FileText} title={needle ? "No drafts match" : "No drafts in progress"}>
+                  Drafts appear here while you're configuring an order.
+                </PortalEmpty>
+              ) : (
+                <ul className="divide-y divide-border">
+                  {shownDrafts.map((order: any) => {
+                    const item = order.order_items?.[0];
+                    const isDeleting = deletingIds.has(order.id);
+                    const ageDays = differenceInDays(new Date(), new Date(order.created_at));
+                    const daysLeft = Math.max(7 - ageDays, 0);
+                    return (
+                      <li key={order.id} className="flex items-center gap-3 px-4 py-2.5">
+                        <button
+                          type="button"
+                          disabled={isDeleting}
+                          onClick={() => navigate(tenantPath(`orders/${order.id}/files`))}
+                          className="min-w-0 flex-1 text-left"
+                        >
+                          <p className="truncate text-sm font-medium text-foreground">{item?.title || "Untitled draft"}</p>
+                          <p className="text-xs text-muted-foreground">
+                            Started {format(new Date(order.created_at), "dd MMM")}
+                            {order.branch?.name ? ` · ${order.branch.name}` : ""}
+                            {" · "}
+                            <span className={cn(daysLeft <= 2 && "font-medium text-amber-700")}>
+                              {daysLeft === 0 ? "expires today" : `expires in ${daysLeft} day${daysLeft === 1 ? "" : "s"}`}
+                            </span>
+                          </p>
+                        </button>
+                        <Button size="sm" variant="outline" className="h-8" disabled={isDeleting} onClick={() => navigate(tenantPath(`orders/${order.id}/files`))}>
+                          Resume
+                        </Button>
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                          aria-label={`Delete draft ${item?.title || ""}`.trim()}
+                          disabled={isDeleting}
+                          onClick={() => handleDeleteOrder(order.id)}
+                        >
+                          {isDeleting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
+                        </Button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </PortalPanel>
+          </TabsContent>
+
+          <TabsContent value="templates" className="mt-4">
+            <PortalPanel flush title="Saved templates">
+              {shownTemplates.length === 0 ? (
+                <PortalEmpty icon={Bookmark} title={needle ? "No templates match" : "No saved templates yet"}>
+                  Open any placed order and choose "Save as template" to reorder it later in one click.
+                </PortalEmpty>
+              ) : (
+                <ul className="divide-y divide-border">
+                  {shownTemplates.map((tpl: any) => (
+                    <li key={tpl.id} className="flex items-center gap-3 px-4 py-2.5">
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-medium text-foreground">{tpl.name}</p>
+                        <p className="text-xs text-muted-foreground">
+                          Saved {format(new Date(tpl.created_at), "dd MMM yyyy")}
+                          {tpl.snapshot?.order_number && ` · from ${tpl.snapshot.order_number}`}
+                        </p>
+                      </div>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="h-8"
+                        disabled={!tpl.source_order_id}
+                        onClick={() => tpl.source_order_id && handleReorder(tpl.source_order_id)}
+                      >
+                        <Repeat className="mr-1.5 h-3.5 w-3.5" />
+                        Reorder
+                      </Button>
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                        aria-label={`Delete template ${tpl.name}`}
+                        onClick={() => {
+                          if (window.confirm(`Delete template "${tpl.name}"?`)) savedOrders.remove.mutate(tpl.id);
+                        }}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </PortalPanel>
           </TabsContent>
         </Tabs>
       )}

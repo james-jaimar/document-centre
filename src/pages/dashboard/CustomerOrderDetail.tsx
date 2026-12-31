@@ -4,8 +4,6 @@ import { useNavigate, useParams } from "react-router-dom";
 import { useOrderDetail } from "@/hooks/useOrders";
 import { useTenantContext } from "@/hooks/useTenantContext";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   ArrowLeft,
@@ -49,63 +47,15 @@ import { useCustomerSavedOrders } from "@/hooks/useCustomerSavedOrders";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { X, Repeat, Bookmark } from "lucide-react";
+import { Repeat, Bookmark, ChevronDown } from "lucide-react";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { jobStatusPill, paymentPill, statusPill } from "@/lib/orders/customerStatus";
+import { InfoRow, PortalHeader, PortalPanel, SpecRow, StatusPill } from "@/components/customer/portal/PortalUI";
 
 
-const CUSTOMER_STATUS_LABEL: Record<string, string> = {
-  awaiting_payment: "Awaiting Payment",
-  in_production: "In Production",
-  on_hold: "On Hold",
-  proof_pending: "Proof Pending",
-  ready: "Ready",
-  completed: "Completed",
-  cancelled: "Cancelled",
-  dispatched: "Dispatched",
-};
-
-const CUSTOMER_STATUS_COLOR: Record<string, string> = {
-  awaiting_payment: "bg-amber-100 text-amber-800 border-amber-200",
-  in_production: "bg-blue-100 text-blue-800 border-blue-200",
-  on_hold: "bg-red-100 text-red-800 border-red-200",
-  proof_pending: "bg-purple-100 text-purple-800 border-purple-200",
-  ready: "bg-green-100 text-green-800 border-green-200",
-  completed: "bg-emerald-100 text-emerald-800 border-emerald-200",
-  cancelled: "bg-gray-100 text-gray-800 border-gray-200",
-  dispatched: "bg-sky-100 text-sky-800 border-sky-200",
-};
-
-const PAYMENT_LABEL: Record<string, string> = {
-  unpaid: "Unpaid",
-  part_paid: "Part Paid",
-  paid: "Paid",
-  refunded: "Refunded",
-  failed: "Payment Failed",
-  requested: "Payment Requested",
-  on_account: "On Account · 30d",
-};
-
-const PAYMENT_COLOR: Record<string, string> = {
-  unpaid: "bg-red-100 text-red-700 border-red-200",
-  part_paid: "bg-amber-100 text-amber-800 border-amber-200",
-  paid: "bg-green-100 text-green-700 border-green-200",
-  refunded: "bg-gray-100 text-gray-700 border-gray-200",
-  failed: "bg-red-100 text-red-700 border-red-200",
-  requested: "bg-amber-100 text-amber-800 border-amber-200",
-  on_account: "bg-sky-100 text-sky-800 border-sky-200",
-};
-
-const JOB_STATUS_LABEL: Record<string, string> = {
-  awaiting_payment: "Awaiting Payment",
-  in_production: "In Production",
-  on_hold: "On Hold",
-  proof_pending: "Proof Pending",
-  ready: "Ready for Collection",
-  completed: "Completed",
-  cancelled: "Cancelled",
-};
 
 import { formatPrice } from "@/lib/formatCurrency";
-import { ManageOrderPanel } from "@/components/customer/ManageOrderPanel";
+import { ManageOrderActions, ManageOrderNote } from "@/components/customer/ManageOrderActions";
 import { buildPreviewFallback, chosenPageSizeMm, sourceDocumentsForJob } from "@/lib/orders/previewFallbacks";
 
 
@@ -122,7 +72,7 @@ const CustomerOrderDetail = () => {
   const { id } = useParams<{ id: string }>();
   const { data: consignments = [] } = useOrderConsignments(id);
   const isSplitDelivery = consignments.length > 0;
-  const { slug, tenantPath } = useTenantSlug();
+  const { tenantPath } = useTenantSlug();
   const navigate = useNavigate();
   const { tenantId } = useTenantContext();
   const { data, isLoading, error } = useOrderDetail(id);
@@ -314,180 +264,139 @@ const CustomerOrderDetail = () => {
   const isCollection = order.fulfillment_type === "collection" || (!delivery && !!branch);
   const fulfilmentMethod = isCollection ? "Collection" : delivery ? "Delivery" : billing ? "Collection" : "—";
 
+  const currency = (order.currency as string | undefined) ?? "ZAR";
+  const payKey = resolveDisplayPaymentStatus(order);
+  const onAccount = payKey === "on_account";
+  const canPay = order.amount_due > 0 && !onAccount;
+  const placedAt = new Date(order.submitted_at || order.created_at);
+  const purgeDate = order.submitted_at ? new Date(order.submitted_at) : null;
+  if (purgeDate) purgeDate.setMonth(purgeDate.getMonth() + 12);
+  const addressBlock = "rounded-lg border border-border bg-muted/30 p-3 text-sm";
+
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center gap-3 flex-wrap">
-        <Button variant="ghost" size="icon" onClick={() => navigate(tenantPath("orders"))}>
-          <ArrowLeft className="h-4 w-4" />
-        </Button>
-        <div className="flex-1 min-w-0">
-          <h1 className="text-2xl font-bold text-foreground">
-            Order {order.order_number || order.id.slice(0, 8)}
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Placed {format(new Date(order.submitted_at || order.created_at), "dd MMM yyyy 'at' HH:mm")}
-          </p>
-          {order.submitted_at && (() => {
-            const purgeDate = new Date(order.submitted_at);
-            purgeDate.setMonth(purgeDate.getMonth() + 12);
-            return (
-              <p className="text-xs text-muted-foreground/80 mt-0.5">
-                Source files retained until {format(purgeDate, "dd MMM yyyy")}
-              </p>
-            );
-          })()}
-        </div>
-        <div className="flex items-center gap-2 flex-wrap">
-          <span
-            className={cn(
-              "inline-flex items-center rounded-full border px-3 py-1 text-sm font-medium",
-              CUSTOMER_STATUS_COLOR[order.customer_status] || "bg-muted text-muted-foreground"
+    <div className="space-y-5">
+      {/* One slim bar: where you are, what state it's in, what you can do */}
+      <PortalHeader
+        leading={
+          <Button variant="outline" size="icon" className="h-9 w-9" aria-label="Back to orders" onClick={() => navigate(tenantPath("orders"))}>
+            <ArrowLeft className="h-4 w-4" />
+          </Button>
+        }
+        title={<>Order <span className="font-mono">{order.order_number || order.id.slice(0, 8)}</span></>}
+        meta={
+          <>
+            <StatusPill {...statusPill(order.customer_status)} />
+            <StatusPill {...paymentPill(payKey)} />
+          </>
+        }
+        description={`Placed ${format(placedAt, "dd MMM yyyy 'at' HH:mm")}`}
+        actions={
+          <>
+            {canPay && (
+              <Button size="sm" onClick={handlePayNow}>
+                <CreditCard className="mr-1.5 h-3.5 w-3.5" />
+                Pay now
+              </Button>
             )}
-          >
-            {CUSTOMER_STATUS_LABEL[order.customer_status] || order.customer_status}
-          </span>
-          <span
-            className={cn(
-              "inline-flex items-center rounded-full border px-3 py-1 text-sm font-medium",
-              PAYMENT_COLOR[resolveDisplayPaymentStatus(order)] || "bg-muted text-muted-foreground"
-            )}
-          >
-            {PAYMENT_LABEL[resolveDisplayPaymentStatus(order)] || order.payment_status}
-          </span>
-        </div>
-      </div>
-
-      {/* Customer actions */}
-      <div className="flex flex-wrap gap-2">
-        <Button size="sm" variant="outline" onClick={handleReorder}>
-          <Repeat className="h-3.5 w-3.5 mr-1.5" />
-          Reorder
-        </Button>
-        <Button size="sm" variant="outline" onClick={() => setSaveTemplateOpen(true)}>
-          <Bookmark className="h-3.5 w-3.5 mr-1.5" />
-          Save as template
-        </Button>
-        {(order.po_number || order.cost_centre) && (
-          <div className="ml-auto flex items-center gap-2 text-xs text-muted-foreground">
-            {order.po_number && <span>PO: <strong className="text-foreground">{order.po_number}</strong></span>}
-            {order.cost_centre && <span>Cost Centre: <strong className="text-foreground">{order.cost_centre}</strong></span>}
-          </div>
-        )}
-      </div>
-
-      <ManageOrderPanel
-        order={order}
-        jobs={jobs as any}
-        onAfterChange={() => queryClient.invalidateQueries({ queryKey: ["order-detail", id] })}
+            <Button size="sm" variant="outline" onClick={handleReorder}>
+              <Repeat className="mr-1.5 h-3.5 w-3.5" />
+              Reorder
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => setSaveTemplateOpen(true)}>
+              <Bookmark className="mr-1.5 h-3.5 w-3.5" />
+              Save as template
+            </Button>
+            <ManageOrderActions
+              order={order}
+              jobs={jobs as any}
+              onAfterChange={() => queryClient.invalidateQueries({ queryKey: ["order-detail", id] })}
+            />
+          </>
+        }
       />
 
+      <ManageOrderNote order={order} jobs={jobs as any} />
 
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Main content */}
-        <div className="lg:col-span-2 space-y-6">
-          {/* Items with full spec */}
-          <div className="rounded-lg border bg-card">
-            <div className="px-5 py-4 border-b">
-              <h2 className="font-semibold text-foreground flex items-center gap-2">
-                <Package className="h-4 w-4" /> Items
-              </h2>
-            </div>
-            <div className="divide-y">
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[300px_minmax(0,1fr)_340px]">
+        {/* Middle: what was ordered */}
+        <div className="min-w-0 xl:col-start-2 xl:row-start-1">
+          <PortalPanel flush icon={Package} title={`Your items (${jobs.length})`}>
+            <div className="divide-y divide-border">
               {jobs.length === 0 ? (
-                <div className="px-5 py-8 text-center text-sm text-muted-foreground">
-                  No items in this order
-                </div>
+                <p className="px-4 py-8 text-center text-sm text-muted-foreground">No items in this order</p>
               ) : (
                 jobs.map((job: any) => {
                   const config = (job.configuration as any) || {};
                   const summary = config.summary || {};
                   const sections = (config.sections as any[]) || [];
                   const jobDocs = visibleDocs.filter((d: any) => d.job_id === job.id);
+                  const isPhotoPrints = !!config.photo_prints || job.product_category === "photo-prints";
 
-                  // Collect summary chips (label/value pairs)
-                  const summaryChips: { label: string; value: string }[] = [];
+                  const summarySpecs: { label: string; value: string }[] = [];
                   for (let i = 1; i <= 6; i++) {
                     const label = summary[`primary_spec_${i}_label`];
                     const value = summary[`primary_spec_${i}_value`];
-                    if (label && value) summaryChips.push({ label, value });
+                    if (label && value) summarySpecs.push({ label, value });
                   }
+                  const hasPreview = (config.preview?.thumbnails ?? []).some((t: string) => !!t) || config.perfect_bound_cover;
+                  const canSaveToShelf = Array.isArray(config.merge_directives) && config.merge_directives.length > 0 && job.customer_job_status !== "cancelled";
 
                   return (
-                    <div key={job.id} className="px-5 py-4 space-y-3">
-                      <div className="flex items-start justify-between gap-4">
-                        <div className="space-y-1 min-w-0">
-                          <p className="font-medium text-foreground">{job.product_name}</p>
-                          {job.job_name && (
-                            <p className="text-sm text-muted-foreground">{job.job_name}</p>
-                          )}
-                          <p className="text-xs text-muted-foreground">
-                            Qty: {job.quantity}
-                            {job.unit_label ? ` ${job.unit_label}` : ""}
-                          </p>
-                          <div className="flex flex-wrap items-center gap-2">
-                            {((config.preview?.thumbnails ?? []).some((t: string) => !!t) || config.perfect_bound_cover) && (
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                className="mt-2 h-7 text-xs"
-                                onClick={() => { setPreviewMode("cover"); setPreviewJob(job); }}
-                              >
-                                <Eye className="h-3.5 w-3.5 mr-1.5" />
-                                {config.perfect_bound_cover ? "View Book" : "View Preview"}
-                              </Button>
-                            )}
-                            {Array.isArray(config.merge_directives) && config.merge_directives.length > 0 && job.customer_job_status !== "cancelled" && (
-                              <BookshelfSaveButton orderJobId={job.id} name={job.job_name || job.product_name} className="mt-2 h-7 gap-1.5 text-xs" />
-                            )}
-                          </div>
+                    <article key={job.id} className="space-y-3 px-4 py-4">
+                      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+                        <div className="min-w-0">
+                          <h3 className="text-sm font-semibold text-foreground">{job.job_name || job.product_name}</h3>
+                          {job.job_name && <p className="text-xs text-muted-foreground">{job.product_name}</p>}
                         </div>
-                        <div className="text-right shrink-0">
-                          <p className="font-semibold text-foreground">{fmt(job.gross_price)}</p>
-                          <Badge variant="outline" className="text-[10px] mt-1">
-                            {JOB_STATUS_LABEL[job.customer_job_status] ||
-                              job.customer_job_status?.replace(/_/g, " ")}
-                          </Badge>
+                        <div className="flex items-center gap-3">
+                          <StatusPill {...jobStatusPill(job.customer_job_status)} />
+                          <p className="text-sm font-semibold tabular-nums text-foreground">{fmt(job.gross_price, currency)}</p>
                         </div>
                       </div>
 
-                      {/* Summary spec chips */}
-                      {summaryChips.length > 0 && (
-                        <div className="flex flex-wrap gap-1.5">
-                          {summaryChips.map((chip, i) => (
-                            <span
-                              key={i}
-                              className="inline-flex items-center gap-1 rounded-md border bg-muted/40 px-2 py-1 text-[11px]"
-                            >
-                              <span className="text-muted-foreground">{chip.label}:</span>
-                              <span className="font-medium text-foreground">{chip.value}</span>
-                            </span>
-                          ))}
+                      <dl className="grid gap-x-8 sm:grid-cols-2">
+                        <SpecRow label="Quantity">
+                          {job.quantity}
+                          {job.unit_label ? ` ${job.unit_label}` : ""}
+                        </SpecRow>
+                        {summarySpecs.map((spec, i) => (
+                          <SpecRow key={i} label={spec.label}>{spec.value}</SpecRow>
+                        ))}
+                      </dl>
+
+                      {(hasPreview || canSaveToShelf) && (
+                        <div className="flex flex-wrap items-center gap-2">
+                          {hasPreview && (
+                            <Button variant="outline" size="sm" className="h-8" onClick={() => { setPreviewMode("cover"); setPreviewJob(job); }}>
+                              <Eye className="mr-1.5 h-3.5 w-3.5" />
+                              {config.perfect_bound_cover ? "View book" : "View preview"}
+                            </Button>
+                          )}
+                          {canSaveToShelf && (
+                            <BookshelfSaveButton orderJobId={job.id} name={job.job_name || job.product_name} className="h-8 gap-1.5 px-3 text-sm" />
+                          )}
                         </div>
                       )}
 
-                      {/* Detailed sections */}
                       {sections.length > 0 && (
-                        <div className="rounded-md border bg-muted/20 p-3 space-y-3">
-                          {sections.map((sec: any, idx: number) => (
-                            <div key={idx}>
-                              <p className="text-xs font-semibold text-foreground mb-1.5">
-                                {sec.title}
-                              </p>
-                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1">
-                                {(sec.items || []).map((item: any, i: number) => (
-                                  <div key={i} className="flex items-baseline justify-between gap-2 text-xs">
-                                    <span className="text-muted-foreground">{item.label}</span>
-                                    <span className="text-foreground font-medium text-right">
-                                      {item.value}
-                                    </span>
-                                  </div>
-                                ))}
+                        <Collapsible>
+                          <CollapsibleTrigger className="group inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                            Full specification
+                            <ChevronDown className="h-4 w-4 transition-transform group-data-[state=open]:rotate-180" />
+                          </CollapsibleTrigger>
+                          <CollapsibleContent className="mt-2 space-y-3 border-t border-border pt-3">
+                            {sections.map((sec: any, idx: number) => (
+                              <div key={idx}>
+                                <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{sec.title}</p>
+                                <dl className="grid gap-x-8 sm:grid-cols-2">
+                                  {(sec.items || []).map((item: any, i: number) => (
+                                    <SpecRow key={i} label={item.label}>{item.value}</SpecRow>
+                                  ))}
+                                </dl>
                               </div>
-                            </div>
-                          ))}
-                        </div>
+                            ))}
+                          </CollapsibleContent>
+                        </Collapsible>
                       )}
 
                       {/* Templated / supplied artwork — same proof the admin sees */}
@@ -499,47 +408,34 @@ const CustomerOrderDetail = () => {
                         />
                       )}
 
-                      {/* Photo Prints — visual tile grid (same component as admin) */}
-                      {(config.photo_prints || job.product_category === "photo-prints") && (
-                        <PhotoPrintsAdminGallery photoPrints={config.photo_prints} />
-                      )}
+                      {isPhotoPrints && <PhotoPrintsAdminGallery photoPrints={config.photo_prints} />}
 
-
-                      {/* Files for this job — hidden for photo prints (gallery shows them visually) */}
-                      {jobDocs.length > 0 && !config.photo_prints && job.product_category !== "photo-prints" && (
-                        <div className="space-y-1.5">
-                          <p className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                            <FileText className="h-3.5 w-3.5" /> Files
-                          </p>
-                          <ul className="space-y-1">
+                      {jobDocs.length > 0 && !isPhotoPrints && (
+                        <div>
+                          <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Files</p>
+                          <ul className="divide-y divide-border rounded-lg border border-border">
                             {jobDocs.map((doc: any) => (
-                              <li
-                                key={doc.id}
-                                className="flex items-center justify-between rounded-md border bg-card px-2.5 py-1.5 text-xs"
-                              >
-                                <div className="flex items-center gap-2 min-w-0">
-                                  <FileText className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                              <li key={doc.id} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
+                                <div className="flex min-w-0 items-center gap-2">
+                                  <FileText className="h-4 w-4 shrink-0 text-muted-foreground" />
                                   <span className="truncate">{doc.file_name}</span>
                                   {doc.file_size_bytes && (
-                                    <span className="text-muted-foreground">
-                                      · {formatBytes(doc.file_size_bytes)}
-                                    </span>
+                                    <span className="shrink-0 text-xs text-muted-foreground">{formatBytes(doc.file_size_bytes)}</span>
                                   )}
                                 </div>
-                                {(doc.storage_bucket && doc.storage_path) && (
+                                {doc.storage_bucket && doc.storage_path && (
                                   <button
                                     onClick={async () => {
                                       const { downloadDocument } = await import("@/lib/orders/mutations");
                                       try {
                                         await downloadDocument(doc.id, doc.file_name);
                                       } catch (e: any) {
-                                        const { toast } = await import("sonner");
                                         toast.error(e.message);
                                       }
                                     }}
-                                    className="text-primary hover:underline flex items-center gap-1"
+                                    className="flex shrink-0 items-center gap-1 text-sm text-primary hover:underline"
                                   >
-                                    <Download className="h-3 w-3" />
+                                    <Download className="h-3.5 w-3.5" />
                                     Download
                                   </button>
                                 )}
@@ -548,251 +444,167 @@ const CustomerOrderDetail = () => {
                           </ul>
                         </div>
                       )}
-                    </div>
+                    </article>
                   );
                 })
               )}
             </div>
-          </div>
+          </PortalPanel>
+        </div>
 
-          {/* Fulfilment */}
-          <div className="rounded-lg border bg-card">
-            <div className="px-5 py-4 border-b">
-              <h2 className="font-semibold text-foreground flex items-center gap-2">
-                <Truck className="h-4 w-4" /> Fulfilment
-              </h2>
-            </div>
-            <div className="px-5 py-4 space-y-3 text-sm">
-              <div className="flex flex-wrap gap-x-6 gap-y-1.5">
-                <div>
-                  <span className="text-xs text-muted-foreground">Method</span>
-                  <p className="font-medium">{fulfilmentMethod}</p>
-                </div>
-                {order.date_required && (
-                  <div>
-                    <span className="text-xs text-muted-foreground flex items-center gap-1">
-                      <Calendar className="h-3 w-3" /> Required by
-                    </span>
-                    <p className="font-medium">
-                      {format(new Date(order.date_required), "dd MMM yyyy")}
-                    </p>
-                  </div>
-                )}
-                {order.turnaround_time_text && (
-                  <div>
-                    <span className="text-xs text-muted-foreground">Turnaround</span>
-                    <p className="font-medium">{order.turnaround_time_text}</p>
-                  </div>
-                )}
+        {/* Left: the order at a glance */}
+        <div className="min-w-0 space-y-4 xl:col-start-1 xl:row-start-1">
+          <PortalPanel icon={Receipt} title="Order summary" bodyClassName="py-2.5">
+            <dl className="divide-y divide-border/60">
+              <InfoRow label="Order number"><span className="font-mono">{order.order_number || order.id.slice(0, 8)}</span></InfoRow>
+              <InfoRow label="Placed">{format(placedAt, "dd MMM yyyy, HH:mm")}</InfoRow>
+              <InfoRow label="Fulfilment">{fulfilmentMethod}</InfoRow>
+              {order.date_required && (
+                <InfoRow label={<span className="inline-flex items-center gap-1"><Calendar className="h-3.5 w-3.5" />Required by</span>}>
+                  {format(new Date(order.date_required), "dd MMM yyyy")}
+                </InfoRow>
+              )}
+              {order.turnaround_time_text && <InfoRow label="Turnaround">{order.turnaround_time_text}</InfoRow>}
+              {order.po_number && <InfoRow label="PO number">{order.po_number}</InfoRow>}
+              {order.cost_centre && <InfoRow label="Cost centre">{order.cost_centre}</InfoRow>}
+              {branch?.name && <InfoRow label="Branch">{branch.name}</InfoRow>}
+              {purgeDate && <InfoRow label="Files kept until">{format(purgeDate, "dd MMM yyyy")}</InfoRow>}
+            </dl>
+          </PortalPanel>
+
+          <PortalPanel icon={CreditCard} title="Payment" bodyClassName="py-2.5">
+            <dl>
+              <InfoRow label="Subtotal"><span className="font-normal tabular-nums">{fmt(order.subtotal, currency)}</span></InfoRow>
+              {order.delivery_amount > 0 && (
+                <InfoRow label="Delivery"><span className="font-normal tabular-nums">{fmt(order.delivery_amount, currency)}</span></InfoRow>
+              )}
+              {order.discount_amount > 0 && (
+                <InfoRow label="Discount"><span className="font-normal tabular-nums text-emerald-700">-{fmt(order.discount_amount, currency)}</span></InfoRow>
+              )}
+              {Number(order.vat_amount) > 0 && (
+                <InfoRow label="VAT"><span className="font-normal tabular-nums">{fmt(order.vat_amount, currency)}</span></InfoRow>
+              )}
+              <InfoRow label={<span className="font-semibold text-foreground">Total</span>} className="mt-1 border-t border-border pt-2.5">
+                <span className="text-base font-semibold tabular-nums">{fmt(order.total_amount, currency)}</span>
+              </InfoRow>
+              {payments.map((p: any) => (
+                <InfoRow key={p.id} label={<>Paid ({p.provider}){p.paid_at ? ` · ${format(new Date(p.paid_at), "dd MMM")}` : ""}</>} className="text-xs">
+                  <span className="font-normal tabular-nums text-emerald-700">{fmt(p.amount, currency)}</span>
+                </InfoRow>
+              ))}
+              <InfoRow label={<span className="font-semibold text-foreground">{onAccount ? "Charged to account" : "Amount due"}</span>}>
+                <span className={cn("font-semibold tabular-nums", onAccount ? "text-sky-700" : order.amount_due > 0 ? "text-destructive" : "text-emerald-700")}>
+                  {fmt(order.amount_due, currency)}
+                </span>
+              </InfoRow>
+            </dl>
+            {onAccount && (
+              <p className="pb-1.5 pt-2 text-xs text-muted-foreground">
+                Charged to your trade account on 30-day terms — it will appear on your monthly statement. No payment needed now.
+              </p>
+            )}
+            {canPay && (
+              <Button size="sm" onClick={handlePayNow} className="mb-1.5 mt-2 w-full">
+                <CreditCard className="mr-1.5 h-3.5 w-3.5" />
+                Pay now
+              </Button>
+            )}
+          </PortalPanel>
+
+          <PortalPanel icon={Truck} title={isCollection ? "Collection" : "Delivery"} bodyClassName="space-y-3">
+            {isSplitDelivery && <ConsignmentTracking orderId={order.id} />}
+
+            {delivery && !isSplitDelivery && (
+              <div className={addressBlock}>
+                <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Ship to</p>
+                {delivery.contact_name && <p className="font-medium">{delivery.contact_name}</p>}
+                {delivery.company_name && <p>{delivery.company_name}</p>}
+                {delivery.line1 && <p>{delivery.line1}</p>}
+                {delivery.line2 && <p>{delivery.line2}</p>}
+                {(delivery.suburb || delivery.city) && <p>{[delivery.suburb, delivery.city].filter(Boolean).join(", ")}</p>}
+                {(delivery.postal_code || delivery.province) && <p>{[delivery.postal_code, delivery.province].filter(Boolean).join(" ")}</p>}
+                {delivery.phone && <p className="mt-1 text-muted-foreground">{delivery.phone}</p>}
+                {delivery.instructions && <p className="mt-1 italic text-muted-foreground">Instructions: {delivery.instructions}</p>}
               </div>
+            )}
 
-              {isSplitDelivery && <ConsignmentTracking orderId={order.id} />}
-
-              {delivery && !isSplitDelivery && (
-                <div className="rounded-md border bg-muted/20 p-3">
-                  <p className="text-xs font-semibold text-foreground mb-1.5">Ship to</p>
-                  <div className="text-xs space-y-0.5">
-                    {delivery.contact_name && <p className="font-medium">{delivery.contact_name}</p>}
-                    {delivery.company_name && <p>{delivery.company_name}</p>}
-                    {delivery.line1 && <p>{delivery.line1}</p>}
-                    {delivery.line2 && <p>{delivery.line2}</p>}
-                    {(delivery.suburb || delivery.city) && (
-                      <p>{[delivery.suburb, delivery.city].filter(Boolean).join(", ")}</p>
-                    )}
-                    {(delivery.postal_code || delivery.province) && (
-                      <p>{[delivery.postal_code, delivery.province].filter(Boolean).join(" ")}</p>
-                    )}
-                    {delivery.phone && <p className="text-muted-foreground mt-1">{delivery.phone}</p>}
-                    {delivery.instructions && (
-                      <p className="text-muted-foreground italic mt-1">
-                        Instructions: {delivery.instructions}
-                      </p>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              {isCollection && branch && (
-                <div className="rounded-md border bg-muted/20 p-3">
-                  <p className="text-xs font-semibold text-foreground mb-1.5">Collect from</p>
-                  <div className="text-xs space-y-0.5">
-                    <p className="font-medium">{branch.name}</p>
-                    {branch.address && <p>{branch.address}</p>}
-                    {branch.city && <p>{branch.city}</p>}
-                    {(branch.postal_code || branch.province) && (
-                      <p>{[branch.postal_code, branch.province].filter(Boolean).join(" ")}</p>
-                    )}
-                    {branch.phone && <p className="text-muted-foreground mt-1">{branch.phone}</p>}
-                    {branch.email && <p className="text-muted-foreground">{branch.email}</p>}
-                  </div>
-                  <p className="text-xs text-muted-foreground mt-2">
-                    Your store will contact you when this order is ready for collection.
-                  </p>
-                </div>
-              )}
-
-              {isCollection && !branch && (
-                <div className="rounded-md border bg-muted/20 p-3">
-                  <p className="text-xs font-semibold text-foreground mb-1.5">Collection from store</p>
-                  <p className="text-xs text-muted-foreground">
-                    Your store will contact you when this order is ready for collection.
-                  </p>
-                </div>
-              )}
-
-              {isSplitDelivery ? null : (order as any).tracking_number ? (
-                <div className="rounded-md border border-sky-200 bg-sky-50 p-3 text-xs">
-                  <p className="font-semibold text-sky-900 mb-1">Tracking</p>
-                  <p className="text-sky-900">
-                    {(order as any).tracking_carrier && (
-                      <span className="font-medium">{(order as any).tracking_carrier} · </span>
-                    )}
-                    <span className="font-mono">{(order as any).tracking_number}</span>
-                  </p>
-                </div>
-              ) : (
-                <p className="text-xs text-muted-foreground">
-                  {order.fulfilment_status === "ready"
-                    ? "Ready for collection / dispatch"
-                    : "Tracking will appear here once dispatched."}
-                </p>
-              )}
-            </div>
-          </div>
-
-          {/* Payment Summary */}
-          <div className="rounded-lg border bg-card">
-            <div className="px-5 py-4 border-b">
-              <h2 className="font-semibold text-foreground flex items-center gap-2">
-                <CreditCard className="h-4 w-4" /> Payment Summary
-              </h2>
-            </div>
-            <div className="px-5 py-4 space-y-3">
-              <div className="space-y-1.5 text-sm">
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Subtotal</span>
-                  <span>{fmt(order.subtotal)}</span>
-                </div>
-                {order.delivery_amount > 0 && (
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Delivery</span>
-                    <span>{fmt(order.delivery_amount)}</span>
-                  </div>
-                )}
-                {order.discount_amount > 0 && (
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Discount</span>
-                    <span className="text-green-600">-{fmt(order.discount_amount)}</span>
-                  </div>
-                )}
-                {Number(order.vat_amount) > 0 && (
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">VAT</span>
-                    <span>{fmt(order.vat_amount)}</span>
-                  </div>
-                )}
-                <Separator />
-                <div className="flex justify-between font-semibold text-base">
-                  <span>Total</span>
-                  <span>{fmt(order.total_amount)}</span>
-                </div>
-                {payments.length > 0 &&
-                  payments.map((p: any) => (
-                    <div key={p.id} className="flex justify-between text-xs">
-                      <span className="text-muted-foreground">
-                        Paid ({p.provider}){" "}
-                        {p.paid_at && (
-                          <span className="ml-1">{format(new Date(p.paid_at), "dd MMM")}</span>
-                        )}
-                      </span>
-                      <span className="text-green-600">{fmt(p.amount)}</span>
-                    </div>
-                  ))}
-                <div className="flex justify-between font-bold pt-1">
-                  <span>{resolveDisplayPaymentStatus(order) === "on_account" ? "Charged to Account" : "Amount Due"}</span>
-                  <span className={resolveDisplayPaymentStatus(order) === "on_account" ? "text-sky-700" : order.amount_due > 0 ? "text-destructive" : "text-green-600"}>
-                    {fmt(order.amount_due)}
-                  </span>
-                </div>
+            {isCollection && branch && (
+              <div className={addressBlock}>
+                <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Collect from</p>
+                <p className="font-medium">{branch.name}</p>
+                {branch.address && <p>{branch.address}</p>}
+                {branch.city && <p>{branch.city}</p>}
+                {(branch.postal_code || branch.province) && <p>{[branch.postal_code, branch.province].filter(Boolean).join(" ")}</p>}
+                {branch.phone && <p className="mt-1 text-muted-foreground">{branch.phone}</p>}
+                {branch.email && <p className="text-muted-foreground">{branch.email}</p>}
+                <p className="mt-2 text-xs text-muted-foreground">Your store will contact you when this order is ready for collection.</p>
               </div>
+            )}
 
-              {resolveDisplayPaymentStatus(order) === "on_account" && (
-                <p className="text-xs text-muted-foreground pt-2">
-                  Charged to your trade account on 30-day terms — it will appear on your monthly statement. No payment needed now.
+            {isCollection && !branch && (
+              <p className="text-sm text-muted-foreground">Your store will contact you when this order is ready for collection.</p>
+            )}
+
+            {isSplitDelivery ? null : (order as any).tracking_number ? (
+              <div className="rounded-lg border border-sky-200 bg-sky-50 p-3 text-sm text-sky-900">
+                <p className="mb-0.5 text-xs font-semibold uppercase tracking-wide">Tracking</p>
+                <p>
+                  {(order as any).tracking_carrier && <span className="font-medium">{(order as any).tracking_carrier} · </span>}
+                  <span className="font-mono">{(order as any).tracking_number}</span>
                 </p>
-              )}
-              {order.amount_due > 0 && resolveDisplayPaymentStatus(order) !== "on_account" && (
-                <div className="flex flex-wrap gap-2 pt-2">
-                  <Button size="sm" onClick={handlePayNow} className="gap-1.5">
-                    <CreditCard className="h-3.5 w-3.5" />
-                    Pay Now
-                  </Button>
-                </div>
-              )}
-            </div>
-          </div>
+              </div>
+            ) : (
+              <p className="text-xs text-muted-foreground">
+                {order.fulfilment_status === "ready" ? "Ready for collection / dispatch" : "Tracking will appear here once dispatched."}
+              </p>
+            )}
+          </PortalPanel>
 
-          {/* Invoices & Receipts */}
           <OrderInvoicesList orderId={order.id} />
         </div>
 
-        {/* Sidebar: Messages & Timeline */}
-        <div className="space-y-4">
-          <div className="rounded-lg border bg-card p-4 space-y-3">
-            <h3 className="font-semibold text-foreground flex items-center gap-2">
-              <MessageSquare className="h-4 w-4" /> Messages
-            </h3>
-
+        {/* Right: messages and timeline, always in view on a laptop */}
+        <div className="min-w-0 lg:sticky lg:top-[104px] lg:col-start-2 lg:row-span-2 lg:row-start-1 xl:col-start-3 xl:row-span-1">
+          <PortalPanel icon={MessageSquare} title="Messages & timeline" bodyClassName="space-y-3">
             <div className="space-y-2">
               <textarea
                 value={messageText}
                 onChange={(e) => setMessageText(e.target.value)}
+                aria-label="Message to the branch"
                 placeholder="Ask a question about your order..."
-                className="w-full min-h-[60px] rounded-md border bg-background px-3 py-2 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-primary/20"
+                className="min-h-[64px] w-full resize-none rounded-lg border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring/30"
               />
-              <MessageAttachmentInput
-                files={pendingFiles}
-                onChange={setPendingFiles}
-                uploading={sending}
-              />
-              <div className="flex justify-end">
+              <div className="flex items-end justify-between gap-2">
+                <MessageAttachmentInput files={pendingFiles} onChange={setPendingFiles} uploading={sending} />
                 <Button
                   size="sm"
                   disabled={(!messageText.trim() && pendingFiles.length === 0) || sending}
                   onClick={handleSendMessage}
-                  className="h-7 gap-1 text-xs"
+                  className="h-8 shrink-0"
                 >
-                  <Send className="h-3 w-3" />
+                  <Send className="mr-1.5 h-3.5 w-3.5" />
                   {sending ? "Sending..." : "Send"}
                 </Button>
               </div>
             </div>
 
-            <Separator />
-
-            <div className="space-y-0 max-h-[500px] overflow-y-auto">
+            <div className="max-h-[460px] overflow-y-auto border-t border-border pt-3">
               {feed.length === 0 ? (
-                <p className="text-xs text-muted-foreground text-center py-6">No activity yet</p>
+                <p className="py-6 text-center text-sm text-muted-foreground">No activity yet</p>
               ) : (
                 feed.map((item) => (
-                  <div key={item.id} className="border-l-2 border-border pl-3 pb-4 relative">
-                    <div className="absolute -left-[5px] top-1 h-2 w-2 rounded-full bg-border" />
+                  <div key={item.id} className="relative ml-1 border-l border-border pb-4 pl-4 last:pb-0">
+                    <div className={cn("absolute -left-[4.5px] top-1.5 h-2 w-2 rounded-full", item._type === "message" ? "bg-primary" : "bg-border")} />
                     {item._type === "message" ? (
                       <div>
-                        <div className="flex items-center justify-between mb-1">
-                          <span className="text-xs font-semibold">
-                            {item.sender_type === "customer" ? "You" : "Support"}
-                          </span>
-                          <span className="text-[10px] text-muted-foreground">
-                            {getTimeAgo(item.created_at)}
-                          </span>
+                        <div className="mb-1 flex items-center justify-between gap-2">
+                          <span className="text-sm font-semibold">{item.sender_type === "customer" ? "You" : "Support"}</span>
+                          <span className="text-xs text-muted-foreground">{getTimeAgo(item.created_at)}</span>
                         </div>
                         <div
                           className={cn(
-                            "rounded-md px-3 py-2 text-xs",
-                            item.sender_type === "customer"
-                              ? "bg-primary/10 text-foreground border border-primary/20"
-                              : "bg-amber-50 text-amber-900 border border-amber-200"
+                            "whitespace-pre-wrap break-words rounded-lg border px-3 py-2 text-sm",
+                            item.sender_type === "customer" ? "border-primary/20 bg-primary/5 text-foreground" : "border-amber-200 bg-amber-50 text-amber-900",
                           )}
                         >
                           {item.message_body}
@@ -800,22 +612,16 @@ const CustomerOrderDetail = () => {
                         <MessageAttachmentChips attachments={item.message_attachments} />
                       </div>
                     ) : (
-                      <div>
-                        <div className="flex items-center justify-between mb-0.5">
-                          <span className="text-xs font-medium text-muted-foreground">
-                            {item.description}
-                          </span>
-                          <span className="text-[10px] text-muted-foreground shrink-0 ml-2">
-                            {getTimeAgo(item.created_at)}
-                          </span>
-                        </div>
+                      <div className="flex items-baseline justify-between gap-2">
+                        <span className="text-sm text-muted-foreground">{item.description}</span>
+                        <span className="shrink-0 text-xs text-muted-foreground">{getTimeAgo(item.created_at)}</span>
                       </div>
                     )}
                   </div>
                 ))
               )}
             </div>
-          </div>
+          </PortalPanel>
         </div>
       </div>
 

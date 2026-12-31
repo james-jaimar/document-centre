@@ -27,6 +27,7 @@ import { useStorefrontPages } from "@/hooks/useStorefrontPages";
 import { useQueryClient } from "@tanstack/react-query";
 import { rememberAnonymousUser, claimAnonymousWork, peekAnonymousUser } from "@/lib/auth/claimAnonymousWork";
 import { ensureGuestSession } from "@/lib/guestSession";
+import { isAccountPage } from "@/lib/customerPortalArea";
 
 // Convert a hex colour to "H S% L%" for CSS variable injection
 function hexToHslString(hex: string | undefined | null): string | null {
@@ -89,6 +90,8 @@ function CustomerLayoutInner() {
     [pathname],
   );
   const chromeless = storefrontMode || editorMode;
+  // Orders, bookshelf, quotes, company and account pages: calm background, centred width.
+  const accountPage = !chromeless && isAccountPage(pathname);
 
   // The portal sidebar is an *account* navigation surface: it only belongs to
   // signed-in customers looking at their orders/quotes/account. It must never
@@ -278,15 +281,23 @@ function CustomerLayoutInner() {
         <div className={`flex flex-1 flex-col min-w-0 ${editorMode ? "overflow-hidden" : ""}`}>
           {/* Content */}
           <main
-            className={`flex-1 customer-body ${
+            className={`flex-1 ${accountPage ? "bg-background" : "customer-body"} ${
               editorMode
                 ? "flex flex-col overflow-hidden"
                 : storefrontMode
                   ? ""
-                  : "p-6 xl:p-8"
+                  : accountPage
+                    ? "px-6 py-6 xl:px-8"
+                    : "p-6 xl:p-8"
             }`}
           >
-            <Outlet />
+            {accountPage ? (
+              <div className="mx-auto w-full max-w-[1400px]">
+                <Outlet />
+              </div>
+            ) : (
+              <Outlet />
+            )}
           </main>
 
           {/* Footer */}
