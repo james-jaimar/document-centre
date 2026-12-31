@@ -319,3 +319,11 @@
 - [ ] Real print-partner sign-in check after Amplify deploys; waits on the owner (sign-in is not possible from here).
 - [ ] Order totals stored on the order itself are hidden on screen but not sealed at data level for a technical print partner; offer a sealed view if the owner wants it.
 - [ ] Invite the chosen PSP; waits on owner supplying their email and choosing the partner.
+
+
+## PSP message isolation (31 Dec 2026)
+- [x] Print partners write internal notes to Document Centre only; customer conversations and their attachments are blocked by access rules and the attachment service.
+- [x] Clearly label PSP notes, remove customer-message choices and unread alerts for PSPs, retain delivery contacts and owner customer messaging.
+- [x] Block direct new-message emails, deploy order-engine and send-order-email; 448 frontend tests and 20 order-engine tests pass, clean build and independent access review.
+- [x] Verify PSP note sending, customer-message hiding and owner conversation/PSP labels in the browser with sample sessions.
+- [ ] Confirm the real PSP/owner message exchange after Amplify deployment; waits on the owner's signed-in check (user-managed sign-in unavailable here).
