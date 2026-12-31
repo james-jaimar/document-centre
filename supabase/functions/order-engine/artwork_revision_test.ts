@@ -3,7 +3,7 @@ import { canReviseArtwork, replaceArtworkPath } from "./artwork-revision-rules.t
 import { artworkRevision } from "./artwork-revision.ts";
 
 Deno.test("artwork revision permits staff during production but closes once sent to print", () => {
-  assertEquals(canReviseArtwork({ admin_status: "under_review" }, { job_status: "new_job" }, false), true);
+  assertEquals(canReviseArtwork({ admin_status: "under_review" }, { job_status: "new_job" }, false), false);
   assertEquals(canReviseArtwork({ admin_status: "in_production" }, { job_status: "in_production" }, true), true);
   assertEquals(canReviseArtwork({ admin_status: "approved" }, { job_status: "sent_to_print" }, true), false);
   assertEquals(typeof artworkRevision, "function");

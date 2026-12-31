@@ -8,6 +8,8 @@ import { activateHeldOrder as activateHeldOrderShared } from "../_shared/activat
 import { mirrorSupplierOrders } from "../_shared/supplier-mirror.ts";
 import { artworkRevision } from "./artwork-revision.ts";
 import { bookshelfOperation } from "./bookshelf.ts";
+import { canCustomerCancel } from "./customer-order-rules.ts";
+import { reopenOrderAsDrafts } from "./reopen-order.ts";
 import { programmeOperation, programmeOrderContext, packingAdjustmentRows, type ProgrammeOrder } from "./programmes.ts";
 import { fontBlocker, type FontGateDoc } from "./font-gate.ts";
 
@@ -2212,16 +2214,16 @@ async function cancelOrder(
   // Permission: staff (owner/admin, branch-matched) OR customer self-cancel
   // when the order has not yet entered production / proof / dispatch.
   const isOwner = (order as any).ordered_by_profile_id === userId;
-  const SELF_CANCEL_OK = new Set(["awaiting_payment", "proof_pending"]);
-  const ADMIN_SELF_CANCEL_OK = new Set(["new_order", "under_review"]);
-  const customerCanCancel =
-    isOwner &&
-    SELF_CANCEL_OK.has(order.customer_status as string) &&
-    ADMIN_SELF_CANCEL_OK.has(order.admin_status as string);
+  const { data: jobStatuses, error: jobStatusErr } = await admin
+    .from("order_jobs")
+    .select("job_status")
+    .eq("order_id", order_id);
+  if (jobStatusErr) return err(`Failed to load jobs: ${jobStatusErr.message}`);
+  const customerCanCancel = isOwner && canCustomerCancel(order as any, jobStatuses ?? []);
 
   if (!customerCanCancel) {
     const denied = await assertOrderStaffAccess(admin, userId, order as any, { adminOnly: true });
-    if (denied) return err(denied, 403);
+    if (denied) return err(isOwner ? "This order can no longer be cancelled here. Please message the branch." : denied, 403);
   }
 
   const refundPending = Number(order.amount_paid) > 0;
@@ -2265,7 +2267,7 @@ async function cancelOrder(
       order_id,
       event_type: "order_cancelled",
       visibility: "both",
-      actor_type: "admin",
+      actor_type: customerCanCancel ? "customer" : "admin",
       actor_profile_id: userId,
       description: `Order ${order.order_number} cancelled${refundPending ? " (refund pending)" : ""}: ${reason}`,
       metadata: { reason, refund_pending: refundPending, amount_paid: order.amount_paid },
@@ -3590,6 +3592,33 @@ Deno.serve(async (req) => {
         }
         break;
       }
+      case "cancelAndReopenOrder": {
+        // Customer only: rebuild the items as editable drafts first, then cancel; a failed cancel discards the drafts.
+        if (!payload.order_id) { response = err("Missing order_id"); break; }
+        let reopened;
+        try {
+          reopened = await reopenOrderAsDrafts(admin, userId, authHeader, payload.order_id);
+        } catch (e) {
+          console.error("cancelAndReopenOrder:", e);
+          response = err(e instanceof Error ? e.message : "Could not reopen this order", 400);
+          break;
+        }
+        const reason = "Customer cancelled this order to edit it and place it again";
+        let cancelled: Response;
+        try {
+          cancelled = await cancelOrder(admin, userId, { order_id: payload.order_id, reason });
+        } catch (e) {
+          await reopened.discard();
+          throw e;
+        }
+        if (!cancelled.ok) { await reopened.discard(); response = cancelled; break; }
+        const cancelData = await cancelled.json();
+        response = json({ success: true, refund_pending: cancelData?.refund_pending === true, draft_order_ids: reopened.orderIds });
+        sideEffects = async () => {
+          await triggerEmail(authHeader, payload.order_id, "order_cancelled", { reason, refund_pending: cancelData?.refund_pending === true });
+        };
+        break;
+      }
       case "reorderOrder": {
         response = await reorderOrder(admin, userId, payload,authHeader);
         if (response.status === 201) {
@@ -3676,14 +3705,15 @@ Deno.serve(async (req) => {
         response = await updateOrderAddress(admin, userId, payload);
         break;
       case "customerChangeQuantities":
-        response = await customerChangeQuantities(admin, userId, payload);
+        // Owner rule: a placed order is locked for customers.
+        response = err("Placed orders can't be changed. Cancel the order and reopen it as a new order instead.", 403);
         break;
       case "adminChangeQuantities":
         response = await adminChangeQuantities(admin, authHeader!, userId, payload);
         break;
 
       case "customerChangeFulfillment":
-        response = await customerChangeFulfillment(admin, userId, payload);
+        response = err("Placed orders can't be changed. Cancel the order and reopen it as a new order instead.", 403);
         break;
       case "markRefundCompleted":
         response = await markRefundCompleted(admin, userId, payload);

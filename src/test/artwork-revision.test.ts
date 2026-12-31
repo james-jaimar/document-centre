@@ -2,8 +2,11 @@ import { describe, expect, it } from "vitest";
 import { canReviseArtwork, isJobRevisable, replaceArtworkPath } from "../../supabase/functions/order-engine/artwork-revision-rules";
 
 describe("placed artwork revisions", () => {
-  it("permits customers during initial order review", () => {
-    expect(canReviseArtwork({ admin_status: "under_review" }, { job_status: "new_job" }, false)).toBe(true);
+  it("never lets customers replace artwork on a placed order", () => {
+    expect(canReviseArtwork({ admin_status: "new_order" }, { job_status: "new_job" }, false)).toBe(false);
+    expect(canReviseArtwork({ admin_status: "under_review" }, { job_status: "new_job" }, false)).toBe(false);
+    expect(isJobRevisable({ job_status: "new_job" }, false)).toBe(false);
+    expect(canReviseArtwork({ admin_status: "under_review" }, { job_status: "new_job" }, true)).toBe(true);
   });
   it("blocks customers after approval", () => {
     expect(canReviseArtwork({ admin_status: "approved" }, { job_status: "proof_approved" }, false)).toBe(false);

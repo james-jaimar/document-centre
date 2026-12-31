@@ -287,6 +287,11 @@ export async function cancelOrder(payload: { order_id: string; reason: string })
   return invokeOrderEngine<{ success: boolean; refund_pending: boolean }>("cancelOrder", payload);
 }
 
+/** Customer only: cancel a placed order and bring its items back as editable drafts. */
+export async function cancelAndReopenOrder(payload: { order_id: string }) {
+  return invokeOrderEngine<{ success: boolean; refund_pending: boolean; draft_order_ids: string[] }>("cancelAndReopenOrder", payload);
+}
+
 export type ReorderJobPreview = {
   sequence_no: number;
   product_name: string;
@@ -415,23 +420,6 @@ export async function updateOrderAddress(payload: {
   return invokeOrderEngine<{ success: boolean }>("updateOrderAddress", payload as any);
 }
 
-// ── Customer self-service order edits ───────────────────────
-
-export type CustomerEditResult = {
-  success: boolean;
-  requires_payment?: boolean;
-  credit_amount?: number;
-  changes?: string[];
-  unchanged?: boolean;
-};
-
-export async function customerChangeQuantities(payload: {
-  order_id: string;
-  job_overrides: Array<{ sequence_no: number; quantity?: number; remove?: boolean }>;
-}) {
-  return invokeOrderEngine<CustomerEditResult>("customerChangeQuantities", payload);
-}
-
 // ── Staff order amendment ───────────────────────────────────
 
 export type AdminChangeQuantitiesResult = {
@@ -457,15 +445,6 @@ export async function adminChangeQuantities(payload: {
 }
 
 
-
-export async function customerChangeFulfillment(payload: {
-  order_id: string;
-  fulfillment_type: "delivery" | "collection";
-  delivery_amount?: number;
-  delivery_description?: string;
-}) {
-  return invokeOrderEngine<CustomerEditResult>("customerChangeFulfillment", payload);
-}
 
 export interface AdminChangeFulfillmentResult {
   success: boolean;

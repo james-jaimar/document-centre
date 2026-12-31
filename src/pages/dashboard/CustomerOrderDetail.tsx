@@ -27,7 +27,6 @@ import MessageAttachmentInput, { type SelectedAttachment } from "@/components/me
 import MessageAttachmentChips from "@/components/messages/MessageAttachmentChips";
 import { uploadMessageAttachment } from "@/lib/messages/attachments";
 import { OrderInvoicesList } from "@/components/orders/OrderInvoicesList";
-import { CancelOrderDialog } from "@/components/orders/CancelOrderDialog";
 import ReorderPaymentDialog from "@/components/customer/ReorderPaymentDialog";
 import ReorderReviewDialog from "@/components/customer/ReorderReviewDialog";
 import { useQueryClient } from "@tanstack/react-query";
@@ -202,7 +201,6 @@ const CustomerOrderDetail = () => {
   };
 
   const [pendingFiles, setPendingFiles] = useState<SelectedAttachment[]>([]);
-  const [cancelOpen, setCancelOpen] = useState(false);
   const [reviewSourceId, setReviewSourceId] = useState<string | null>(null);
   const [reorderResult, setReorderResult] = useState<{ id: string; number: string; currency?: string } | null>(null);
   const [saveTemplateOpen, setSaveTemplateOpen] = useState(false);
@@ -864,15 +862,6 @@ const CustomerOrderDetail = () => {
           />
         );
       })()}
-
-      <CancelOrderDialog
-        open={cancelOpen}
-        onOpenChange={setCancelOpen}
-        orderId={order.id}
-        orderNumber={order.order_number ?? order.id.slice(0, 8)}
-        amountPaid={Number((order as any).amount_paid ?? 0)}
-        currency={(order as any).currency ?? "ZAR"}
-      />
 
       <Dialog open={saveTemplateOpen} onOpenChange={setSaveTemplateOpen}>
         <DialogContent>

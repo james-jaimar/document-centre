@@ -4,6 +4,20 @@ import { shelfAccess } from "../_shared/company-library-rules.ts";
 import { assertBookshelfActor, assertBookshelfPdf, assertBookshelfQuantity, copyBookshelfSnapshot, placedJobBookshelfSnapshot } from "./bookshelf-rules.ts";
 import { deleteS3Objects } from "../_shared/s3Delete.ts";
 
+/** Copies one stored file for the signed-in customer; every attempted destination is recorded for cleanup. */
+export function storageCopier(authHeader: string, actorId: string, copiedPaths: string[]) {
+  return async (from: string, to: string) => {
+    // Track attempted destinations too: storage can time out after a successful write.
+    copiedPaths.push(to);
+    const response = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/s3-storage`, {
+      method: "POST", headers: { Authorization: authHeader, "Content-Type": "application/json", ...await copyHeaders(Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,actorId,{action:"copy",source_path:from,dest_path:to}) },
+      body: JSON.stringify({ action: "copy", source_path: from, dest_path: to }),
+    });
+    const result = await response.json();
+    if (!response.ok || result.error || !result.success) throw new Error(result.error || "Could not safely copy the PDF");
+  };
+}
+
 export async function bookshelfOperation(admin: any, actor: { id: string; is_anonymous?: boolean }, authHeader: string, payload: any) {
   const tenantId = payload.tenant_id;
   if (typeof tenantId !== "string") throw new Error("Missing tenant");
@@ -99,16 +113,7 @@ export async function bookshelfOperation(admin: any, actor: { id: string; is_ano
   const copiedPaths: string[] = [];
   try {
     if (snapshot) {
-      data.snapshot = await copyBookshelfSnapshot(snapshot, prefix, async (from, to) => {
-        // Track attempted destinations too: storage can time out after a successful write.
-        copiedPaths.push(to);
-        const response = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/s3-storage`, {
-          method: "POST", headers: { Authorization: authHeader, "Content-Type": "application/json", ...await copyHeaders(Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,actor.id,{action:"copy",source_path:from,dest_path:to}) },
-          body: JSON.stringify({ action: "copy", source_path: from, dest_path: to }),
-        });
-        const result = await response.json();
-        if (!response.ok || result.error || !result.success) throw new Error(result.error || "Could not safely copy the PDF");
-      }, () => crypto.randomUUID(), tenantId);
+      data.snapshot = await copyBookshelfSnapshot(snapshot, prefix, storageCopier(authHeader, actor.id, copiedPaths), () => crypto.randomUUID(), tenantId);
     }
     if (mode === "share") {
       const { error } = await admin.rpc("copy_company_bookshelf", { _actor: actor.id, _tenant: tenantId, _source: shelf.id, _id: id, _company: payload.company_id, _revision: shelf.revision, _snapshot: data.snapshot });
