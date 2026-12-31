@@ -1,7 +1,7 @@
 const EARLY_JOB_STATUSES = new Set(["new", "new_job", "awaiting_files", "awaiting_payment", "proof_pending", "awaiting_proof", "proof_ready", "proof_approved", "approved_for_production"]);
 /** Staff may replace artwork while the job is still in production; once it is sent to print (or later) artwork is locked. */
-export const STAFF_JOB_STATUSES = new Set([...EARLY_JOB_STATUSES, "in_production"]);
-export const STAFF_ORDER_STATUSES = new Set(["new_order", "under_review", "approved", "in_production"]);
+export const STAFF_JOB_STATUSES = new Set([...EARLY_JOB_STATUSES, "repro", "in_production"]);
+export const STAFF_ORDER_STATUSES = new Set(["new_order", "under_review", "approved", "repro", "in_production"]);
 /** Customers never replace artwork on a placed order (owner rule): they cancel and reopen it as a new order instead. */
 export function canReviseArtwork(order: any, job: any, staff: boolean): boolean {
   return staff && STAFF_ORDER_STATUSES.has(order.admin_status) && STAFF_JOB_STATUSES.has(job.job_status);

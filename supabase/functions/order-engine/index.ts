@@ -12,6 +12,7 @@ import { canCustomerCancel } from "./customer-order-rules.ts";
 import { reopenOrderAsDrafts } from "./reopen-order.ts";
 import { programmeOperation, programmeOrderContext, packingAdjustmentRows, type ProgrammeOrder } from "./programmes.ts";
 import { fontBlocker, type FontGateDoc } from "./font-gate.ts";
+import { pspActionAllowed } from "../_shared/psp-access.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -1207,6 +1208,8 @@ const ORDER_STATUS_MAP: Record<string, {
   new_order:          { customer_status: "awaiting_payment", fulfilment_status: "pending" },
   under_review:       { customer_status: "awaiting_payment", fulfilment_status: "pending" },
   approved:           { customer_status: "in_production",    fulfilment_status: "pending", cascade_job_status: "approved_for_production" },
+  repro:              { customer_status: "in_production",    fulfilment_status: "in_production", cascade_job_status: "repro" },
+  finishing:          { customer_status: "in_production",    fulfilment_status: "in_production", cascade_job_status: "finishing" },
   in_production:      { customer_status: "in_production",    fulfilment_status: "in_production", cascade_job_status: "in_production" },
   sent_to_print:      { customer_status: "in_production",    fulfilment_status: "in_production", cascade_job_status: "sent_to_print" },
   qa:                 { customer_status: "in_production",    fulfilment_status: "in_production", cascade_job_status: "qa" },
@@ -1222,8 +1225,10 @@ const ORDER_STAGE_ORDER = [
   "new_order",
   "under_review",
   "approved",
+  "repro",
   "in_production",
   "sent_to_print",
+  "finishing",
   "qa",
   "ready_for_dispatch",
   "dispatched",
@@ -1237,8 +1242,10 @@ const JOB_STAGE_ORDER = [
   "submitted",
   "under_review",
   "approved_for_production",
+  "repro",
   "in_production",
   "sent_to_print",
+  "finishing",
   "qa",
   "ready",
   "dispatched",
@@ -3425,6 +3432,27 @@ Deno.serve(async (req) => {
     const { action, ...payload } = body;
 
     if (!action) return err("Missing 'action' field");
+
+    // The caller's authenticated client checks their server-owned membership.
+    // Scope the restriction to the target order, not another shop they belong to.
+    if (!pspActionAllowed(action, payload)) {
+      let orderId = payload.order_id;
+      if (!orderId && payload.job_id) {
+        const { data: j } = await userClient.from("order_jobs").select("order_id").eq("id", payload.job_id).maybeSingle();
+        orderId = j?.order_id;
+      }
+      if (!orderId && payload.adjustment_id) {
+        const { data: a } = await admin.from("order_adjustments").select("order_id").eq("id", payload.adjustment_id).maybeSingle();
+        orderId = a?.order_id;
+      }
+      if (orderId) {
+        const { data: o } = await userClient.from("orders").select("tenant_id").eq("id", orderId).maybeSingle();
+        if (!o) return err("Order not found", 404);
+        const { data: restricted, error: roleError } = await userClient.rpc("user_is_production_only", { p_tenant_id: o.tenant_id });
+        if (roleError) return err("Could not verify order permissions", 403);
+        if (restricted) return err("Print partners can manage production and dispatch, but cannot cancel orders or change prices, payments or quantities. Put the order on hold and message the shop.", 403);
+      }
+    }
 
     let response: Response;
     let sideEffects: (() => Promise<void>) | null = null;

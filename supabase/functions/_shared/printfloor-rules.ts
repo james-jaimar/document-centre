@@ -376,8 +376,10 @@ export const JOB_STATUS_ORDER = [
   "submitted",
   "under_review",
   "approved_for_production",
+  "repro",
   "in_production",
   "sent_to_print",
+  "finishing",
   "qa",
   "ready",
   "dispatched",
@@ -385,7 +387,7 @@ export const JOB_STATUS_ORDER = [
 ];
 
 /** Statuses a factory update is allowed to set here. Dispatch stays with staff. */
-export const FLOOR_SETTABLE_STATUSES = ["in_production", "sent_to_print", "qa", "ready"];
+export const FLOOR_SETTABLE_STATUSES = ["repro", "in_production", "sent_to_print", "finishing", "qa", "ready"];
 
 /**
  * A factory update may only move a job forward, only once it is in

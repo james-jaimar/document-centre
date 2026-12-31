@@ -24,6 +24,7 @@ import { toast } from "@/hooks/use-toast";
 import { ChevronDown, Loader2, Truck, PackageCheck, ArrowLeftRight } from "lucide-react";
 import { ChangeFulfillmentDialog } from "@/components/orders/admin/ChangeFulfillmentDialog";
 import { useOrderConsignments } from "@/hooks/useOrderConsignments";
+import { usePSPAccess } from "@/hooks/usePSPAccess";
 
 type AdminStatus = keyof typeof ADMIN_STATUS_CONFIG;
 
@@ -58,9 +59,11 @@ const PRIMARY_NEXT: Record<AdminStatus, Array<{ status: AdminStatus; label: stri
     { status: "approved", label: "Approve" },
   ],
   under_review: [{ status: "approved", label: "Approve" }],
-  approved: [{ status: "in_production", label: "Start Production" }],
+  approved: [{ status: "repro", label: "Start Repro" }],
+  repro: [{ status: "in_production", label: "Start Production" }],
   in_production: [{ status: "sent_to_print", label: "Send to Print" }],
-  sent_to_print: [{ status: "qa", label: "Move to QA" }],
+  sent_to_print: [{ status: "finishing", label: "Start Finishing" }],
+  finishing: [{ status: "qa", label: "Move to QA" }],
   qa: [{ status: "ready_for_dispatch", label: "Mark Ready" }],
   ready_for_dispatch: [{ status: "completed", label: "Mark Completed" }],
   dispatched: [{ status: "completed", label: "Mark Delivered" }],
@@ -70,12 +73,13 @@ const PRIMARY_NEXT: Record<AdminStatus, Array<{ status: AdminStatus; label: stri
 };
 
 const ALL_STATUSES: AdminStatus[] = [
-  "new_order", "under_review", "approved", "in_production", "sent_to_print",
+  "new_order", "under_review", "approved", "repro", "in_production", "sent_to_print", "finishing",
   "qa", "ready_for_dispatch", "dispatched", "completed", "on_hold", "cancelled",
 ];
 
 export function OrderWorkflowPanel({ order }: Props) {
   const qc = useQueryClient();
+  const isPSP = usePSPAccess();
   const [busy, setBusy] = useState(false);
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [cancelReason, setCancelReason] = useState("");
@@ -101,6 +105,8 @@ export function OrderWorkflowPanel({ order }: Props) {
       toast({ title: "Order updated", description: `Status set to ${ADMIN_STATUS_CONFIG[status].label}.` });
       await qc.invalidateQueries({ queryKey: ["order-detail"] });
       await qc.invalidateQueries({ queryKey: ["orders"] });
+      await qc.invalidateQueries({ queryKey: ["admin-orders"] });
+      await qc.invalidateQueries({ queryKey: ["production-queue"] });
       setConfirmCancel(false);
       setShowDispatchForm(false);
     } catch (e: any) {
@@ -202,7 +208,7 @@ export function OrderWorkflowPanel({ order }: Props) {
           </Button>
         )}
 
-        {fulfillmentChangeable && (
+        {!isPSP && fulfillmentChangeable && (
           <Button
             size="sm"
             variant="outline"
@@ -223,7 +229,7 @@ export function OrderWorkflowPanel({ order }: Props) {
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="max-h-80 overflow-y-auto">
-            {ALL_STATUSES.map((s) => {
+            {ALL_STATUSES.filter(s => !isPSP || s !== "cancelled").map((s) => {
               const current = s === order.admin_status;
               return (
                 <DropdownMenuItem

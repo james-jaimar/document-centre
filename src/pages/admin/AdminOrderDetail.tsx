@@ -27,12 +27,14 @@ import { Undo2 } from "lucide-react";
 import { formatPrice } from "@/lib/formatCurrency";
 import { useMarkOrderReadStaff } from "@/hooks/useUnreadMessages";
 import { ImpersonateCustomerButton } from "@/components/admin/ImpersonateCustomer";
+import { usePSPAccess } from "@/hooks/usePSPAccess";
 
 
 export default function AdminOrderDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { tenantId } = useTenantContext();
+  const isPSP = usePSPAccess();
   const { data, isLoading, error } = useOrderDetail(id);
   const [selectedJobId, setSelectedJobId] = useState<string | null>(null);
   const [paymentDialogOpen, setPaymentDialogOpen] = useState(false);
@@ -137,7 +139,7 @@ export default function AdminOrderDetail() {
           <div className="flex items-center gap-2 flex-wrap">
             <span className="font-mono text-sm font-semibold">{order.order_number || order.id.slice(0, 8)}</span>
             {adminConfig && <StatusBadge {...adminConfig} />}
-            {paymentConfig && (
+            {!isPSP && paymentConfig && (
               <StatusBadge
                 {...paymentConfig}
                 label={onAccount ? `On Account · ${accountTermsDays}d terms` : paymentConfig.label}
@@ -146,7 +148,7 @@ export default function AdminOrderDetail() {
           </div>
         </div>
         <div className="flex flex-wrap items-center justify-end gap-2">
-          {orderedByProfile?.id && (
+          {!isPSP && orderedByProfile?.id && (
             <ImpersonateCustomerButton
               profileId={orderedByProfile.id}
               email={orderedByProfile.email ?? order.customer_email ?? null}
@@ -160,17 +162,17 @@ export default function AdminOrderDetail() {
               label="Open as customer"
             />
           )}
-          {!isCancelled && !["dispatched", "completed"].includes(order.admin_status) && (
+          {!isPSP && !isCancelled && !["dispatched", "completed"].includes(order.admin_status) && (
             <Button size="sm" variant="outline" onClick={() => setChangeQtyOpen(true)}>
               <PencilLine className="mr-2 h-4 w-4" /> Change quantities
             </Button>
           )}
-          {!isCancelled && Number(order.amount_paid) > 0 && (
+          {!isPSP && !isCancelled && Number(order.amount_paid) > 0 && (
             <Button size="sm" variant="outline" onClick={() => setRefundDialogOpen(true)}>
               <Undo2 className="mr-2 h-4 w-4" /> Refund
             </Button>
           )}
-          {!isCancelled && order.amount_due > 0 && (
+          {!isPSP && !isCancelled && order.amount_due > 0 && (
             <>
               <Button size="sm" variant="outline" onClick={() => setPaymentDialogOpen(true)}>
                 <Receipt className="mr-2 h-4 w-4" /> Record Payment
@@ -181,7 +183,7 @@ export default function AdminOrderDetail() {
               </Button>
             </>
           )}
-          {!isCancelled && order.admin_status !== "completed" && (
+          {!isPSP && !isCancelled && order.admin_status !== "completed" && (
             <Button
               size="sm"
               variant="outline"
@@ -194,7 +196,7 @@ export default function AdminOrderDetail() {
         </div>
       </div>
 
-      <RecordPaymentDialog
+      {!isPSP && <><RecordPaymentDialog
         open={paymentDialogOpen}
         onOpenChange={setPaymentDialogOpen}
         orderId={order.id}
@@ -227,14 +229,15 @@ export default function AdminOrderDetail() {
       />
 
       {/* 3-column layout */}
+      </>}
       <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[320px_minmax(0,1fr)_360px]">
         {/* LEFT: Order details + job list */}
         <div className="min-w-0 space-y-4">
           <div className="text-sm font-medium text-primary">Order Details</div>
           <Tabs defaultValue="summary" className="w-full">
-            <TabsList className="w-full grid grid-cols-4 h-8">
+            <TabsList className={`w-full grid ${isPSP ? "grid-cols-3" : "grid-cols-4"} h-8`}>
               <TabsTrigger value="summary" className="text-xs">Summary</TabsTrigger>
-              <TabsTrigger value="pricing" className="text-xs">Pricing</TabsTrigger>
+              {!isPSP && <TabsTrigger value="pricing" className="text-xs">Pricing</TabsTrigger>}
               <TabsTrigger value="delivery" className="text-xs">Delivery</TabsTrigger>
               <TabsTrigger value="ordered_by" className="text-xs">Ordered by</TabsTrigger>
             </TabsList>
@@ -248,13 +251,13 @@ export default function AdminOrderDetail() {
               />
             </TabsContent>
 
-            <TabsContent value="pricing" className="mt-3 space-y-3">
+            {!isPSP && <TabsContent value="pricing" className="mt-3 space-y-3">
               <OrderPricingTab order={order} jobs={jobs} payments={payments} addresses={addresses} adjustments={adjustments} editable />
               <OrderInvoicesList orderId={order.id} staff />
-            </TabsContent>
+            </TabsContent>}
 
             <TabsContent value="delivery" className="mt-3">
-              <OrderDeliveryTab addresses={addresses} order={order} editable />
+              <OrderDeliveryTab addresses={addresses} order={order} editable={!isPSP} />
             </TabsContent>
 
             <TabsContent value="ordered_by" className="mt-3">

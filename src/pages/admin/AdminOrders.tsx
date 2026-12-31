@@ -27,10 +27,11 @@ import { format } from "date-fns";
 import { buildAdminPath } from "@/lib/adminRouting";
 import { formatPrice } from "@/lib/formatCurrency";
 import { useUnreadMessagesStaff } from "@/hooks/useUnreadMessages";
+import { usePSPAccess } from "@/hooks/usePSPAccess";
 
 const ALL_ADMIN_STATUSES: OrderAdminStatus[] = [
-  "new_order", "under_review", "approved", "in_production", "sent_to_print", "qa",
-  "ready_for_dispatch", "completed", "on_hold", "cancelled",
+  "new_order", "under_review", "approved", "repro", "in_production", "sent_to_print", "finishing", "qa",
+  "ready_for_dispatch", "dispatched", "completed", "on_hold", "cancelled",
 ];
 
 const DEFAULT_ADMIN_STATUSES = ALL_ADMIN_STATUSES.filter(
@@ -74,6 +75,7 @@ export default function AdminOrders() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const { tenantId } = useTenantContext();
+  const isPSP = usePSPAccess();
   const [search, setSearch] = useState("");
   const [selectedStatuses, setSelectedStatuses] = useState<OrderAdminStatus[]>([]);
   const [selectedPaymentStatuses, setSelectedPaymentStatuses] = useState<PaymentStatus[]>([]);
@@ -292,11 +294,11 @@ export default function AdminOrders() {
           selected={selectedStatuses}
           onToggle={handleToggleStatus}
         />
-        <PaymentStatusChips
+        {!isPSP && <PaymentStatusChips
           statuses={ALL_PAYMENT_STATUSES}
           selected={selectedPaymentStatuses}
           onToggle={handleTogglePayment}
-        />
+        />}
       </div>
 
       {/* Table */}
@@ -312,8 +314,8 @@ export default function AdminOrders() {
               <TableHead>Product</TableHead>
               <TableHead>Job Name</TableHead>
               <TableHead className="text-right">QTY</TableHead>
-              <TableHead className="text-right">Gross Price</TableHead>
-              <TableHead className="text-center">Paid</TableHead>
+              {!isPSP && <TableHead className="text-right">Gross Price</TableHead>}
+              {!isPSP && <TableHead className="text-center">Paid</TableHead>}
               <TableHead className="text-center">Ready</TableHead>
               <TableHead className="text-center">Msgs</TableHead>
               <TableHead>Status</TableHead>
@@ -372,10 +374,10 @@ export default function AdminOrders() {
                       <TableCell>—</TableCell>
                       <TableCell>—</TableCell>
                       <TableCell className="text-right">—</TableCell>
-                      <TableCell className="text-right">{formatCurrency(order.total_amount)}</TableCell>
-                      <TableCell className="text-center">
+                      {!isPSP && <TableCell className="text-right">{formatCurrency(order.total_amount)}</TableCell>}
+                      {!isPSP && <TableCell className="text-center">
                         <PaymentIcon status={resolveDisplayPaymentStatus(order)} />
-                      </TableCell>
+                      </TableCell>}
                       <TableCell className="text-center">—</TableCell>
                       <TableCell className="text-center">—</TableCell>
                       <TableCell>
@@ -407,10 +409,10 @@ export default function AdminOrders() {
                     <TableCell className="max-w-[180px] truncate">{job.product_name}</TableCell>
                     <TableCell className="max-w-[100px] truncate">{job.job_name || "—"}</TableCell>
                     <TableCell className="text-right">{Number(job.quantity).toLocaleString()}</TableCell>
-                    <TableCell className="text-right">{formatCurrency(job.gross_price)}</TableCell>
-                    <TableCell className="text-center">
+                    {!isPSP && <TableCell className="text-right">{formatCurrency(job.gross_price)}</TableCell>}
+                    {!isPSP && <TableCell className="text-center">
                       <PaymentIcon status={resolveDisplayPaymentStatus(order)} />
-                    </TableCell>
+                    </TableCell>}
                     <TableCell className="text-center">
                       <ReadyIcon status={job.job_status} />
                     </TableCell>

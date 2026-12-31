@@ -86,6 +86,8 @@ export interface PrintFloorPlan {
 
 /** Statuses a factory update may set on a job here. */
 export const FLOOR_STATUS_CHOICES = [
+  { value: "repro", label: "Repro" },
+  { value: "finishing", label: "Finishing" },
   { value: "in_production", label: "In Production" },
   { value: "sent_to_print", label: "Sent to Print" },
   { value: "qa", label: "QA" },

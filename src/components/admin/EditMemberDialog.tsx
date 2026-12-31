@@ -18,7 +18,7 @@ const ROLE_LABELS: Record<string, string> = {
   owner: "Owner",
   admin: "Tenant Admin",
   sales: "Sales",
-  production: "Production",
+  production: "Print partner (PSP)",
   accounts: "Accounts",
   branch_manager: "Branch Manager",
   store_operator: "Store Operator",

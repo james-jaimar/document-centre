@@ -2,9 +2,14 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { LiveSessionsPanel } from "@/components/presence/LiveSessionsPanel";
 import { useTenantContext as useTenant } from "@/hooks/useTenantContext";
 import { Building2, Users, Package, DollarSign } from "lucide-react";
+import { Navigate } from "react-router-dom";
+import { usePSPAccess } from "@/hooks/usePSPAccess";
+import { buildAdminPath } from "@/lib/adminRouting";
 
 const AdminDashboard = () => {
   const { tenantId, membershipRole, isPlatformAdmin } = useTenant();
+  const isPSP = usePSPAccess();
+  if (isPSP) return <Navigate to={buildAdminPath("/admin/orders", tenantId)} replace />;
   const canSeePresence = isPlatformAdmin || ["owner", "admin"].includes((membershipRole ?? "").toLowerCase());
   return (
     <div className="space-y-6">

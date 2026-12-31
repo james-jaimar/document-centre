@@ -22,6 +22,7 @@ import { buildPreviewFallback, chosenPageSizeMm, sourceDocumentsForJob, type Pre
 import { resolveJobSize, orientationOf, isSizeLabel } from "@/lib/orders/jobSize";
 import { withRawProductionOptions } from "@/lib/orders/production-options";
 import ArtworkUpdateControl from "@/components/orders/ArtworkUpdateControl";
+import { usePSPAccess } from "@/hooks/usePSPAccess";
 
 interface Props {
   job: any;
@@ -36,6 +37,7 @@ interface Props {
 }
 
 export function JobDetailPanel({ job, documents, currency = "ZAR", orderNumber, sourceDocuments = [] }: Props) {
+  const isPSP = usePSPAccess();
   const fmt = (amount: number) => formatPrice(Number(amount ?? 0), currency);
   const config: JobConfiguration = job.configuration || {};
   const sections: ConfigSection[] = withRawProductionOptions(config.sections, (config as any).raw_spec);
@@ -208,11 +210,11 @@ export function JobDetailPanel({ job, documents, currency = "ZAR", orderNumber, 
 
         {/* Pricing */}
         <div className="grid grid-cols-[100px_1fr] gap-y-0.5 text-xs">
-          <span className="text-muted-foreground">Net Price</span>
+          {!isPSP && <><span className="text-muted-foreground">Net Price</span>
           <span className="font-medium">{fmt(job.net_price)}</span>
 
           <span className="text-muted-foreground">Cost Price</span>
-          <span>{fmt(job.cost_price)}</span>
+          <span>{fmt(job.cost_price)}</span></>}
 
           {job.weight_kg && (
             <>

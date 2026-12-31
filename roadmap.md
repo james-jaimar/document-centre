@@ -309,3 +309,11 @@
 - [x] Match the calm customer frame, refine cart items and summary, and tighten checkout sections without changing purchasing rules.
 - [x] Sample cart → checkout → delivery/collection → cart and consent checked at 1280×1800, 972×677 and 390×844, with no overflow or page errors; 440 tests passed and build clean.
 - [ ] Confirm real cart covers and a real payment after Amplify deployment; waits on the owner’s signed-in account.
+
+## Official PSP access (31 Dec 2026)
+- [x] Save the chosen partner workflow: full production and shipping, no invoices, hold only (no cancelling).
+- [x] Add Repro and Finishing to database stages and automatic job roll-up; secure invoice/payment records.
+- [ ] Build operational Production login and restrict commercial screens/actions.
+- [ ] Update stage controls, filters, factory integration and tests; deploy changed services.
+- [ ] Verify screens with a Production-role sample session and the owner's existing access.
+- [ ] Invite the chosen PSP; waits on owner supplying their email and choosing the partner.

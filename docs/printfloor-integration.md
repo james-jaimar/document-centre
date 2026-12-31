@@ -353,7 +353,7 @@ So PrintFloor knows what to expect on the other side:
 
 - Every event is written to the order's internal timeline (staff only).
 - The print shop chooses, per stage, which job status a stage's start or completion
-  sets (`in_production`, `sent_to_print`, `qa`, `ready`). `job_event: completed` sets `ready`.
+  sets (`repro`, `in_production`, `sent_to_print`, `finishing`, `qa`, `ready`). `job_event: completed` sets `ready`.
 - Statuses only ever move forward and never past `ready`. **Dispatch, tracking
   emails and customer notifications stay with the print shop's staff in PrintShop
   Software for now**; `shipped` and its tracking number are recorded on the timeline only.

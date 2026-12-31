@@ -1,6 +1,8 @@
 import { Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { useTenantContext } from "@/hooks/useTenantContext";
+import { usePSPAccess } from "@/hooks/usePSPAccess";
+import { pspPathAllowed } from "../../supabase/functions/_shared/psp-access";
 import { parseTenantPath, buildTenantPath } from "@/lib/tenantUrl";
 import type { Database } from "@/integrations/supabase/types";
 
@@ -17,6 +19,7 @@ export function ProtectedRoute({ children, allowedRoles, allowedMembershipRoles 
   const { user, roles, loading } = useAuth();
   const { memberships, loading: tenantLoading } = useTenantContext();
   const location = useLocation();
+  const isPSP = usePSPAccess();
 
   if (loading || tenantLoading) {
     return (
@@ -55,6 +58,10 @@ export function ProtectedRoute({ children, allowedRoles, allowedMembershipRoles 
 
   if ((allowedRoles || allowedMembershipRoles) && !hasAppRole && !hasMembershipRole) {
     return <Navigate to={fallback} replace />;
+  }
+
+  if (isPSP && location.pathname.startsWith("/admin") && !pspPathAllowed(location.pathname)) {
+    return <Navigate to="/admin/orders" replace />;
   }
 
   return <>{children}</>;

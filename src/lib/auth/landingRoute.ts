@@ -42,6 +42,7 @@ export function resolveTenantLanding(
   if (BRANCH_ROLES.has(role)) {
     return "/branch";
   }
+  if (role === "production") return buildAdminPath("/admin/orders", membership.tenant_id);
   if (STAFF_ROLES.has(role)) {
     // Tenant admin console, scoped via ?tenant=
     return buildAdminPath("/admin", membership.tenant_id);

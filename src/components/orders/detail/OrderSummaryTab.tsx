@@ -5,6 +5,7 @@ import { format } from "date-fns";
 import { OrderWorkflowPanel } from "./OrderWorkflowPanel";
 import { DispatchConsignmentsPanel } from "./DispatchConsignmentsPanel";
 import { resolveDisplayPaymentStatus } from "@/lib/orders/status-maps";
+import { usePSPAccess } from "@/hooks/usePSPAccess";
 
 interface Props {
   order: any;
@@ -14,6 +15,7 @@ interface Props {
 }
 
 export function OrderSummaryTab({ order, jobs, selectedJobId, onSelectJob }: Props) {
+  const isPSP = usePSPAccess();
   return (
     <div className="space-y-4">
       <div className="rounded-lg border bg-card p-4 space-y-3 text-sm">
@@ -29,12 +31,12 @@ export function OrderSummaryTab({ order, jobs, selectedJobId, onSelectJob }: Pro
               <StatusBadge {...ADMIN_STATUS_CONFIG[order.admin_status as keyof typeof ADMIN_STATUS_CONFIG]} />
             </div>
           </div>
-          <div>
+          {!isPSP && <div>
             <span className="text-muted-foreground">Payment</span>
             <div className="mt-1">
               <StatusBadge {...PAYMENT_STATUS_CONFIG[resolveDisplayPaymentStatus(order)]} />
             </div>
-          </div>
+          </div>}
         </div>
 
         <div className="space-y-1 text-xs">

@@ -279,7 +279,7 @@ Deno.serve(async (req) => {
             .eq("tenant_id", (order as any).tenant_id)
             .eq("is_active", true);
           const allowed = (memberships ?? []).some((m: any) => {
-            if (!["owner","admin","sales","production","accounts","branch_manager","store_operator"].includes(m.role)) return false;
+            if (!["owner","admin","sales","accounts","branch_manager","store_operator"].includes(m.role)) return false;
             if (m.branch_id == null) return true;
             return (order as any).branch_id != null && m.branch_id === (order as any).branch_id;
           });

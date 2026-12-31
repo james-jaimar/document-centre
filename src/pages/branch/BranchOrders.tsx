@@ -27,8 +27,8 @@ import { useLinkedBranches } from "@/hooks/useLinkedBranches";
 import { Layers, Building2 } from "lucide-react";
 
 const ALL_ADMIN_STATUSES: OrderAdminStatus[] = [
-  "new_order", "under_review", "approved", "in_production", "sent_to_print", "qa",
-  "ready_for_dispatch", "completed", "on_hold", "cancelled",
+  "new_order", "under_review", "approved", "repro", "in_production", "sent_to_print", "finishing", "qa",
+  "ready_for_dispatch", "dispatched", "completed", "on_hold", "cancelled",
 ];
 
 const ALL_PAYMENT_STATUSES: PaymentStatus[] = [

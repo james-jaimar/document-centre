@@ -27,7 +27,7 @@ const ROLE_OPTIONS: RoleOption[] = [
   { value: "owner", label: "Owner", description: "Full control, including billing", tenantWide: true },
   { value: "admin", label: "Tenant Admin", description: "Manage all tenant settings and users", tenantWide: true },
   { value: "sales", label: "Sales", description: "Quotes, customers, orders" },
-  { value: "production", label: "Production", description: "Production queue and jobs" },
+  { value: "production", label: "Print partner (PSP)", description: "Orders, production files, imposition and dispatch; no invoices or cancellation" },
   { value: "accounts", label: "Accounts", description: "Invoices and payments" },
   { value: "branch_manager", label: "Branch Manager", description: "Manage one branch and its staff", branchScoped: true },
   { value: "store_operator", label: "Store Operator", description: "Day-to-day operations for one branch", branchScoped: true },

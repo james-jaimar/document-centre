@@ -5,6 +5,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useTenantContext } from "@/hooks/useTenantContext";
+import { JOB_STATUS_CONFIG } from "@/lib/orders/status-maps";
+import { buildAdminPath } from "@/lib/adminRouting";
 import { format } from "date-fns";
 
 interface QueueRow {
@@ -28,8 +30,10 @@ const ACTIVE_STATUSES = [
   "new_job",
   "awaiting_files",
   "approved_for_production",
+  "repro",
   "in_production",
   "sent_to_print",
+  "finishing",
   "outsourced",
   "qa",
 ];
@@ -81,7 +85,7 @@ export default function AdminProductionQueue() {
               {data?.map((row) => (
                 <Link
                   key={row.id}
-                  to={`/admin/orders/${row.order_id}`}
+                  to={buildAdminPath(`/admin/orders/${row.order_id}`, tenantId)}
                   className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-muted/40 transition-colors"
                 >
                   <div className="min-w-0 flex-1">
@@ -91,7 +95,7 @@ export default function AdminProductionQueue() {
                       <span className="text-xs font-medium truncate">{row.job_name || row.product_name}</span>
                     </div>
                     <div className="flex items-center gap-2 mt-1 flex-wrap">
-                      <Badge variant="outline" className="text-[10px] h-4 px-1.5">{row.job_status}</Badge>
+                      <Badge variant="outline" className="text-[10px] h-4 px-1.5">{JOB_STATUS_CONFIG[row.job_status as keyof typeof JOB_STATUS_CONFIG]?.label ?? row.job_status}</Badge>
                       {row.urgency && row.urgency !== "standard" && (
                         <Badge variant="destructive" className="text-[10px] h-4 px-1.5">{row.urgency}</Badge>
                       )}

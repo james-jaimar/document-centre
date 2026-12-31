@@ -34,6 +34,7 @@ import { useTenantContext } from "@/hooks/useTenantContext";
 import type { Database } from "@/integrations/supabase/types";
 import { buildAdminPath } from "@/lib/adminRouting";
 import { useNewEnquiriesCount } from "@/hooks/useContactSubmissions";
+import { usePSPAccess } from "@/hooks/usePSPAccess";
 
 type AppRole = Database["public"]["Enums"]["app_role"];
 type MembershipRole =
@@ -58,7 +59,7 @@ const MEMBERSHIP_ROLE_LABELS: Record<string, string> = {
   owner: "Owner",
   admin: "Admin",
   sales: "Sales",
-  production: "Production",
+  production: "Print partner (PSP)",
   accounts: "Accounts",
   branch_manager: "Branch Manager",
   store_operator: "Store Operator",
@@ -181,6 +182,7 @@ export default function AppSidebar({ unreadOrderCount = 0 }: { unreadOrderCount?
   const { roles, signOut, user, highestRole } = useAuth();
   const { tenantId, tenantName, membershipRole, isOverriding, setOverrideTenantId } = useTenantContext();
   const navigate = useNavigate();
+  const isPSP = usePSPAccess();
   const [collapsed, setCollapsed] = useState(false);
 
   const isPlatformArea = location.pathname.startsWith("/platform");
@@ -197,6 +199,12 @@ export default function AppSidebar({ unreadOrderCount = 0 }: { unreadOrderCount?
   };
 
   let visibleSections = sections.filter(sectionVisible);
+  if (isPSP && !isPlatformArea) {
+    visibleSections = [{
+      heading: "Print partner",
+      items: ADMIN_SECTIONS[0].items.filter(i => ["/admin/orders", "/admin/production"].includes(i.to)),
+    }];
+  }
 
   // Defensive fallback: in admin area with a recognised membership role but
   // no visible sections (e.g. role drift), surface at least the dashboard.
