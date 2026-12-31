@@ -1,3 +1,7 @@
+## Document Centre Microsoft mailbox (31 Dec 2026)
+- [ ] Allow the platform sender for the real Document Centre tenant only; verify tenant/branch safeguards without changing existing mailboxes.
+- [ ] Connect and test the separate tenant Microsoft account; waits on James signing in to Microsoft from tenant email settings.
+
 ## Feature walkthrough videos (30 Dec 2026)
 - [x] Place the four supplied recordings in matching homepage previews, guides and perfect-bound product page; exact upload hashes and inline playback verified on desktop/phone through real site navigation. Staged site rebuilt; live Amplify deployment remains external.
 
